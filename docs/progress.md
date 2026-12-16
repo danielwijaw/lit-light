@@ -5,9 +5,9 @@
 
 ## 0. Resume
 
-- **Status:** Fase 0 hampir selesai — RBAC per cabang + audit log selesai (D-23). Sebelumnya: Fase 0 sebagian (kode Neon + Better Auth sudah ditulis dan dites dengan mock, **belum diuji ke database sungguhan**): scaffold Next 16.5.2 (Cache Components aktif), Vitest (coverage 100%, ambang 90%), Playwright (config + smoke e2e, **belum dijalankan**), Prettier, husky pre-push, env zod, header/CSP hibrid. `pnpm verify` hijau. `git init` sudah, belum ada commit. Lingkungan: Node 26.15 (nvm), pnpm 12.29.
+- **Status:** Fase 1 dimulai — **Minggu Ini** (inti) sudah jalan di mode mock & Postgres sementara: tema/palet, migrasi `weeks`, beranda publik "Papan" ter-cache, Siapkan Minggu (satu halaman) + terbit, teks WA, mode tayang (D-29). Fase 0: RBAC per cabang + audit log selesai (D-23). Sebelumnya: Fase 0 sebagian (kode Neon + Better Auth sudah ditulis dan dites dengan mock, **belum diuji ke database sungguhan**): scaffold Next 16.5.2 (Cache Components aktif), Vitest (coverage 100%, ambang 90%), Playwright (config + smoke e2e, **belum dijalankan**), Prettier, husky pre-push, env zod, header/CSP hibrid. `pnpm verify` hijau. Lingkungan: Node 26.15 (nvm), pnpm 12.29.
 - **Demo:** `USE_MOCK_DATA=true` di `.env.local` (sudah) → `pnpm build && pnpm start` → `/admin`: masuk `admin@demo.litlight.test` / `demo-lit-light-2026` (ditampilkan juga di halaman masuk saat mode mock). Diuji manual di browser: salah sandi, masuk, dasbor, keluar.
-- **Tugas berikutnya:** (owner, bila ingin mode database) buat project Neon (branch dev, Singapore), isi `DATABASE_URL` di `.env.local` (sudah dibuat, `BETTER_AUTH_SECRET` sudah terisi), lalu `pnpm db:migrate`. Sisa Fase 0: `src/lib/storage` (butuh keputusan §3 no. 6), job terjadwal (no. 7), design tokens + mesin tema/palet, wizard awal (kerangka; di sinilah akun Admin Gereja pertama dibuat), CI hijau di GitHub.
+- **Tugas berikutnya:** (1) sisa Fase 1: kalender + `.ics`, Pertama kali datang + kartu tamu (+ izin `guest.manage`), halaman tambahan (blok v1 + menu), nama minggu gerejawi otomatis, lagu terstruktur (kini teks bebas), wizard Siapkan Minggu 6 langkah (kini satu halaman) + pratinjau HP; (2) sisa Fase 0: `src/lib/storage` (butuh §3 no. 6), job terjadwal (no. 7), wizard awal, CI hijau di GitHub, tema per gereja (`church_settings.theme`, kini preset bawaan Pelita); (3) owner bila ingin mode database: project Neon + `pnpm db:migrate`. Fase 2–8 belum dimulai.
 - **Menunggu owner:** (1) setelah repo dibuat di GitHub: isi About (deskripsi "Pelita kecil untuk gereja kecil — aplikasi gereja open source untuk gereja kecil di Indonesia", topics: `church`, `gereja`, `church-management`, `nextjs`, `neon`, `pwa`, `indonesia`, `open-source`), unggah `assets/brand/social-preview.png` di Settings → Social preview, (2) pertanyaan terbuka §3 (tidak memblokir Fase 0; nomor 6–7 perlu dijawab sebelum Fase 1).
 
 ## 1. Keputusan (final kecuali owner mengubah)
@@ -36,6 +36,7 @@
 | D-21 | 2026-12-16 | **Mode mock/database lewat `USE_MOCK_DATA`** (true/false): mock = data & akun demo FIKTIF di memori (auth Better Auth memori + cookie cache, `src/lib/mock/fixtures.ts`), tanpa database — untuk demo/presentasi; false = Postgres. Semua akses data lewat seam (`src/lib/data/*`). Pengujian utama memakai unit test + mock, bukan database sungguhan. `pnpm db:seed [--with-admin]` mengisi data demo ke Postgres (admin demo jangan di DB berisi data asli). |
 | D-22 | 2026-12-16 | **Mode tes:** (1) *unit + mock* (`pnpm test:unit`, cepat, tanpa DB); (2) *database sementara* (`pnpm test:db`, file `*.int.test.ts`) memakai **PGlite** = Postgres sungguhan (WASM) di memori — tanpa Docker/instalasi/jaringan, tidak menyentuh Neon. `pnpm test`/`verify` menjalankan keduanya (coverage ≥90%). Dipilih daripada `pgtemp` (CLI Rust, butuh Postgres terpasang), `pg-mem` (emulator, kurang setia), Testcontainers (butuh Docker). Dev-dependency: `@electric-sql/pglite`, `kysely` (untuk `PGliteDialect` bawaan). Tes integrasi memverifikasi migrasi, seed, query profil gereja, skema auth vs Better Auth, dan login mode database. |
 | D-23 | 2026-12-17 | **RBAC & audit:** peran/izin tetap di kode (`permissions.ts`, matriks `spec.md` §2a), grant di `user_roles` (Admin Gereja lintas cabang, peran lain satu cabang). Audit log append-only, tanpa PII, penolakan otorisasi ikut tercatat. Peran: Admin Gereja, Sekretaris, Bendahara, Gembala — *usulan awal, ubah bila perlu*. Akun demo kedua (Sekretaris, satu cabang) untuk memperlihatkan pembatasan. |
+| D-29 | 2026-12-17 | **Minggu Ini v1**: arah beranda **A "Papan"** dipilih owner. `weeks` menyimpan `draft` + `published` (jsonb, divalidasi zod `weekContentSchema`) — snapshot terbit tidak berubah sampai diterbitkan ulang — menggantikan `week_services`/`week_songs` di rancangan skema (YAGNI; tabel dipecah bila dibutuhkan laporan). Izin: simpan draf = `announcement.write`, terbit = `week.publish` (Admin, Sekretaris). Mode tayang publik di `/tayang` (isi terbit saja). Tema = CSS statis `[data-theme]` (CSP admin melarang style inline), dijaga tes anti-drift. |
 | D-19 | 2026-12-16 | *(usulan default)* Karena Neon hanya DB: **file/gambar** lewat `src/lib/storage` (antarmuka S3-compatible; kandidat Cloudflare R2 atau Vercel Blob), **job terjadwal** lewat Vercel Cron/Schedules atau penjadwal luar yang memanggil endpoint ber-secret. Pilihan final di Fase 0 (§3 no. 6–7). |
 | D-24 | 2026-12-17 | **USP & modul inti "Minggu Ini"**: sekretariat mengisi sekali per minggu (wizard "Siapkan Minggu") → beranda "Minggu Ini", warta, teks WA, mode tayang proyektor (`spec.md` §1, §4.0). Identitas visual: metafora papan warta (`design.md` §1). |
 | D-25 | 2026-12-17 | **Keuangan & persembahan**: halaman transparansi dulu (ringkasan dari modul keuangan), cara memberi belakangan; visibilitas default **publik** (bisa tautan khusus/sembunyi); tidak pernah di beranda, blok halaman, atau push (`spec.md` §4.7). |
@@ -62,10 +63,12 @@
   - [ ] `src/lib/storage` (D-19) + job terjadwal
   - [x] Header/CSP (`src/lib/security/headers.ts`, `src/proxy.ts`)
   - [x] RBAC per cabang (`can()`, `authorize()`, `user_roles`) + audit log append-only (migrasi `003`, D-23)
-  - [ ] Design tokens + mesin tema/palet (6 preset, cek kontras)
+  - [x] Design tokens + mesin tema/palet (6 preset, cek kontras WCAG AA di tes; override per cabang & kustom/logo belum)
   - [ ] Wizard awal 5 langkah (kerangka)
   - [ ] CI hijau di GitHub
-- [ ] **Fase 1** — Gereja & cabang, **Minggu Ini** (wizard Siapkan Minggu, beranda Minggu Ini, lagu, teks WA, mode tayang), Pertama kali datang + kartu tamu, kalender + `.ics`, halaman tambahan (builder sederhana, D-26), menu
+- [ ] **Fase 1** — Gereja & cabang, **Minggu Ini**, Pertama kali datang + kartu tamu, kalender + `.ics`, halaman tambahan (builder sederhana, D-26), menu
+  - [x] Minggu Ini: migrasi `004_weeks`, seam `src/lib/data/weeks.ts` (mock + DB), beranda publik Papan (`use cache` + tag `home`/`week:<cabang>`), Siapkan Minggu (`/admin/minggu`, simpan draf/terbit + audit), teks WA (salin + buka WhatsApp), mode tayang `/tayang`
+  - [ ] Sisa: lihat "Tugas berikutnya"
 - [ ] **Fase 2** — Jemaat, rumah tangga, family tree, persetujuan, import CSV, laporan dasar
 - [ ] **Fase 3** — PWA + push topik publik, renungan (+ Dengarkan, kartu ayat), pengumuman & kabar jemaat, minta didoakan, ikut dari rumah
 - [ ] **Fase 4** — Penatalayanan: peran/tim, generator, tautan perangkat, konfirmasi/berhalangan/tukar, push personal
@@ -91,6 +94,8 @@
 - `next dev`/`next build` menulis blok "Next.js agent rules" ke `AGENTS.md` secara otomatis (dari paket Next); tidak berbahaya, ikut di-commit agar tree bersih.
 - Waktu audit di dasbor ditampilkan WIB (`Asia/Jakarta`); disimpan UTC.
 - ESLint dipin ke v9 (v10 dari scaffold tidak cocok dengan peer plugin eslint-config-next); `eslint@9` ditandai deprecated oleh npm — pantau, naik ke v10 saat plugin mendukung.
+- Komponen klien `CopyButton`/`TayangPlayer` hanya tertutup sebagian oleh unit test (efek/handler); ditutup oleh E2E Playwright saat dijalankan. Total coverage tetap ≥90%.
+- Navigasi "Siapkan Minggu" sementara satu formulir panjang (3 ibadah, 5 kabar); wizard bertahap + pratinjau HP menyusul.
 - Playwright browser belum terpasang; `pnpm e2e` belum pernah dijalankan.
 - Klaim di `security.md` §5 tentang CVE `next/og` (CVE-2026-94545) dan fix 16.3.x belum terverifikasi ke sumber primer (rilis Des 2026 tidak memuat advisory `next/og`). Verifikasi sebelum dipakai sebagai dasar keputusan.
 - Kuota Neon Functions/Object Storage tidak lagi relevan (Neon = DB saja). Neon Free: 1 GB/project, 100 CU-jam, transfer 5 GB/bulan, restore 6 jam (diverifikasi 16 Des 2026).
@@ -104,6 +109,7 @@
 - 2026-12-16 — Mode mock/database (D-21): `USE_MOCK_DATA`, auth memori + akun demo, seam data gereja, halaman `/admin/masuk` + dasbor, proxy mengalihkan tanpa cookie sesi, migrasi 002 + `db:seed`; coverage 100%, diuji manual di browser.
 - 2026-12-16 — Mode tes database sementara (D-22): PGlite + `*.int.test.ts` (migrasi, seed, profil gereja, skema auth, login nyata via Better Auth) + skrip `test:unit`/`test:db`; 64 tes, coverage 100%.
 - 2026-12-17 — RBAC (`can`, `authorize`, `user_roles`) + audit log append-only (+ trigger), seam grants/audit mock & DB, login/logout/penolakan tercatat, dasbor menampilkan peran & aktivitas (Admin saja), akun demo Sekretaris; 98 tes, coverage 100%, diuji manual di browser.
+- 2026-12-17 — Tema (6 preset + penjaga kontras) dan Minggu Ini v1 (D-29): migrasi `weeks`, beranda Papan ter-cache, Siapkan Minggu + terbit + teks WA, `/tayang`, izin `week.publish`; 163 tes, coverage 97%, `pnpm verify` hijau, smoke build mode mock.
 - 2026-12-16 — README diperbarui (bagian dukungan via Trakteer), logo pelita + social preview di `assets/brand/`, `github-setup/FUNDING.yml`.
 - 2026-12-17 — Mockup desain v1 (8 artboard, palet Pelita) dibuat & disinkronkan dengan kode/progress; `design.md` §7 diperbarui. Kode tidak diubah.
 - 2026-12-17 — Riset UI ulang (skill ui-researcher): situs gereja besar/kecil, persona, anti-generik → D-24…D-28; spec v2 (§4.0 Minggu Ini, §4.7 Keuangan & persembahan, §4.11–4.16), design (identitas papan warta, persona, alur), security (T8 spam judi, T9 doa & tamu). Mockup v2 di kanvas (beranda A/B + 6 layar baru).

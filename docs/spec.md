@@ -58,7 +58,9 @@ Peran dan izin ditetapkan di kode (`src/lib/auth/permissions.ts`), bukan tabel: 
 
 Bendahara tidak melihat data jemaat (data minimum). Peran dan matriks ini usulan awal; ubah di `permissions.ts` beserta tesnya.
 
-**Izin tambahan yang direncanakan** (ditambahkan ke `permissions.ts` + tes saat fase terkait, belum ada di kode): `week.publish` (terbitkan Minggu Ini; Admin Gereja, Sekretaris), `guest.manage` (tindak lanjut kartu tamu; Admin Gereja, Sekretaris, Gembala), `prayer.read` (baca permohonan doa; Admin Gereja, Gembala — Sekretaris tidak, kecuali gereja menambahkan peran tim doa), `finance.publish` (terbitkan ringkasan keuangan publik; Admin Gereja, Bendahara).
+`week.publish` (terbitkan Minggu Ini; Admin Gereja, Sekretaris) sudah ada di kode; menyimpan draf memakai `announcement.write`.
+
+**Izin tambahan yang direncanakan** (ditambahkan ke `permissions.ts` + tes saat fase terkait, belum ada di kode): `guest.manage` (tindak lanjut kartu tamu; Admin Gereja, Sekretaris, Gembala), `prayer.read` (baca permohonan doa; Admin Gereja, Gembala — Sekretaris tidak, kecuali gereja menambahkan peran tim doa), `finance.publish` (terbitkan ringkasan keuangan publik; Admin Gereja, Bendahara).
 
 ---
 
@@ -246,7 +248,7 @@ devices (member_id?, token_hash, linked_at, revoked_at), push_subscriptions (dev
 service_types, service_requests, service_request_events
 calendars, events (rrule, exdates, branch_id), event_overrides
 ministry_roles, ministry_teams, team_members, blockouts, schedules, assignments (pending/accepted/declined/swapped)
-weeks (branch_id, starts_on, liturgical_name, status, published_at), week_services (week_id, event_id, theme, scripture_ref, preacher, livestream_url), week_songs (week_service_id, hymnal_code?, number?, title?, position)
+weeks (branch_id, starts_on, draft jsonb, published jsonb, published_at) — isi minggu (ibadah, tema, ayat, pengkhotbah, lagu, kabar) ada di jsonb tervalidasi zod; snapshot terbit terpisah dari draf (D-29)
 devotionals, announcements (kind: umum/sukacita/dukacita), prayer_items
 bulletins (week_id), bulletin_blocks
 guests (nickname, wa?, interests[], consent_at, status, contacted_at, purge_after), prayer_requests (body, name?, wa?, share_in_bulletin, status, purge_after)

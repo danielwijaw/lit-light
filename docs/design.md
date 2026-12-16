@@ -1,7 +1,7 @@
 # Desain — Lit Light
 
 > Pemilik topik: prinsip visual & identitas, persona, tema & palet, tipografi, aksesibilitas, bahasa UI, susunan layar & alur (beranda Minggu Ini, Siapkan Minggu, halaman tambahan).
-> Status: arah & aturan + mockup v2 di kanvas desain: https://claude.ai/artifact/DUQxhjRZYwn9NgpDkzTaab — owner memilih arah beranda A/B sebelum coding UI.
+> Status: arah & aturan + mockup v2 di kanvas desain: https://claude.ai/artifact/DUQxhjRZYwn9NgpDkzTaab — owner memilih arah **A "Papan"** (17 Des 2026, D-29); beranda & mode tayang sudah mengikutinya.
 
 ## 1. Prinsip
 
