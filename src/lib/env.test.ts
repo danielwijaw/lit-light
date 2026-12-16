@@ -31,6 +31,19 @@ describe('parseEnv', () => {
   })
 })
 
+describe('login Google opsional', () => {
+  it('menerima keduanya, atau tidak sama sekali', () => {
+    expect(
+      parseEnv({ ...valid, GOOGLE_CLIENT_ID: 'a', GOOGLE_CLIENT_SECRET: 'b' }).GOOGLE_CLIENT_ID,
+    ).toBe('a')
+    expect(parseEnv(valid).GOOGLE_CLIENT_ID).toBeUndefined()
+  })
+
+  it('menolak bila hanya salah satu terisi', () => {
+    expect(() => parseEnv({ ...valid, GOOGLE_CLIENT_ID: 'a' })).toThrow('GOOGLE_CLIENT_ID')
+  })
+})
+
 describe('getEnv', () => {
   it('membaca process.env dan menyimpan hasilnya', async () => {
     vi.resetModules()

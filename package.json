@@ -14,9 +14,12 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "verify": "pnpm lint && pnpm typecheck && pnpm test:coverage && pnpm build",
-    "prepare": "husky"
+    "prepare": "husky",
+    "db:migrate": "node --env-file-if-exists=.env.local scripts/db-migrate.ts"
   },
   "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
+    "better-auth": "^1.7.30",
     "next": "16.5.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -40,6 +43,7 @@
   "packageManager": "pnpm@12.29.0",
   "description": "Pelita kecil untuk gereja kecil — aplikasi gereja open source untuk gereja kecil di Indonesia.",
   "license": "MIT",
+  "type": "module",
   "engines": {
     "node": ">=26"
   }

@@ -5,8 +5,8 @@
 
 ## 0. Resume
 
-- **Status:** Fase 0 sebagian: scaffold Next 16.5.2 (Cache Components aktif), Vitest (coverage 100%, ambang 90%), Playwright (config + smoke e2e, **belum dijalankan**), Prettier, husky pre-push, env zod, header/CSP hibrid. `pnpm verify` hijau. `git init` sudah, belum ada commit. Lingkungan: Node 26.15 (nvm), pnpm 12.29.
-- **Tugas berikutnya:** sisa Fase 0 (checklist §2): Neon + runner migrasi, Better Auth, RBAC `can()` + audit log, `src/lib/storage`, tema/token, wizard kerangka. Owner: buat project Neon (branch dev) dan beri `DATABASE_URL` lewat `.env.local` (jangan ditempel di chat).
+- **Status:** Fase 0 sebagian (kode Neon + Better Auth sudah ditulis dan dites dengan mock, **belum diuji ke database sungguhan**): scaffold Next 16.5.2 (Cache Components aktif), Vitest (coverage 100%, ambang 90%), Playwright (config + smoke e2e, **belum dijalankan**), Prettier, husky pre-push, env zod, header/CSP hibrid. `pnpm verify` hijau. `git init` sudah, belum ada commit. Lingkungan: Node 26.15 (nvm), pnpm 12.29.
+- **Tugas berikutnya:** (owner) buat project Neon (branch dev, Singapore), isi `DATABASE_URL` di `.env.local` (sudah dibuat, `BETTER_AUTH_SECRET` sudah terisi), lalu `pnpm db:migrate`. Setelah itu: akun admin pertama, RBAC `can()` + audit log, `src/lib/storage`, tema/token, wizard kerangka.
 - **Menunggu owner:** (1) setelah repo dibuat di GitHub: isi About (deskripsi "Pelita kecil untuk gereja kecil — aplikasi gereja open source untuk gereja kecil di Indonesia", topics: `church`, `gereja`, `church-management`, `nextjs`, `neon`, `pwa`, `indonesia`, `open-source`), unggah `assets/brand/social-preview.png` di Settings → Social preview, (2) pertanyaan terbuka §3 (tidak memblokir Fase 0; nomor 6–7 perlu dijawab sebelum Fase 1).
 
 ## 1. Keputusan (final kecuali owner mengubah)
@@ -44,8 +44,9 @@
   - [x] Vitest + coverage v8, threshold 90% (4 metrik); ESLint; Prettier. Playwright: config + smoke e2e ditulis, browser belum diunduh (`pnpm exec playwright install chromium`, oleh owner)
   - [x] Script `verify` (lint, typecheck, test:coverage, build) + husky pre-push → `pnpm verify`
   - [x] Env tervalidasi zod (`src/lib/env.ts`), `.env.example`
-  - [ ] Neon: project + branch dev, `@neondatabase/serverless`, runner migrasi `db/migrations` (jemaat & auth dalam satu DB)
-  - [ ] Better Auth self-managed (D-15): email/magic link, Google, `twoFactor`; cek adapter dengan driver Neon
+  - [x] Kode: `@neondatabase/serverless` di `src/lib/db/client.ts` (satu-satunya titik driver), runner migrasi `src/lib/db/migrate.ts` + `pnpm db:migrate`, `db/migrations/001_auth.sql`
+  - [ ] Neon: project + branch dev dibuat owner, migrasi dijalankan, uji login nyata
+  - [x] Better Auth self-managed (D-15): email+password (pendaftaran publik ditutup), Google opsional, `twoFactor`, rate limit di DB. Adapter menerima Pool Neon (terverifikasi sampai tahap koneksi). Magic link menunggu penyedia email (§3 no. 8)
   - [ ] Strategi cache publik: pola sudah didokumentasikan (`spec.md` §5a); implementasi `use cache` + `cacheTag` bersama page builder (Fase 1). Anggaran kinerja dicek di CI saat beranda nyata ada
   - [ ] `src/lib/storage` (D-19) + job terjadwal
   - [x] Header/CSP (`src/lib/security/headers.ts`, `src/proxy.ts`)
@@ -71,9 +72,11 @@
 5. Arah visual: buat 2–3 opsi mockup sebelum coding UI (`design.md` §7).
 6. Penyimpanan file (D-19): R2, Vercel Blob, atau lainnya? Pertimbangkan biaya, lokasi data, dan kemudahan pasang non-teknis.
 7. Hosting: pasang di Vercel Hobby atau Pro? Hobby dibatasi untuk penggunaan non-komersial/pribadi dan cron hanya harian (verifikasi ke Vercel sebelum panduan instalasi); push terjadwal butuh cron lebih rapat.
+8. Penyedia email (magic link, undangan pengurus, pemulihan akun): SMTP sendiri, Resend, atau lainnya? Better Auth butuh pengirim email untuk magic link/verifikasi; sampai ada, login = email+password atau Google, dan akun dibuat server-side.
 
 ## 4. Known issues
 
+- `package.json` memakai `"type": "module"`; `pnpm db:migrate` menjalankan TypeScript langsung lewat Node 26 (import lokal bertanda `.ts`).
 - ESLint dipin ke v9 (v10 dari scaffold tidak cocok dengan peer plugin eslint-config-next); `eslint@9` ditandai deprecated oleh npm — pantau, naik ke v10 saat plugin mendukung.
 - Playwright browser belum terpasang; `pnpm e2e` belum pernah dijalankan.
 - Klaim di `security.md` §5 tentang CVE `next/og` (CVE-2026-94545) dan fix 16.3.x belum terverifikasi ke sumber primer (rilis Des 2026 tidak memuat advisory `next/og`). Verifikasi sebelum dipakai sebagai dasar keputusan.
@@ -84,4 +87,5 @@
 - 2026-12-16 — Riset (produk, PDP/PP 33/2026, QRIS, PWA, Neon, security 2026). Fondasi dokumen & guardrail dibuat dari spec v1 (project "Gado Gado" `gereja/lit-light-spec-v1.md`). Belum ada kode.
 - 2026-12-16 — Audit docs vs riset terbaru: Next 16.5.2, pnpm 12, Node 26, MFA tidak ada di Managed Auth Neon → D-15…D-19; spec/security/AGENTS diselaraskan; `.github/` dipasang, `git init`, Node 26 + pnpm 12 terpasang di mesin owner.
 - 2026-12-16 — Scaffold Fase 0 (Next 16.5.2, tooling, env, CSP hibrid D-20); `pnpm verify` hijau, coverage 100%. Sisa Fase 0 butuh project Neon dari owner.
+- 2026-12-16 — Neon driver + runner migrasi + Better Auth self-managed (email+password tanpa sign-up publik, 2FA, Google opsional, rate limit DB) + `001_auth.sql` dengan tes anti-drift skema; coverage 100%. Belum diuji ke DB nyata (menunggu `DATABASE_URL`).
 - 2026-12-16 — README diperbarui (bagian dukungan via Trakteer), logo pelita + social preview di `assets/brand/`, `github-setup/FUNDING.yml`.

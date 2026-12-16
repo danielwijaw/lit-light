@@ -98,7 +98,7 @@ Aturan untuk **semua** AI agent (Claude, Codex, Gemini, Cursor, Copilot, …) da
 | `pnpm verify` | lint, typecheck, coverage ≥90%, build — wajib hijau |
 | `pnpm test` / `pnpm test:coverage` | Vitest |
 | `pnpm e2e` | Playwright |
-| `pnpm db:migrate` *(belum)* | jalankan migrasi ke branch Neon dev (jangan ke production) |
+| `pnpm db:migrate` | jalankan migrasi ke branch Neon dev (membaca `.env.local`; jangan ke production) |
 | `pnpm format` / `pnpm format:check` | Prettier |
 
 ---

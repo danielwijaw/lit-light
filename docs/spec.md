@@ -139,7 +139,7 @@ Web Push + VAPID; jam tenang 21.00–05.00; pengiriman terjadwal via cron.
 |---|---|
 | App | Next.js 16 App Router, TypeScript strict, Server Components + Server Actions |
 | DB | Neon Postgres `aws-ap-southeast-1` (database saja), `@neondatabase/serverless`, migrasi SQL bernomor, tanpa ORM. Otorisasi di layer server (`can()`), RLS sebagai lapisan kedua |
-| Auth pengurus | Better Auth self-managed di Next.js (tabel di Postgres Neon): email/magic link/Google; MFA (TOTP) sangat dianjurkan untuk role sensitif, tidak wajib (D-15, D-16) |
+| Auth pengurus | Better Auth self-managed di Next.js (tabel di Postgres Neon): email+password (tanpa sign-up publik)/Google, magic link setelah ada penyedia email; MFA (TOTP) sangat dianjurkan untuk role sensitif, tidak wajib (D-15, D-16) |
 | File | `src/lib/storage`, antarmuka S3-compatible (D-19; penyedia belum final) |
 | Jobs | Vercel Cron/Schedules atau penjadwal luar memanggil endpoint ber-secret (D-19) |
 | PWA | manifest, service worker (offline: jadwal, warta & renungan terakhir), Web Push |
