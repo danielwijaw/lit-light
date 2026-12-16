@@ -1,2 +1,7 @@
 #!/bin/sh
+# Hook berjalan tanpa profil shell: muat nvm agar memakai Node dari .nvmrc dan pnpm yang benar.
+if [ -s "$HOME/.nvm/nvm.sh" ]; then
+  . "$HOME/.nvm/nvm.sh"
+  nvm use >/dev/null 2>&1 || nvm install >/dev/null 2>&1
+fi
 pnpm verify
