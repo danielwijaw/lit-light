@@ -22,7 +22,7 @@ const tables = async () =>
 describe('migrasi pada Postgres sungguhan (PGlite)', () => {
   it('menerapkan semua migrasi, lalu tidak mengulang', async () => {
     const first = await runMigrations(db.pool, MIGRATIONS_DIR)
-    expect(first).toEqual(['001_auth.sql', '002_church.sql'])
+    expect(first).toEqual(['001_auth.sql', '002_church.sql', '003_rbac_audit.sql'])
     expect(await tables()).toEqual(
       expect.arrayContaining([
         'user',
@@ -32,6 +32,9 @@ describe('migrasi pada Postgres sungguhan (PGlite)', () => {
         'rateLimit',
         'churches',
         'service_times',
+        'branches',
+        'user_roles',
+        'audit_log',
       ]),
     )
     expect(await runMigrations(db.pool, MIGRATIONS_DIR)).toEqual([])

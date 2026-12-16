@@ -1,5 +1,11 @@
 import { hashPassword } from 'better-auth/crypto'
-import { DEMO_ADMIN, DEMO_CHURCH } from '@/lib/mock/fixtures'
+import {
+  DEMO_ADMIN,
+  DEMO_BRANCHES,
+  DEMO_CHURCH,
+  DEMO_GRANTS,
+  DEMO_SECRETARY,
+} from '@/lib/mock/fixtures'
 import type { Queryable } from './migrate'
 
 /** Mengisi data demo FIKTIF ke Postgres (idempotent). Akun admin demo hanya bila diminta eksplisit. */
@@ -17,20 +23,33 @@ export async function seedDemo(db: Queryable, options: { withAdmin: boolean }) {
     )
   }
 
+  for (const b of DEMO_BRANCHES) {
+    await db.query(
+      `INSERT INTO branches (id, church_id, name) VALUES ($1, $2, $3)
+       ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name`,
+      [b.id, DEMO_CHURCH.id, b.name],
+    )
+  }
+
   if (!options.withAdmin) return
-  await db.query(
-    `INSERT INTO "user" ("id", "name", "email", "emailVerified", "updatedAt")
-     VALUES ($1, $2, $3, true, now()) ON CONFLICT ("id") DO NOTHING`,
-    [DEMO_ADMIN.id, DEMO_ADMIN.name, DEMO_ADMIN.email],
-  )
-  await db.query(
-    `INSERT INTO "account" ("id", "accountId", "providerId", "userId", "password", "updatedAt")
-     VALUES ($1, $2, 'credential', $3, $4, now()) ON CONFLICT ("id") DO NOTHING`,
-    [
-      `${DEMO_ADMIN.id}-credential`,
-      DEMO_ADMIN.id,
-      DEMO_ADMIN.id,
-      await hashPassword(DEMO_ADMIN.password),
-    ],
-  )
+  const passwordHash = await hashPassword(DEMO_ADMIN.password)
+  for (const u of [DEMO_ADMIN, DEMO_SECRETARY]) {
+    await db.query(
+      `INSERT INTO "user" ("id", "name", "email", "emailVerified", "updatedAt")
+       VALUES ($1, $2, $3, true, now()) ON CONFLICT ("id") DO NOTHING`,
+      [u.id, u.name, u.email],
+    )
+    await db.query(
+      `INSERT INTO "account" ("id", "accountId", "providerId", "userId", "password", "updatedAt")
+       VALUES ($1, $2, 'credential', $3, $4, now()) ON CONFLICT ("id") DO NOTHING`,
+      [`${u.id}-credential`, u.id, u.id, passwordHash],
+    )
+    for (const g of DEMO_GRANTS[u.id]) {
+      await db.query(
+        `INSERT INTO user_roles (user_id, role, branch_id) VALUES ($1, $2, $3)
+         ON CONFLICT DO NOTHING`,
+        [u.id, g.role, g.branchId],
+      )
+    }
+  }
 }

@@ -23,13 +23,18 @@ describe('seedDemo', () => {
       DEMO_CHURCH.serviceTimes.length,
     )
     expect(calls.some((c) => c.sql.includes('"user"'))).toBe(false)
+    expect(calls.filter((c) => c.sql.includes('INSERT INTO branches'))).toHaveLength(2)
+    expect(calls.some((c) => c.sql.includes('user_roles'))).toBe(false)
   })
 
   it('menambah akun admin demo (hash baru, bukan password polos) hanya bila diminta', async () => {
     const { db, calls } = fakeDb()
     await seedDemo(db, { withAdmin: true })
     const account = calls.find((c) => c.sql.includes('INSERT INTO "account"'))
-    expect(calls.some((c) => c.sql.includes('INSERT INTO "user"'))).toBe(true)
+    expect(calls.filter((c) => c.sql.includes('INSERT INTO "user"'))).toHaveLength(2)
+    const roles = calls.filter((c) => c.sql.includes('INSERT INTO user_roles'))
+    expect(roles.map((c) => c.params?.[1])).toEqual(['church_admin', 'secretary'])
+    expect(roles[0].params?.[2]).toBeNull()
     const stored = String(account?.params?.[3])
     expect(stored).not.toContain('demo-lit-light-2026')
     expect(stored).toContain(':')

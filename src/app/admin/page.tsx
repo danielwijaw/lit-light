@@ -1,11 +1,24 @@
 import { redirect } from 'next/navigation'
+import { can, ROLE_LABELS } from '@/lib/auth/permissions'
 import { getSession } from '@/lib/auth/session'
+import { listAudit } from '@/lib/data/audit'
 import { getChurchProfile } from '@/lib/data/church'
+import { getGrants } from '@/lib/data/grants'
 import { getEnv } from '@/lib/env'
 import { signOutAction } from './masuk/actions'
 
 // Area pengurus sengaja memblokir & dirender per permintaan: nonce CSP tidak kompatibel dengan shell statis.
 export const instant = false
+
+const WAKTU = new Intl.DateTimeFormat('id-ID', {
+  timeZone: 'Asia/Jakarta',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+})
 
 const DAYS = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu']
 
@@ -13,7 +26,10 @@ export default async function AdminHome() {
   const session = await getSession()
   if (!session) redirect('/admin/masuk')
 
+  const user = { id: session.user.id, grants: await getGrants(session.user.id) }
   const church = await getChurchProfile()
+  const canReadAudit = can(user, 'audit.read', null)
+  const audit = canReadAudit ? await listAudit(10) : []
   const mock = getEnv().USE_MOCK_DATA
 
   return (
@@ -24,6 +40,23 @@ export default async function AdminHome() {
         </p>
       )}
       <h1 className="text-2xl font-semibold text-primary">Shalom, {session.user.name}</h1>
+
+      <section aria-labelledby="peran" className="flex flex-col gap-1">
+        <h2 id="peran" className="text-xl font-semibold">
+          Peran Anda
+        </h2>
+        {user.grants.length === 0 ? (
+          <p>Belum ada peran. Hubungi Admin Gereja.</p>
+        ) : (
+          <ul>
+            {user.grants.map((g) => (
+              <li key={`${g.role}-${g.branchId}`}>
+                {ROLE_LABELS[g.role]} — {g.branchId === null ? 'semua cabang' : 'satu cabang'}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       {church ? (
         <section aria-labelledby="gereja" className="flex flex-col gap-2">
@@ -42,6 +75,25 @@ export default async function AdminHome() {
       ) : (
         <p>Belum ada data gereja. Jalankan wizard awal atau isi data demo.</p>
       )}
+
+      <section aria-labelledby="aktivitas" className="flex flex-col gap-1">
+        <h2 id="aktivitas" className="text-xl font-semibold">
+          Aktivitas terbaru
+        </h2>
+        {!canReadAudit ? (
+          <p>Riwayat aktivitas hanya dapat dilihat oleh Admin Gereja.</p>
+        ) : audit.length === 0 ? (
+          <p>Belum ada aktivitas tercatat.</p>
+        ) : (
+          <ul className="text-sm">
+            {audit.map((a, i) => (
+              <li key={`${a.at}-${i}`}>
+                {WAKTU.format(new Date(a.at))} WIB — {a.action}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <form action={signOutAction}>
         <button type="submit" className="min-h-12 rounded-xl border border-primary px-6">

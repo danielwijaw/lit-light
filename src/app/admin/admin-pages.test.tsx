@@ -3,8 +3,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const getSession = vi.fn()
 const getChurchProfile = vi.fn()
+const getGrants = vi.fn()
+const listAudit = vi.fn()
 let mock = false
 vi.mock('@/lib/auth/session', () => ({ getSession: () => getSession() }))
+vi.mock('@/lib/data/grants', () => ({ getGrants: () => getGrants() }))
+vi.mock('@/lib/data/audit', () => ({ listAudit: () => listAudit() }))
 vi.mock('@/lib/data/church', () => ({ getChurchProfile: () => getChurchProfile() }))
 vi.mock('@/lib/env', () => ({ getEnv: () => ({ USE_MOCK_DATA: mock }) }))
 vi.mock('./masuk/actions', () => ({ signInAction: vi.fn(), signOutAction: vi.fn() }))
@@ -21,6 +25,8 @@ beforeEach(() => {
   mock = false
   getSession.mockReset()
   getChurchProfile.mockReset()
+  getGrants.mockReset().mockResolvedValue([{ role: 'church_admin', branchId: null }])
+  listAudit.mockReset().mockResolvedValue([])
 })
 
 describe('/admin/masuk', () => {
@@ -69,5 +75,42 @@ describe('/admin', () => {
     const html = renderToStaticMarkup(await AdminHome())
     expect(html).toContain('Mode demo')
     expect(html).toContain('Belum ada data gereja')
+  })
+
+  it('Admin Gereja melihat peran dan aktivitas terbaru', async () => {
+    getSession.mockResolvedValue({ user: { id: 'u1', name: 'Budi' } })
+    getChurchProfile.mockResolvedValue(null)
+    listAudit.mockResolvedValue([
+      { at: '2026-12-16T10:05:00.000Z', action: 'auth.login', actorUserId: 'u1' },
+    ])
+    const html = renderToStaticMarkup(await AdminHome())
+    expect(html).toContain('Admin Gereja — semua cabang')
+    expect(html).toContain('16 Des 2026') // 10:05 UTC = 17.05 WIB
+    expect(html).toContain('17.05 WIB — auth.login')
+  })
+
+  it('admin tanpa aktivitas melihat pesan kosong', async () => {
+    getSession.mockResolvedValue({ user: { id: 'u1', name: 'Budi' } })
+    getChurchProfile.mockResolvedValue(null)
+    const html = renderToStaticMarkup(await AdminHome())
+    expect(html).toContain('Belum ada aktivitas tercatat')
+  })
+
+  it('peran cabang tidak melihat audit dan tidak memanggil listAudit', async () => {
+    getGrants.mockResolvedValue([{ role: 'secretary', branchId: 'b1' }])
+    getSession.mockResolvedValue({ user: { id: 'u2', name: 'Sari' } })
+    getChurchProfile.mockResolvedValue(null)
+    const html = renderToStaticMarkup(await AdminHome())
+    expect(html).toContain('Sekretaris — satu cabang')
+    expect(html).toContain('hanya dapat dilihat oleh Admin Gereja')
+    expect(listAudit).not.toHaveBeenCalled()
+  })
+
+  it('tanpa peran menampilkan ajakan menghubungi admin', async () => {
+    getGrants.mockResolvedValue([])
+    getSession.mockResolvedValue({ user: { id: 'u3', name: 'Tamu' } })
+    getChurchProfile.mockResolvedValue(null)
+    const html = renderToStaticMarkup(await AdminHome())
+    expect(html).toContain('Belum ada peran')
   })
 })

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { DEMO_ADMIN } from '@/lib/mock/fixtures'
+import { DEMO_ADMIN, DEMO_SECRETARY } from '@/lib/mock/fixtures'
 
 // Tanpa mock Better Auth: memakai library asli dengan basis data memori (USE_MOCK_DATA=true).
 async function loadAuth() {
@@ -21,6 +21,14 @@ describe('Better Auth mode mock (tanpa database)', () => {
     })
     expect(res.response.user.email).toBe(DEMO_ADMIN.email)
     expect(res.headers.get('set-cookie')).toContain('better-auth.session_token')
+  })
+
+  it('sekretaris demo juga bisa masuk', async () => {
+    const auth = await loadAuth()
+    const res = await auth.api.signInEmail({
+      body: { email: DEMO_SECRETARY.email, password: DEMO_SECRETARY.password },
+    })
+    expect(res.user.id).toBe(DEMO_SECRETARY.id)
   })
 
   it('password salah ditolak', async () => {

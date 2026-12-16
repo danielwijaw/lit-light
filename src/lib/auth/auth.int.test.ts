@@ -90,6 +90,6 @@ describe('login mode database (Better Auth asli + skema migrasi + akun hasil see
     )
     expect(res.status).toBeGreaterThanOrEqual(400)
     const users = await db.pool.query('SELECT count(*)::int AS n FROM "user"')
-    expect(users.rows[0].n).toBe(1)
+    expect(users.rows[0].n).toBe(2) // admin + sekretaris demo, tidak bertambah
   })
 })

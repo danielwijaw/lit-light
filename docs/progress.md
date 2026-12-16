@@ -5,9 +5,9 @@
 
 ## 0. Resume
 
-- **Status:** Fase 0 sebagian (kode Neon + Better Auth sudah ditulis dan dites dengan mock, **belum diuji ke database sungguhan**): scaffold Next 16.5.2 (Cache Components aktif), Vitest (coverage 100%, ambang 90%), Playwright (config + smoke e2e, **belum dijalankan**), Prettier, husky pre-push, env zod, header/CSP hibrid. `pnpm verify` hijau. `git init` sudah, belum ada commit. Lingkungan: Node 26.15 (nvm), pnpm 12.29.
+- **Status:** Fase 0 hampir selesai — RBAC per cabang + audit log selesai (D-23). Sebelumnya: Fase 0 sebagian (kode Neon + Better Auth sudah ditulis dan dites dengan mock, **belum diuji ke database sungguhan**): scaffold Next 16.5.2 (Cache Components aktif), Vitest (coverage 100%, ambang 90%), Playwright (config + smoke e2e, **belum dijalankan**), Prettier, husky pre-push, env zod, header/CSP hibrid. `pnpm verify` hijau. `git init` sudah, belum ada commit. Lingkungan: Node 26.15 (nvm), pnpm 12.29.
 - **Demo:** `USE_MOCK_DATA=true` di `.env.local` (sudah) → `pnpm build && pnpm start` → `/admin`: masuk `admin@demo.litlight.test` / `demo-lit-light-2026` (ditampilkan juga di halaman masuk saat mode mock). Diuji manual di browser: salah sandi, masuk, dasbor, keluar.
-- **Tugas berikutnya:** (owner, bila ingin mode database) buat project Neon (branch dev, Singapore), isi `DATABASE_URL` di `.env.local` (sudah dibuat, `BETTER_AUTH_SECRET` sudah terisi), lalu `pnpm db:migrate`. Setelah itu: akun admin pertama, RBAC `can()` + audit log, `src/lib/storage`, tema/token, wizard kerangka.
+- **Tugas berikutnya:** (owner, bila ingin mode database) buat project Neon (branch dev, Singapore), isi `DATABASE_URL` di `.env.local` (sudah dibuat, `BETTER_AUTH_SECRET` sudah terisi), lalu `pnpm db:migrate`. Sisa Fase 0: `src/lib/storage` (butuh keputusan §3 no. 6), job terjadwal (no. 7), design tokens + mesin tema/palet, wizard awal (kerangka; di sinilah akun Admin Gereja pertama dibuat), CI hijau di GitHub.
 - **Menunggu owner:** (1) setelah repo dibuat di GitHub: isi About (deskripsi "Pelita kecil untuk gereja kecil — aplikasi gereja open source untuk gereja kecil di Indonesia", topics: `church`, `gereja`, `church-management`, `nextjs`, `neon`, `pwa`, `indonesia`, `open-source`), unggah `assets/brand/social-preview.png` di Settings → Social preview, (2) pertanyaan terbuka §3 (tidak memblokir Fase 0; nomor 6–7 perlu dijawab sebelum Fase 1).
 
 ## 1. Keputusan (final kecuali owner mengubah)
@@ -35,6 +35,7 @@
 | D-20 | 2026-12-16 | **CSP hibrid:** halaman publik (ter-cache) memakai CSP statis dari `next.config` dengan `'unsafe-inline'` untuk script/style, karena nonce memaksa render dinamis & menggugurkan cache (docs Next.js: CSP guide). `/admin` (dinamis, `instant = false`) memakai CSP bernonce ketat lewat `src/proxy.ts`. Pelonggaran dicatat `security.md` §8 (F-01). Opsi masa depan: SRI eksperimental untuk publik tanpa `unsafe-inline`. |
 | D-21 | 2026-12-16 | **Mode mock/database lewat `USE_MOCK_DATA`** (true/false): mock = data & akun demo FIKTIF di memori (auth Better Auth memori + cookie cache, `src/lib/mock/fixtures.ts`), tanpa database — untuk demo/presentasi; false = Postgres. Semua akses data lewat seam (`src/lib/data/*`). Pengujian utama memakai unit test + mock, bukan database sungguhan. `pnpm db:seed [--with-admin]` mengisi data demo ke Postgres (admin demo jangan di DB berisi data asli). |
 | D-22 | 2026-12-16 | **Mode tes:** (1) *unit + mock* (`pnpm test:unit`, cepat, tanpa DB); (2) *database sementara* (`pnpm test:db`, file `*.int.test.ts`) memakai **PGlite** = Postgres sungguhan (WASM) di memori — tanpa Docker/instalasi/jaringan, tidak menyentuh Neon. `pnpm test`/`verify` menjalankan keduanya (coverage ≥90%). Dipilih daripada `pgtemp` (CLI Rust, butuh Postgres terpasang), `pg-mem` (emulator, kurang setia), Testcontainers (butuh Docker). Dev-dependency: `@electric-sql/pglite`, `kysely` (untuk `PGliteDialect` bawaan). Tes integrasi memverifikasi migrasi, seed, query profil gereja, skema auth vs Better Auth, dan login mode database. |
+| D-23 | 2026-12-17 | **RBAC & audit:** peran/izin tetap di kode (`permissions.ts`, matriks `spec.md` §2a), grant di `user_roles` (Admin Gereja lintas cabang, peran lain satu cabang). Audit log append-only, tanpa PII, penolakan otorisasi ikut tercatat. Peran: Admin Gereja, Sekretaris, Bendahara, Gembala — *usulan awal, ubah bila perlu*. Akun demo kedua (Sekretaris, satu cabang) untuk memperlihatkan pembatasan. |
 | D-19 | 2026-12-16 | *(usulan default)* Karena Neon hanya DB: **file/gambar** lewat `src/lib/storage` (antarmuka S3-compatible; kandidat Cloudflare R2 atau Vercel Blob), **job terjadwal** lewat Vercel Cron/Schedules atau penjadwal luar yang memanggil endpoint ber-secret. Pilihan final di Fase 0 (§3 no. 6–7). |
 
 ## 2. Fase
@@ -55,7 +56,7 @@
   - [ ] Strategi cache publik: pola sudah didokumentasikan (`spec.md` §5a); implementasi `use cache` + `cacheTag` bersama page builder (Fase 1). Anggaran kinerja dicek di CI saat beranda nyata ada
   - [ ] `src/lib/storage` (D-19) + job terjadwal
   - [x] Header/CSP (`src/lib/security/headers.ts`, `src/proxy.ts`)
-  - [ ] RBAC per cabang (`can()`), audit log
+  - [x] RBAC per cabang (`can()`, `authorize()`, `user_roles`) + audit log append-only (migrasi `003`, D-23)
   - [ ] Design tokens + mesin tema/palet (6 preset, cek kontras)
   - [ ] Wizard awal 5 langkah (kerangka)
   - [ ] CI hijau di GitHub
@@ -82,6 +83,8 @@
 ## 4. Known issues
 
 - `package.json` memakai `"type": "module"`; `pnpm db:migrate` menjalankan TypeScript langsung lewat Node 26 (import lokal bertanda `.ts`).
+- `next dev`/`next build` menulis blok "Next.js agent rules" ke `AGENTS.md` secara otomatis (dari paket Next); tidak berbahaya, ikut di-commit agar tree bersih.
+- Waktu audit di dasbor ditampilkan WIB (`Asia/Jakarta`); disimpan UTC.
 - ESLint dipin ke v9 (v10 dari scaffold tidak cocok dengan peer plugin eslint-config-next); `eslint@9` ditandai deprecated oleh npm — pantau, naik ke v10 saat plugin mendukung.
 - Playwright browser belum terpasang; `pnpm e2e` belum pernah dijalankan.
 - Klaim di `security.md` §5 tentang CVE `next/og` (CVE-2026-94545) dan fix 16.3.x belum terverifikasi ke sumber primer (rilis Des 2026 tidak memuat advisory `next/og`). Verifikasi sebelum dipakai sebagai dasar keputusan.
@@ -95,4 +98,5 @@
 - 2026-12-16 — Neon driver + runner migrasi + Better Auth self-managed (email+password tanpa sign-up publik, 2FA, Google opsional, rate limit DB) + `001_auth.sql` dengan tes anti-drift skema; coverage 100%. Belum diuji ke DB nyata (menunggu `DATABASE_URL`).
 - 2026-12-16 — Mode mock/database (D-21): `USE_MOCK_DATA`, auth memori + akun demo, seam data gereja, halaman `/admin/masuk` + dasbor, proxy mengalihkan tanpa cookie sesi, migrasi 002 + `db:seed`; coverage 100%, diuji manual di browser.
 - 2026-12-16 — Mode tes database sementara (D-22): PGlite + `*.int.test.ts` (migrasi, seed, profil gereja, skema auth, login nyata via Better Auth) + skrip `test:unit`/`test:db`; 64 tes, coverage 100%.
+- 2026-12-17 — RBAC (`can`, `authorize`, `user_roles`) + audit log append-only (+ trigger), seam grants/audit mock & DB, login/logout/penolakan tercatat, dasbor menampilkan peran & aktivitas (Admin saja), akun demo Sekretaris; 98 tes, coverage 100%, diuji manual di browser.
 - 2026-12-16 — README diperbarui (bagian dukungan via Trakteer), logo pelita + social preview di `assets/brand/`, `github-setup/FUNDING.yml`.

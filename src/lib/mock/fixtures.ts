@@ -11,6 +11,25 @@ export const DEMO_ADMIN = {
     '4e029fa3b78add71c81c3718e1bb08c5:041ae37d65a5d873830618d404fa96030e0077721865b47534a3d841f53499fd391d8445f10ee28ab52f9d0158fdda8ccfc0c18cc1382054a217d2644d07285c',
 }
 
+// Sekretaris yang hanya memegang SATU cabang: memperlihatkan pembatasan per cabang. Password sama dengan admin.
+export const DEMO_SECRETARY = {
+  id: 'demo-secretary',
+  name: 'Sekretaris Demo',
+  email: 'sekretaris@demo.litlight.test',
+  password: DEMO_ADMIN.password,
+  passwordHash: DEMO_ADMIN.passwordHash,
+}
+
+export const DEMO_BRANCHES = [
+  { id: '00000000-0000-4000-8000-0000000000b1', name: 'Cabang Pusat' },
+  { id: '00000000-0000-4000-8000-0000000000b2', name: 'Cabang Timur' },
+] as const
+
+export const DEMO_GRANTS: Record<string, { role: string; branchId: string | null }[]> = {
+  [DEMO_ADMIN.id]: [{ role: 'church_admin', branchId: null }],
+  [DEMO_SECRETARY.id]: [{ role: 'secretary', branchId: DEMO_BRANCHES[0].id }],
+}
+
 export const DEMO_CHURCH = {
   id: '00000000-0000-4000-8000-000000000001',
   name: 'Gereja Pelita Kasih (Demo)',

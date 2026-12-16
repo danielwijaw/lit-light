@@ -32,6 +32,26 @@ Jemaat **tidak login**. Pengurus login.
   3. Dari perangkat itu jemaat bisa konfirmasi/tolak jadwal, mengisi tanggal berhalangan, dan minta tukar petugas.
   4. Pengurus bisa mencabut perangkat kapan saja.
 
+### 2a. Peran & izin pengurus
+Peran dan izin ditetapkan di kode (`src/lib/auth/permissions.ts`), bukan tabel: mengubah hak akses = perubahan yang direview dan dites. Grant disimpan di `user_roles(user_id, role, branch_id)`: **Admin Gereja** lintas cabang (`branch_id` kosong), peran lain wajib terikat **satu cabang** (dijaga constraint DB). Boleh punya beberapa grant. Konten milik seluruh gereja (`branch_id` kosong) hanya bisa diubah Admin Gereja. Izin yang tidak tertulis = ditolak.
+
+| Izin | Admin Gereja | Sekretaris | Bendahara | Gembala |
+|---|:-:|:-:|:-:|:-:|
+| `member.read` | ✔ | ✔ | | ✔ |
+| `member.write` | ✔ | ✔ | | |
+| `member.export` | ✔ | | | |
+| `page.edit` | ✔ | ✔ | | ✔ |
+| `page.publish` | ✔ | ✔ | | |
+| `announcement.write` | ✔ | ✔ | | ✔ |
+| `service_request.manage` | ✔ | ✔ | | ✔ |
+| `schedule.manage` | ✔ | ✔ | | |
+| `giving.edit` (ajukan perubahan QRIS/rekening) | ✔ | | ✔ | |
+| `giving.approve` (admin kedua, maker-checker) | ✔ | | | |
+| `finance.read` / `finance.write` | ✔ | | ✔ | |
+| `user.manage`, `audit.read` | ✔ | | | |
+
+Bendahara tidak melihat data jemaat (data minimum). Peran dan matriks ini usulan awal; ubah di `permissions.ts` beserta tesnya.
+
 ---
 
 ## 3. Multi cabang
@@ -178,7 +198,7 @@ devotionals, announcements, prayer_items
 bulletins, bulletin_blocks
 giving_channels (qris/bank, payload, merchant_name, nmid, status), giving_channel_approvals
 finance_categories, finance_transactions, finance_periods
-users (Better Auth), roles, permissions, user_roles (branch_id), audit_log
+users (Better Auth), user_roles (branch_id; peran & izin di kode, §2a), branches, audit_log (append-only)
 pages, page_versions (blocks jsonb), menus, media
 ```
 

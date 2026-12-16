@@ -4,39 +4,36 @@ import { nextCookies } from 'better-auth/next-js'
 import { twoFactor } from 'better-auth/plugins'
 import { getEnv, type Env } from '@/lib/env'
 import { getPool } from '@/lib/db/client'
-import { DEMO_ADMIN } from '@/lib/mock/fixtures'
+import { DEMO_ADMIN, DEMO_SECRETARY } from '@/lib/mock/fixtures'
 
 /**
  * Better Auth self-managed (D-15): berjalan di dalam Next.js, tabelnya di Postgres biasa.
  * Pendaftaran publik ditutup: akun pengurus dibuat lewat undangan/wizard awal di sisi server.
  * Magic link menyusul setelah penyedia email dipilih (progress §3).
  */
-/** Basis data di memori berisi satu akun demo (mode mock). Hilang saat server restart. */
+/** Basis data di memori berisi akun demo (mode mock). Hilang saat server restart. */
 function demoMemoryDb() {
   const now = new Date()
+  const users = [DEMO_ADMIN, DEMO_SECRETARY]
   return {
-    user: [
-      {
-        id: DEMO_ADMIN.id,
-        name: DEMO_ADMIN.name,
-        email: DEMO_ADMIN.email,
-        emailVerified: true,
-        createdAt: now,
-        updatedAt: now,
-        twoFactorEnabled: false,
-      },
-    ],
-    account: [
-      {
-        id: `${DEMO_ADMIN.id}-credential`,
-        accountId: DEMO_ADMIN.id,
-        providerId: 'credential',
-        userId: DEMO_ADMIN.id,
-        password: DEMO_ADMIN.passwordHash,
-        createdAt: now,
-        updatedAt: now,
-      },
-    ],
+    user: users.map((u) => ({
+      id: u.id,
+      name: u.name,
+      email: u.email,
+      emailVerified: true,
+      createdAt: now,
+      updatedAt: now,
+      twoFactorEnabled: false,
+    })),
+    account: users.map((u) => ({
+      id: `${u.id}-credential`,
+      accountId: u.id,
+      providerId: 'credential',
+      userId: u.id,
+      password: u.passwordHash,
+      createdAt: now,
+      updatedAt: now,
+    })),
     session: [],
     verification: [],
     twoFactor: [],
