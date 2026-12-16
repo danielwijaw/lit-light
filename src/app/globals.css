@@ -1,18 +1,84 @@
 @import 'tailwindcss';
 
-/* Token sementara; mesin tema/palet menggantikannya (docs/design.md §2). */
-:root {
+/*
+ * Token tema. Blok [data-theme] DIHASILKAN dari src/lib/theme/presets.ts dan dijaga tes anti-drift
+ * (src/lib/theme/theme.test.ts). CSP admin ketat melarang atribut style inline, jadi tema = CSS statis.
+ */
+[data-theme="pelita"] {
   --ll-surface: #fbf7f0;
+  --ll-card: #ffffff;
   --ll-text: #3b2a1c;
-  --ll-primary: #8a5a36;
+  --ll-primary: #7a4a28;
+  --ll-on-primary: #ffffff;
   --ll-accent: #e8a33d;
+  --ll-board: #3b2a1c;
+  --ll-on-board: #fbf7f0;
+}
+
+[data-theme="garam"] {
+  --ll-surface: #ffffff;
+  --ll-card: #f4f4f2;
+  --ll-text: #26272b;
+  --ll-primary: #1e3a5f;
+  --ll-on-primary: #ffffff;
+  --ll-accent: #8fa3b8;
+  --ll-board: #1e3a5f;
+  --ll-on-board: #ffffff;
+}
+
+[data-theme="zaitun"] {
+  --ll-surface: #f7f6ee;
+  --ll-card: #ffffff;
+  --ll-text: #2e2a1f;
+  --ll-primary: #4f5b26;
+  --ll-on-primary: #ffffff;
+  --ll-accent: #a8b15a;
+  --ll-board: #3c4720;
+  --ll-on-board: #f7f6ee;
+}
+
+[data-theme="senja"] {
+  --ll-surface: #fff4ee;
+  --ll-card: #ffffff;
+  --ll-text: #3a2336;
+  --ll-primary: #8f3b2b;
+  --ll-on-primary: #ffffff;
+  --ll-accent: #e58a6a;
+  --ll-board: #4a2a57;
+  --ll-on-board: #fff4ee;
+}
+
+[data-theme="laut"] {
+  --ll-surface: #ffffff;
+  --ll-card: #f1f6f8;
+  --ll-text: #12303d;
+  --ll-primary: #0b5c7a;
+  --ll-on-primary: #ffffff;
+  --ll-accent: #e3cfa2;
+  --ll-board: #0b5c7a;
+  --ll-on-board: #ffffff;
+}
+
+[data-theme="kayu-salib"] {
+  --ll-surface: #1b1a19;
+  --ll-card: #262422;
+  --ll-text: #f1ece4;
+  --ll-primary: #e2c27a;
+  --ll-on-primary: #1b1a19;
+  --ll-accent: #c9a24b;
+  --ll-board: #e2c27a;
+  --ll-on-board: #1b1a19;
 }
 
 @theme inline {
   --color-surface: var(--ll-surface);
+  --color-card: var(--ll-card);
   --color-ink: var(--ll-text);
   --color-primary: var(--ll-primary);
+  --color-on-primary: var(--ll-on-primary);
   --color-accent: var(--ll-accent);
+  --color-board: var(--ll-board);
+  --color-on-board: var(--ll-on-board);
 }
 
 html {
@@ -31,4 +97,28 @@ body {
     'Helvetica Neue',
     Arial,
     sans-serif;
+}
+
+/* Angka papan: tanggal, jam, nomor lagu (design.md §3). Font papan final menyusul; sementara mono tebal. */
+.board-figure {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .board-flip {
+    animation: board-flip 600ms ease-out;
+  }
+}
+@keyframes board-flip {
+  from {
+    transform: rotateX(-70deg);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
 }
