@@ -1,12 +1,16 @@
 # Desain — Lit Light
 
-> Pemilik topik: prinsip visual, tema & palet, tipografi, aksesibilitas, bahasa UI, UX page builder.
-> Status: arah & aturan. Mockup visual belum dibuat (lihat `progress.md`).
+> Pemilik topik: prinsip visual & identitas, persona, tema & palet, tipografi, aksesibilitas, bahasa UI, susunan layar & alur (beranda Minggu Ini, Siapkan Minggu, halaman tambahan).
+> Status: arah & aturan + mockup v2 di kanvas desain: https://claude.ai/artifact/DUQxhjRZYwn9NgpDkzTaab — owner memilih arah beranda A/B sebelum coding UI.
 
 ## 1. Prinsip
 
-- Terasa seperti **warta gereja yang dibuat dengan kasih oleh pengurus**, bukan dashboard SaaS.
+- Terasa seperti **warta gereja yang dibuat dengan kasih oleh pengurus**, bukan dashboard SaaS atau landing page.
+- **Hidup tiap minggu.** Beranda berganti isi setiap pekan dari pekerjaan sekretariat (Minggu Ini, `spec.md` §4.0) — bukan halaman statis "Selamat datang".
+- **Identitas = papan warta.** Metafora pembawa identitas adalah papan di depan/dalam gereja yang isinya diganti tiap minggu (tanggal, tema, jam, nomor/judul lagu). Panel papan, angka tegas, dan pergantian mingguan adalah ciri visual Lit Light; identitas ini harus tetap jalan di keenam preset warna.
 - **Humanis, lembut, Indonesia.** Hindari ciri "kelihatan AI": gradien ungu-biru neon, glassmorphism, blob abstrak, ikon emoji sebagai dekorasi, foto stok generik, kartu seragam tanpa hierarki.
+- **Anti-generik (hasil kritik mockup v1):** jangan hero "foto besar + Selamat datang + 2 tombol"; jangan label ALL-CAPS di atas setiap judul, meta dengan titik tengah di mana-mana, atau panah di setiap tombol; jangan kit kartu seragam. Krem + serif + cokelat adalah pola desain AI paling umum — boleh hanya sebagai preset Pelita, bukan identitas.
+- **Tidak terasa "jualan".** Persembahan tidak pernah di beranda atau notifikasi (`spec.md` §4.7); ajakan utama adalah datang, ikut dari rumah, dan terhubung.
 - Foto asli jemaat/gedung, ilustrasi garis tangan sederhana (pelita, garam, roti), sudut membulat lembut, bayangan tipis, tekstur kertas halus di warta.
 - Mobile-first: mayoritas jemaat membuka dari HP Android.
 
@@ -14,6 +18,23 @@
 
 - Pelita minyak (cokelat kayu `#8A5A36`/`#5B3A22`) dengan nyala amber (`#E8A33D`, inti `#F7D48A`) di atas kartu krem `#FBF7F0` bersudut bulat. File: `assets/brand/logo.svg` (ikon), `assets/brand/social-preview.{svg,png}` (1280×640, huruf Plus Jakarta Sans).
 - Logo selalu dengan latar kartu krem supaya terbaca di mode terang & gelap. Jangan diberi gradien/efek.
+
+## 1b. Persona (siapa memasang, mengoperasikan, membaca)
+
+| Siapa | Kebutuhan / kecemasan | Implikasi desain |
+|---|---|---|
+| Gembala | Merawat jemaat; tidak mau dicap "jualan" | Antrean tamu & permohonan doa, persembahan transparan & tidak menonjol |
+| Majelis/penatua | Keputusan & laporan | Ringkasan kehadiran & keuangan yang bisa diterbitkan |
+| Sekretariat (operator, sering 50+) | Input sekali, tidak takut salah | Wizard "Siapkan Minggu", nilai terisi dari minggu lalu, pratinjau HP, bahasa sehari-hari |
+| Pemuda multimedia (pemasang) | Cepat, hasil bagus, tidak repot | Wizard awal 10 menit, tema, mode tayang, gambar story |
+| Bendahara | Aman, tidak dituduh | Maker-checker QRIS, ringkasan dari modul keuangan |
+| Jemaat lansia | Bisa membaca & mendengar | Huruf besar, tombol Dengarkan, satu aksi per layar |
+| Orang muda/Gen Z | Autentik, bisa dibagikan, ingin terlibat | Kartu ayat 9:16, Gabung pelayanan, nada santai-sopan |
+| Orang tua dengan anak | Anak aman, ada kelas | Info Sekolah Minggu; foto anak hanya dengan izin |
+| Tamu pertama | Baju, durasi, gaya ibadah, anak, parkir | "Pertama kali datang?" + kartu tamu |
+| Publik/tetangga lain agama | Tidak merasa diserbu/dimintai uang | Nada ramah, tanpa ajakan agresif, persembahan tidak ditonjolkan |
+| Sinode/denominasi | Satu standar banyak jemaat | Template denominasi (istilah, buku lagu), multi cabang |
+| Kontributor OSS | Mudah menambah | Registry blok, docs, tes |
 
 ## 2. Tema & palet
 
@@ -33,20 +54,54 @@ Dipilih dari **kartu pratinjau**, bukan color picker hex.
 - **Penjaga kontras:** setiap kombinasi dicek WCAG AA (teks ≥4,5:1); kalau gagal, warna digeser otomatis dan pengurus diberi tahu dengan bahasa biasa.
 - **Musim gerejawi (opsional, otomatis per tanggal):** Adven ungu, Natal putih-emas, Pra-Paskah ungu, Paskah putih-emas, Pentakosta merah, masa biasa hijau. Hanya aksen yang berubah. Bisa dimatikan; kalender bisa disesuaikan per denominasi.
 - **Per cabang:** mewarisi tema gereja, boleh override.
+- **Netral di luar Pelita:** latar krem kertas hanya milik preset Pelita; preset lain memakai permukaan netral bersih supaya identitas papan, bukan warna krem, yang dikenali.
 - **Teknis:** token = CSS variables (`--ll-primary-50…900`, `--ll-accent-*`, `--ll-surface`, `--ll-text`, `--ll-radius`, …) di-inject dari `church_settings.theme` / `branches.theme_override`; Tailwind v4 membaca variable; template warta 9:16 memakai token yang sama.
 
 ## 3. Tipografi
 
 - Tiga pasangan preset: **Hangat** (sans humanis + serif untuk renungan), **Modern** (sans saja), **Klasik** (serif judul + sans isi). Kandidat: Plus Jakarta Sans (OFL) untuk sans, Literata/Source Serif (OFL) untuk serif. Dimuat via `next/font`.
 - Ukuran publik: Normal 16px / **Besar 18px (default)** / Sangat besar 20px. Admin 16px. Satuan `rem` supaya ikut setelan HP.
+- **Angka papan:** satu huruf display bergaya papan/rambu untuk tanggal, jam, dan nomor lagu (kandidat ditetapkan saat mockup v2, OFL, via `next/font`). Dipakai hemat — hanya di papan Minggu Ini, warta, dan mode tayang.
 
 ## 4. Aksesibilitas
 
 - WCAG 2.2 AA: kontras teks ≥4,5:1, fokus keyboard terlihat, label pada setiap input.
 - Target sentuh ≥48px; satu aksi utama per layar; label teks di samping ikon.
-- Tanpa animasi yang wajib; hormati `prefers-reduced-motion`.
+- Tanpa animasi yang wajib; hormati `prefers-reduced-motion`. Gerak hanya satu momen: papan "berganti" saat minggu baru terbit.
+- Pilihan ukuran huruf + tombol **Dengarkan** (suara bawaan perangkat) di renungan & warta (`spec.md` §4.15).
 
-## 5. UX page builder — "orang tua bisa"
+## 5. Susunan layar & alur
+
+### 5a. Beranda "Minggu Ini" (HP dulu)
+```
+[Logo] Nama gereja                          [Menu]
+┌ Papan Minggu Ini ───────────────────────────────┐
+│ Minggu, 20 Desember · Minggu Adven IV           │
+│ Tema · ayat · pengkhotbah                       │
+│ Jam ibadah (angka papan)                        │
+│ Lagu: nomor/judul                               │
+│ [Petunjuk arah]   [Ikut dari rumah]             │
+└─────────────────────────────────────────────────┘
+Baru pertama kali?  (baju, durasi, anak, parkir)
+Pekan ini: Sen–Min (agenda)
+Renungan hari ini  [Dengarkan] [Bagikan]
+Kabar jemaat: pengumuman · ulang tahun (izin) · sukacita/dukacita
+Komsel / Gabung pelayanan
+Footer: alamat & peta · WA kantor · Keuangan & persembahan · Kebijakan privasi
+```
+- Jam & lokasi terjawab dalam ±15 detik tanpa gulir.
+- Satu aksi utama per bagian. Tombol WA mengambang hanya bila gereja mengisi nomor penyambut.
+
+### 5b. Siapkan Minggu (operator)
+Wizard 6 langkah, nilai terisi dari minggu lalu, satu pertanyaan per layar, bisa disimpan setengah jalan: tema & ayat → lagu → petugas (otomatis, tinggal cek) → pengumuman & kabar jemaat → renungan → pokok doa → **Pratinjau HP** → **Terbitkan** → layar "Sudah terbit" dengan tombol *Salin teks WA*, *Buka mode tayang*, *Lihat warta*.
+
+### 5c. Alur publik
+- Tamu: tautan WA/Google → beranda → "Baru pertama kali?" → petunjuk arah / kartu tamu → konfirmasi hangat.
+- Jemaat: status WA → renungan → Dengarkan / Bagikan.
+- Didoakan: tautan "Minta didoakan" → form singkat → "Pengurus akan mendoakan; bila Bapak/Ibu mengisi nomor WA, pendeta bisa menghubungi."
+
+### 5d. Halaman tambahan — "orang tua bisa"
+Berlaku untuk halaman tambahan (`spec.md` §4.1). Untuk v1 (D-26) yang dikerjakan: no. 1, 2, 4, 6, 7, 9, 10; no. 3, 5, 8 menyusul di editor lengkap.
 
 1. **Bukan kanvas bebas:** halaman = tumpukan blok dari atas ke bawah. Tiap blok ≤5 isian dan 2–3 varian tampilan bergambar.
 2. **Mulai dari template:** Tentang Kami, Jadwal & Lokasi, Kegiatan, Pelayanan Anak/Pemuda, Galeri, Halaman Kosong — sudah berisi contoh.
@@ -65,8 +120,13 @@ Dipilih dari **kartu pratinjau**, bukan color picker hex.
 - Hindari jargon: Submit, Dashboard, User, Hero, CTA, Section, Slug.
 - Format Indonesia: "Minggu, 20 Desember 2026", jam "06.00", "Rp1.250.000", sapaan Bapak/Ibu/Sdr./Sdri.
 - Tombol WhatsApp sebagai saluran kontak utama.
+- **Dukacita:** nada tenang dan hormat ("Telah dipanggil pulang ke rumah Bapa…" sesuai kebiasaan gereja), tanpa warna aksen meriah, tanpa ikon dekoratif.
+- **Keuangan & persembahan:** buka dengan laporan ("Bulan lalu persembahan dipakai untuk…"), baru cara memberi; selalu sertakan "Tamu tidak perlu memberi. Kami senang Anda hadir." Hindari kata yang mendesak ("ayo memberi sekarang", "jangan lupa perpuluhan").
 
-## 7. Belum dikerjakan
+## 7. Mockup & yang belum dikerjakan
 
-- 2–3 arah visual (beranda publik, warta 9:16, form pengajuan, kalender, editor halaman) untuk dipilih owner sebelum coding UI.
-- Nilai warna lengkap tiap preset (skala 50–900) setelah arah visual dipilih.
+- **Mockup v2 (17 Des 2026):** beranda Minggu Ini arah A "Papan" (preset Laut, ubin angka jam & lagu) dan arah B "Lembar warta" (preset Zaitun, kertas bernomor edisi), Siapkan Minggu (langkah lagu + pratinjau HP), Sudah terbit (teks WA, slide, warta), mode tayang 16:9, Pertama kali datang + kartu tamu, Keuangan & persembahan, renungan huruf Sangat besar + Dengarkan. Template contoh: kharismatik. Angka papan: Barlow Condensed (OFL, kandidat). Artboard beranda v1 dihapus; Pengajuan, Warta, Masuk, Dasbor, Editor, Tema masih gaya v1.
+
+- **Mockup v1** (17 Des 2026, kanvas: https://claude.ai/artifact/DUQxhjRZYwn9NgpDkzTaab): status & peta layar, beranda publik (HP), ajukan pelayanan (HP, interaktif), warta 9:16, masuk pengurus, beranda pengurus, susun halaman (interaktif), pilih warna (6 preset, interaktif). Masuk & beranda pengurus = target restyle dari kode yang sudah ada.
+- Nilai warna 6 preset (kertas, krem, utama, utama tua, aksen, tinta, teks tombol) ada di artboard "Pilih warna"; jadikan sumber `src/lib/theme` saat mengerjakan token.
+- Belum: kalender, family tree, penatalayanan; skala 50–900 tiap preset dibangkitkan mesin tema.

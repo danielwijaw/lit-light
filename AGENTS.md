@@ -2,7 +2,7 @@
 
 Aturan untuk **semua** AI agent (Claude, Codex, Gemini, Cursor, Copilot, …) dan manusia. Anggap tidak ada ingatan dari sesi sebelumnya: semua yang dibutuhkan ada di repo ini. File ini satu-satunya sumber aturan; `CLAUDE.md` hanya menunjuk ke sini.
 
-**Lit Light** — aplikasi gereja open source (MIT) untuk gereja kecil di Indonesia: CMS & page builder, jemaat + family tree, penatalayanan, kalender, renungan, warta, pengajuan layanan, persembahan (QRIS/rekening), keuangan sederhana, multi cabang, PWA + push. Produk lengkap: `docs/spec.md`.
+**Lit Light** — aplikasi gereja open source (MIT) untuk gereja kecil di Indonesia: modul inti "Minggu Ini" (isi sekali → situs, warta, teks WA, slide), halaman tambahan, jemaat + family tree, penatalayanan, kalender, renungan, warta, pengajuan layanan, keuangan & persembahan (transparansi dulu, QRIS/rekening), keuangan sederhana, multi cabang, PWA + push. Produk lengkap: `docs/spec.md`.
 
 ---
 
@@ -84,7 +84,7 @@ Aturan untuk **semua** AI agent (Claude, Codex, Gemini, Cursor, Copilot, …) da
 - `pnpm verify` = lint + typecheck + **test:coverage ≥ 90%** (lines, statements, functions, branches) + build. CI dan pre-push gagal di bawah ambang.
 - Kode baru/berubah wajib ada unit test di perubahan yang sama. Pengecualian coverage hanya untuk file generated/config, ditulis di `vitest.config.ts` beserta alasannya.
 - Tes yang menyentuh SQL/skema ditulis sebagai `*.int.test.ts` di Postgres sementara (`tests/helpers/test-db.ts`), bukan ke Neon.
-- Alur kritis (wizard awal, pengajuan layanan, halaman persembahan, publish halaman) punya tes E2E Playwright begitu alurnya ada.
+- Alur kritis (wizard awal, Siapkan Minggu + terbit, kartu tamu, pengajuan layanan, halaman keuangan & persembahan, publish halaman) punya tes E2E Playwright begitu alurnya ada.
 
 ---
 

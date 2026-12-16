@@ -1,6 +1,6 @@
 # Spec produk — Lit Light
 
-> Pelita kecil untuk gereja kecil (Matius 5:13–16, garam & terang). Versi spec: v1, 16 Des 2026.
+> Pelita kecil untuk gereja kecil (Matius 5:13–16, garam & terang). Versi spec: v2, 17 Des 2026 (Minggu Ini, keuangan & persembahan, fitur P1).
 > Keputusan final ada di `progress.md` §1. Kewajiban hukum & keamanan ada di `security.md`. Aturan visual/UX ada di `design.md`.
 
 ---
@@ -13,6 +13,12 @@
 - **Data minimum:** tanpa NIK/KK/KTP.
 - Satu instalasi = **satu gereja, banyak cabang**.
 
+**USP:** *isi sekali tiap minggu, gereja langsung punya situs, warta, pesan WA, dan slide pengumuman — rapi dan aman.* Gereja kecil hari ini mengetik ulang hal yang sama di website, PDF warta, grup WA, dan slide proyektor (hasilnya sering tidak sinkron); Lit Light menjadikan pekerjaan mingguan sekretariat sebagai satu sumber (§4.0). Dibandingkan situs WordPress/template: tanpa plugin, konten tersanitasi, dependensi diperbarui otomatis — tidak mudah disusupi spam judi (`security.md` T8).
+
+**Bukan:** marketplace, aplikasi pembayaran, atau media sosial gereja. Persembahan tidak pernah ditonjolkan (§4.7).
+
+**Keberlanjutan:** kode MIT, gratis; dukungan sukarela lewat Trakteer pemilik proyek (README). Tidak ada layanan berbayar dari proyek ini.
+
 ---
 
 ## 2. Model akses
@@ -21,7 +27,7 @@ Jemaat **tidak login**. Pengurus login.
 
 | Lapis | Siapa | Isi |
 |---|---|---|
-| **Publik** | siapa saja | Halaman situs, jadwal ibadah & kalender, renungan, warta terbit, pengumuman, persembahan, form pengajuan layanan |
+| **Publik** | siapa saja | Beranda "Minggu Ini", halaman situs, jadwal ibadah & kalender, renungan, warta terbit, pengumuman, "Pertama kali datang?", kartu tamu, minta didoakan, form pengajuan layanan, keuangan & persembahan (sesuai pengaturan visibilitas §4.7) |
 | **Publik-dengan-izin** | siapa saja, hanya data jemaat yang opt-in | Nama di daftar ulang tahun (tanggal & bulan, tanpa tahun), nama petugas pelayanan |
 | **Pengurus** | admin/sekretariat/bendahara/gembala, dibatasi per cabang | Data jemaat lengkap, keluarga & family tree, kunjungan, pengajuan masuk, keuangan |
 
@@ -52,6 +58,8 @@ Peran dan izin ditetapkan di kode (`src/lib/auth/permissions.ts`), bukan tabel: 
 
 Bendahara tidak melihat data jemaat (data minimum). Peran dan matriks ini usulan awal; ubah di `permissions.ts` beserta tesnya.
 
+**Izin tambahan yang direncanakan** (ditambahkan ke `permissions.ts` + tes saat fase terkait, belum ada di kode): `week.publish` (terbitkan Minggu Ini; Admin Gereja, Sekretaris), `guest.manage` (tindak lanjut kartu tamu; Admin Gereja, Sekretaris, Gembala), `prayer.read` (baca permohonan doa; Admin Gereja, Gembala — Sekretaris tidak, kecuali gereja menambahkan peran tim doa), `finance.publish` (terbitkan ringkasan keuangan publik; Admin Gereja, Bendahara).
+
 ---
 
 ## 3. Multi cabang
@@ -66,17 +74,31 @@ Bendahara tidak melihat data jemaat (data minimum). Peran dan matriks ini usulan
 
 ## 4. Modul
 
-### 4.1 Susun Halaman (page builder)
-Homepage dan halaman bebas disusun dari **blok**. Berbeda dengan iris (section tetap, hanya diurutkan/dinyalakan): di Lit Light blok bisa dipakai berkali-kali, di halaman mana saja, termasuk homepage per cabang. Aturan UX "orang tua bisa" ada di `design.md` §5.
+### 4.0 Minggu Ini (modul inti)
+Satu "minggu" (`weeks`, per cabang, Senin–Minggu) adalah sumber tunggal untuk semua yang berubah tiap pekan.
 
-**Katalog blok v1**
+- **Isi** (wizard "Siapkan Minggu" untuk sekretariat, 6 langkah, nilai terisi dari minggu lalu): tema & ayat + pengkhotbah per ibadah · lagu (nomor buku lagu atau judul, tanpa lirik) · petugas (otomatis dari penatalayanan §4.5) · pengumuman & kabar jemaat (sukacita/dukacita) · renungan harian (opsional, bisa terjadwal) · pokok doa (termasuk permohonan doa yang diizinkan, §4.12).
+- **Terbitkan** → empat keluaran dari data yang sama (snapshot, tidak berubah setelah terbit kecuali diterbitkan ulang):
+  1. **Beranda "Minggu Ini"** (§4.1) — beranda default gereja/cabang.
+  2. **Warta** (§4.8) — web, cetak A5/A4, gambar story 9:16.
+  3. **Teks siap tempel ke WhatsApp** — format WA (`*tebal*`, baris rapi), tautan ke warta; tombol "Salin" + "Buka WhatsApp".
+  4. **Mode tayang** — slide pengumuman layar penuh untuk proyektor sebelum ibadah (berganti otomatis, bisa dikendalikan dengan panah/klik), memakai tema gereja.
+- **Kalender gerejawi:** nama minggu (mis. Minggu Adven IV) dan aksen musim otomatis (`design.md` §2), bisa dimatikan.
+- **Template denominasi:** istilah & seed mengikuti pengaturan gereja; default pertama **kharismatik/Pentakosta** (lagu pujian berjudul, komsel, penyerahan anak); template arus utama (KJ/PKJ/NKB bernomor, liturgi, komisi) menyusul dengan data yang sama.
+- **Tidak terbit = tetap aman:** bila minggu baru belum diterbitkan, beranda menampilkan jadwal ibadah rutin + "Minggu ini belum diperbarui" untuk pengurus saja (publik tidak melihat label itu).
+
+### 4.1 Beranda & halaman tambahan
+- **Beranda default = template "Minggu Ini"** (tidak disusun manual): papan minggu ini (tanggal, nama minggu, tema, ayat, pengkhotbah, jam ibadah, lagu, petunjuk arah, ikut dari rumah) → "Baru pertama kali?" → agenda pekan ini → renungan hari ini (Dengarkan/Bagikan) → kabar jemaat → komsel/gabung pelayanan → footer (alamat & peta, WA kantor, keuangan & persembahan, kebijakan privasi). Pengurus boleh menyembunyikan/mengurutkan bagian, bukan menyusun dari nol. Susunan & aturan UX: `design.md` §5.
+- **Halaman tambahan** (Tentang Kami, Sekolah Minggu, Natal, dll) disusun dari **blok** — dipersempit untuk v1 (D-26): tumpukan blok atas-bawah, template halaman, draf/terbit. Editor lengkap (edit di pratinjau, riwayat versi, mode Lengkap, blok dinamis tambahan) di fase belakang.
+
+**Katalog blok v1 (halaman tambahan)**
 | Kelompok | Blok |
 |---|---|
-| Pembuka | Sambutan (judul, sub-judul, foto/video latar, 1–2 tombol) |
-| Teks & media | Teks · Gambar + teks · Galeri · Video YouTube · Kutipan ayat (referensi + kutipan pendek + atribusi) |
-| Dinamis | Jadwal ibadah terdekat · Kalender bulan ini · Renungan hari ini · Warta terbaru · Pengumuman aktif · Ulang tahun minggu ini (opt-in) · Petugas minggu ini (opt-in) · Daftar cabang + peta · Persembahan |
-| Ajakan | Tombol WhatsApp · Form pengajuan layanan · Langganan notifikasi · "Tambahkan ke layar utama" |
-| Lainnya | Pelayan/gembala · Tanya-jawab · Pembatas · Kontak & jam kantor |
+| Teks & media | Teks · Gambar + teks · Galeri (foto anak hanya dengan izin, `security.md` §4) · Video YouTube · Kutipan ayat (referensi + kutipan pendek + atribusi) |
+| Ajakan | Tombol WhatsApp · Form pengajuan layanan · Kartu tamu |
+| Lainnya | Pelayan/gembala · Tanya-jawab · Kontak & jam kantor |
+
+Blok dinamis (kalender, warta terbaru, daftar cabang + peta, komsel) menyusul. **Tidak ada blok persembahan** (§4.7).
 
 **Teknis**
 - Registry: `src/blocks/<nama>/` berisi `schema.ts` (zod: isian, default, varian, `schemaVersion`), `Render.tsx` (Server Component), `Editor.tsx`, `preview.png`, label Bahasa Indonesia. Menambah blok tidak menyentuh inti.
@@ -122,15 +144,20 @@ Homepage dan halaman bebas disusun dari **blok**. Berbeda dengan iris (section t
 ### 4.6 Renungan, pengumuman, pokok doa
 - Renungan: judul, tanggal tayang, referensi ayat + kutipan pendek + atribusi, isi, penulis, gambar; publish terjadwal; push pagi (default 05.00).
 - Pengumuman: periode tampil, cabang, tampil di situs/warta, push opsional.
-- Pokok doa: daftar mingguan, masuk warta.
+- Pokok doa: daftar mingguan, masuk warta (bagian dari Minggu Ini §4.0).
+- **Lagu minggu ini:** per ibadah, berupa nomor + buku lagu (KJ, PKJ, NKB, Buku Ende, dll; daftar singkatan bisa ditambah) **atau** judul lagu pujian. Tanpa lirik (hak cipta). Supaya jemaat bisa bersiap.
+- **Kabar jemaat:** sukacita (kelahiran, pernikahan) dan **dukacita** (nama almarhum/ah, jadwal penghiburan/pemakaman; tampil dengan gaya tenang tanpa warna meriah, `design.md` §6), atas izin keluarga.
 
-### 4.7 Persembahan
-- `/persembahan` per cabang: QRIS (gambar), rekening (bank, no., atas nama), keterangan per jenis, tombol salin & unduh.
+### 4.7 Keuangan & persembahan
+Persembahan adalah hak gereja, tapi isu uang gereja sensitif di Indonesia; prinsipnya **transparansi dulu, cara memberi belakangan** (D-24).
+- Halaman `/keuangan` per cabang, urutan: (1) ringkasan bulan lalu dari modul keuangan §4.9 (total masuk, keluar, dipakai untuk apa — diterbitkan bendahara dengan `finance.publish`, tanpa data per orang), (2) 2–3 cerita pemakaian (teks pendek), (3) cara memberi: QRIS (gambar), rekening (bank, no., atas nama), keterangan per jenis, tombol salin & unduh, (4) kalimat untuk tamu: "Tamu tidak perlu memberi. Kami senang Anda hadir."
+- **Visibilitas** (pengaturan gereja): `publik` (default, tautan di footer & warta) · `tautan khusus` (tidak ada di navigasi; hanya lewat warta/teks WA) · `sembunyi`.
+- **Aturan tetap:** tidak pernah di beranda, tidak pernah blok halaman, tidak pernah lewat push notifikasi, tidak ada pengingat "belum memberi".
 - Anti-tukar QRIS: server membaca isi QR dan menampilkan nama merchant + NMID untuk dicocokkan; halaman publik menulis "Pastikan penerima: <nama>"; perubahan butuh persetujuan admin kedua + notifikasi ke semua admin + audit; tampil "terakhir diubah".
 - Bukan payment gateway: tidak memproses pembayaran, tidak menyimpan data finansial jemaat.
 
 ### 4.8 Warta mingguan
-- Warta = susunan blok (`bulletins` + `bulletin_blocks`). Blok otomatis (jadwal ibadah, petugas, ulang tahun opt-in, pengumuman, pokok doa, ringkasan kas opsional, persembahan, pengumuman nikah) diisi saat dibuat dan **di-snapshot saat terbit**. Blok manual: renungan, teks, gambar.
+- Warta = **keluaran Minggu Ini** (§4.0): halaman-halaman (`bulletins` + `bulletin_blocks`) yang diisi otomatis dari minggu terbit (jadwal ibadah, tema & lagu, petugas, ulang tahun opt-in, pengumuman & kabar jemaat, pokok doa, ringkasan keuangan opsional, info persembahan sesuai visibilitas §4.7, pengumuman nikah) dan **di-snapshot saat terbit**. Halaman manual: renungan panjang, teks, gambar.
 - Output: web mobile-first, cetak A5/A4, gambar story 9:16 per halaman (PNG 1080×1920), share WA.
 - Struktur acuan (Warta GBT Banyumas, 13 Des 2026, 8 halaman): cover + judul renungan → renungan → pokok doa → jadwal ibadah rutin → penata layanan → ulang tahun & pengumuman → penutup (jadwal singkat + sosmed).
 
@@ -143,13 +170,38 @@ Homepage dan halaman bebas disusun dari **blok**. Berbeda dengan iris (section t
 |---|---|---|
 | Renungan harian | perangkat yang berlangganan | pagi |
 | Pengumuman penting | per cabang | saat terbit |
-| Warta terbit | per cabang | Sabtu sore |
+| Minggu Ini / warta terbit | per cabang | saat terbit (paling cepat Jumat) |
 | Jadwal pelayanan saya | perangkat tertaut | H-3, H-1 |
 | Ulang tahun keluarga | perangkat tertaut | pagi hari H |
 | Status pengajuan | perangkat pemohon | saat berubah |
-| Pengurus: pengajuan baru, belum konfirmasi, perubahan QRIS | admin | real-time |
+| Pengurus: pengajuan baru, kartu tamu baru, permohonan doa baru (hanya pemegang `prayer.read`), belum konfirmasi, perubahan QRIS | pengurus | real-time |
 
-Web Push + VAPID; jam tenang 21.00–05.00; pengiriman terjadwal via cron.
+Web Push + VAPID; jam tenang 21.00–05.00; pengiriman terjadwal via cron. **Tidak ada topik persembahan/keuangan** (§4.7).
+
+### 4.11 Pertama kali datang & kartu tamu
+- Halaman `/pertama-kali` (tautan menonjol di beranda): gaya ibadah & lama ibadah, pakaian, bahasa, anak (ada kelas/ruang?), parkir & akses (kursi roda), "apa yang terjadi saat datang", kontak WA penyambut. Diisi lewat wizard awal; jawaban pendek.
+- **Kartu tamu** (opsional, tanpa login): nama panggilan, no. WA (opsional), "datang dengan siapa", minat (komsel, pelayanan, didoakan, dihubungi pendeta), persetujuan. Masuk **antrean tindak lanjut** pengurus (`guest.manage`): Baru → Sudah dihubungi → Selesai; pengingat bila >7 hari belum dihubungi. Data dihapus otomatis setelah N bulan bila tidak menjadi jemaat (`security.md` §4).
+
+### 4.12 Minta didoakan
+- Form publik tanpa login: isi doa (dibatasi panjangnya), nama (opsional/anonim), no. WA (opsional, bila ingin dihubungi), pilihan "boleh dimasukkan pokok doa warta tanpa detail pribadi".
+- Hanya pemegang `prayer.read` yang membaca; tidak pernah publik tanpa izin; tidak ada prayer wall publik. Retensi pendek (`security.md` §4).
+
+### 4.13 Ikut dari rumah
+- Tautan siaran langsung (YouTube/lainnya) per ibadah di papan Minggu Ini; arsip "Khotbah minggu lalu" = tautan video + ringkasan 3–5 kalimat dari tim media. Tidak meng-hosting video sendiri.
+
+### 4.14 Berbagi
+- Setiap renungan, warta, acara, dan halaman punya tombol **Bagikan ke WhatsApp** + pratinjau tautan (gambar OG otomatis berwarna tema gereja).
+- **Kartu ayat/renungan 9:16** untuk status WA/IG (referensi + kutipan pendek + atribusi).
+- Teks WA mingguan & mode tayang: §4.0.
+
+### 4.15 Aksesibilitas pembaca
+- Pilihan ukuran huruf Normal / Besar (default) / Sangat besar, tersimpan di perangkat.
+- **Dengarkan** pada renungan & warta memakai suara bawaan perangkat (Web Speech API, tanpa server); tombol hanya tampil bila suara Bahasa Indonesia tersedia.
+
+### 4.16 Fase berikutnya (P2, belum dirinci)
+Pencari komsel lintas cabang · info Sekolah Minggu untuk orang tua · catat jumlah hadir per ibadah (angka, bukan nama) · RSVP acara (Natal, retret) · "Gabung pelayanan" → masuk pool penatalayanan §4.5 · editor halaman lengkap.
+
+**Sengaja tidak dibuat:** prayer wall publik & chat (privasi, moderasi), gamifikasi/streak, pembayaran online, check-in anak, lirik lagu (hak cipta), direktori lintas instalasi (nanti, bila ada adopsi).
 
 ---
 
@@ -194,8 +246,12 @@ devices (member_id?, token_hash, linked_at, revoked_at), push_subscriptions (dev
 service_types, service_requests, service_request_events
 calendars, events (rrule, exdates, branch_id), event_overrides
 ministry_roles, ministry_teams, team_members, blockouts, schedules, assignments (pending/accepted/declined/swapped)
-devotionals, announcements, prayer_items
-bulletins, bulletin_blocks
+weeks (branch_id, starts_on, liturgical_name, status, published_at), week_services (week_id, event_id, theme, scripture_ref, preacher, livestream_url), week_songs (week_service_id, hymnal_code?, number?, title?, position)
+devotionals, announcements (kind: umum/sukacita/dukacita), prayer_items
+bulletins (week_id), bulletin_blocks
+guests (nickname, wa?, interests[], consent_at, status, contacted_at, purge_after), prayer_requests (body, name?, wa?, share_in_bulletin, status, purge_after)
+finance_public_summaries (branch_id, period, totals jsonb, stories jsonb, published_by, published_at)
+church_settings.giving_visibility (publik/tautan/sembunyi), church_settings.denomination_template
 giving_channels (qris/bank, payload, merchant_name, nmid, status), giving_channel_approvals
 finance_categories, finance_transactions, finance_periods
 users (Better Auth), user_roles (branch_id; peran & izin di kode, §2a), branches, audit_log (append-only)
@@ -220,6 +276,10 @@ pages, page_versions (blocks jsonb), menus, media
 - **Norma gereja:** pernikahan diberkati di gereja lalu dicatat di Disdukcapil; contoh GKJW: laporan tahap 1 ≥3 bulan dan tahap 2 ≥3 minggu sebelum pernikahan, syarat surat baptis/sidi + katekisasi. Penyerahan anak (gereja injili/Pentakosta) vs baptis anak (Lutheran, Presbiterian, Metodis, dll) → jenis layanan harus bisa dikonfigurasi.
 - **PWA:** di iOS, push hanya untuk web app yang sudah ditambahkan ke Home Screen (iOS 16.4+), jadi perlu layar onboarding. Pangsa mobile Indonesia Agustus 2026: Android ±77%, iOS ±23%.
 - **Neon (dipakai sebagai database saja):** Free plan (neon.com FAQ, 7 Des 2026): 100 CU-jam/project/bulan, scale-to-zero setelah 5 menit idle, storage **1 GB**/project, transfer publik 5 GB/bulan, instant restore hanya 6 jam. Managed Better Auth Neon belum mendukung MFA (roadmap: "coming soon", 9 Nov 2026) → kita memakai Better Auth self-managed (D-15). Cold start setelah idle memengaruhi kecepatan → halaman publik harus ter-cache (§5a).
+- **Situs gereja (riset UI 17 Des 2026, diambil langsung dari situs):** gereja besar menaruh persembahan hanya sebagai link menu/ikon (GMS "Memberi", JPCC ikon header) atau tidak sama sekali (IFGF, Abbalove), dan menonjolkan langkah berikutnya (pencari CG "Gunakan lokasi saya", cara hadir: kampus/live). Situs jemaat GKI Kota Wisata: jadwal tampil dua kali dengan isi berbeda (input ganda) dan beranda memuat teks spam kasino; rekening hanya di footer. Pengunjung baru mencari jam & lokasi (±47%) dan budaya ibadah hampir sama banyak; kecemasan tamu: pakaian, parkir, durasi, anak. A Church Near You (Gereja Inggris): satu platform untuk ±16.000 gereja, 14.000 editor relawan, 77% merasa mudah diedit.
+- **Perilaku jemaat Indonesia:** website dipandang pelengkap WhatsApp, bukan pengganti; lansia kesulitan perangkat digital; loyalitas Gen Z pada gereja formal mulai goyah (BRC 2025); jemaat sering baru tahu lagu saat ibadah dimulai; buku lagu berbeda per denominasi (KJ, PKJ, NKB, Buku Ende, Gita Bakti, NKI, dll).
+- **Uang gereja:** perpuluhan dan dugaan penyelewengan dana pernah viral; riset menunjukkan transparansi laporan keuangan membangun kepercayaan → §4.7.
+- **Pasar:** Kemenag ±76 ribu gereja (62 ribu Protestan, 14 ribu Katolik), 29,7 juta umat.
 - **Alkitab:** teks TB © LAI dirilis untuk penggunaan non-profit dengan atribusi LAI; TB-2 juga milik LAI. Jangan bundel teks Alkitab; simpan referensi ayat + kutipan pendek + atribusi + tautan.
 
-**Sumber:** Google Play (ForJemaat, MyGereja), App Store (MyGereja), erista.io, e-gereja.com, gerejadigital.id, wartanasrani.com, help.planningcenter.com, github.com/ChurchCRM/CRM; dokumen GKJW Wlingi, cnnindonesia.com, suara.com (16 Nov 2026), Wikipedia (Child dedication, Infant baptism); mobiloud.com, Apple Developer docs, gs.statcounter.com (Agu 2026); neon.com (FAQ free plan 3 Nov 2026, blog GA 17 Sep 2026, docs regions, changelog 18 Sep 2026); copyright.sabda.org; Warta GBT Banyumas (Canva, 13 Des 2026).
+**Sumber:** Google Play (ForJemaat, MyGereja), App Store (MyGereja), erista.io, e-gereja.com, gerejadigital.id, wartanasrani.com, help.planningcenter.com, github.com/ChurchCRM/CRM; dokumen GKJW Wlingi, cnnindonesia.com, suara.com (16 Nov 2026), Wikipedia (Child dedication, Infant baptism); mobiloud.com, Apple Developer docs, gs.statcounter.com (Agu 2026); neon.com (FAQ free plan 3 Nov 2026, blog GA 17 Sep 2026, docs regions, changelog 18 Sep 2026); copyright.sabda.org; Warta GBT Banyumas (Canva, 13 Des 2026); riset UI 17 Des 2026: gms.church, jpcc.org, elevationchurch.org, ifgf.global, abbaloveministries.org, gkikotawisata.org, churchofengland.org (A Church Near You), sermonview.com, get.tithe.ly, goodstats.id (Kemenag), bilanganresearch.com (BRC 2025), kc.umn.ac.id, journal.universitaspahlawan.ac.id, jurnal.unimed.ac.id, p2k.stekom.ac.id, wartaekonomi.co.id, prin.or.id, stewardshipspot.

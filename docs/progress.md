@@ -37,6 +37,11 @@
 | D-22 | 2026-12-16 | **Mode tes:** (1) *unit + mock* (`pnpm test:unit`, cepat, tanpa DB); (2) *database sementara* (`pnpm test:db`, file `*.int.test.ts`) memakai **PGlite** = Postgres sungguhan (WASM) di memori — tanpa Docker/instalasi/jaringan, tidak menyentuh Neon. `pnpm test`/`verify` menjalankan keduanya (coverage ≥90%). Dipilih daripada `pgtemp` (CLI Rust, butuh Postgres terpasang), `pg-mem` (emulator, kurang setia), Testcontainers (butuh Docker). Dev-dependency: `@electric-sql/pglite`, `kysely` (untuk `PGliteDialect` bawaan). Tes integrasi memverifikasi migrasi, seed, query profil gereja, skema auth vs Better Auth, dan login mode database. |
 | D-23 | 2026-12-17 | **RBAC & audit:** peran/izin tetap di kode (`permissions.ts`, matriks `spec.md` §2a), grant di `user_roles` (Admin Gereja lintas cabang, peran lain satu cabang). Audit log append-only, tanpa PII, penolakan otorisasi ikut tercatat. Peran: Admin Gereja, Sekretaris, Bendahara, Gembala — *usulan awal, ubah bila perlu*. Akun demo kedua (Sekretaris, satu cabang) untuk memperlihatkan pembatasan. |
 | D-19 | 2026-12-16 | *(usulan default)* Karena Neon hanya DB: **file/gambar** lewat `src/lib/storage` (antarmuka S3-compatible; kandidat Cloudflare R2 atau Vercel Blob), **job terjadwal** lewat Vercel Cron/Schedules atau penjadwal luar yang memanggil endpoint ber-secret. Pilihan final di Fase 0 (§3 no. 6–7). |
+| D-24 | 2026-12-17 | **USP & modul inti "Minggu Ini"**: sekretariat mengisi sekali per minggu (wizard "Siapkan Minggu") → beranda "Minggu Ini", warta, teks WA, mode tayang proyektor (`spec.md` §1, §4.0). Identitas visual: metafora papan warta (`design.md` §1). |
+| D-25 | 2026-12-17 | **Keuangan & persembahan**: halaman transparansi dulu (ringkasan dari modul keuangan), cara memberi belakangan; visibilitas default **publik** (bisa tautan khusus/sembunyi); tidak pernah di beranda, blok halaman, atau push (`spec.md` §4.7). |
+| D-26 | 2026-12-17 | **Page builder dipersempit**: beranda = template Minggu Ini; builder v1 hanya untuk halaman tambahan (blok inti, template, draf/terbit). Editor lengkap (edit di pratinjau, riwayat versi, mode Lengkap) ke fase belakang. |
+| D-27 | 2026-12-17 | **Fitur P1 baru**: lagu minggu ini (tanpa lirik), Pertama kali datang + kartu tamu + antrean tindak lanjut, minta didoakan (privat), ikut dari rumah (tautan live + ringkasan khotbah), bagikan ke WA + kartu ayat 9:16, ukuran huruf + Dengarkan, kabar sukacita/dukacita. P2 & yang sengaja tidak dibuat: `spec.md` §4.16. Template denominasi pertama: **kharismatik/Pentakosta**. |
+| D-28 | 2026-12-17 | **Keberlanjutan**: kode MIT, gratis; dukungan hanya donasi sukarela via Trakteer pemilik (README). Tidak ada layanan berbayar/kemitraan komersial dari proyek. |
 
 ## 2. Fase
 
@@ -60,22 +65,22 @@
   - [ ] Design tokens + mesin tema/palet (6 preset, cek kontras)
   - [ ] Wizard awal 5 langkah (kerangka)
   - [ ] CI hijau di GitHub
-- [ ] **Fase 1** — Gereja & cabang, page builder (registry blok, template, draf/terbit/versi, edit di pratinjau) + blok inti, menu, kalender + `.ics`, persembahan (maker-checker)
+- [ ] **Fase 1** — Gereja & cabang, **Minggu Ini** (wizard Siapkan Minggu, beranda Minggu Ini, lagu, teks WA, mode tayang), Pertama kali datang + kartu tamu, kalender + `.ics`, halaman tambahan (builder sederhana, D-26), menu
 - [ ] **Fase 2** — Jemaat, rumah tangga, family tree, persetujuan, import CSV, laporan dasar
-- [ ] **Fase 3** — PWA + push topik publik, renungan, pengumuman
+- [ ] **Fase 3** — PWA + push topik publik, renungan (+ Dengarkan, kartu ayat), pengumuman & kabar jemaat, minta didoakan, ikut dari rumah
 - [ ] **Fase 4** — Penatalayanan: peran/tim, generator, tautan perangkat, konfirmasi/berhalangan/tukar, push personal
 - [ ] **Fase 5** — Pengajuan layanan (form publik, alur status, update otomatis ke data jemaat)
-- [ ] **Fase 6** — Warta: builder, autofill, snapshot, web/cetak/9:16
-- [ ] **Fase 7** — Keuangan sederhana + konsolidasi cabang
+- [ ] **Fase 6** — Warta sebagai keluaran Minggu Ini: halaman manual, cetak A5/A4, story 9:16
+- [ ] **Fase 7** — Keuangan sederhana + konsolidasi cabang + halaman Keuangan & persembahan (ringkasan publik, QRIS maker-checker)
 - [ ] **Fase 8** — Hardening PDP (checklist `security.md` §7), panduan instalasi non-teknis, data demo fiktif, rilis v1.0
 
 ## 3. Pertanyaan terbuka
 
 1. Nama final & domain: "Lit Light" atau "Lit Light · Pelita"? Cek ketersediaan org/repo GitHub & domain.
-2. Denominasi target awal (Pentakosta/Injili seperti GBT vs Protestan arus utama) → seed jenis layanan & istilah.
+2. ~~Denominasi target awal~~ → kharismatik/Pentakosta dulu (D-27).
 3. Default ulang tahun & petugas di publik: opt-in (rekomendasi, aman PDP) vs opt-out.
-4. Siapa 2–3 pengurus sepuh untuk uji kegunaan page builder.
-5. Arah visual: buat 2–3 opsi mockup sebelum coding UI (`design.md` §7).
+4. Siapa 2–3 pengurus sepuh untuk uji kegunaan wizard Siapkan Minggu & halaman tambahan.
+5. Arah visual: mockup v2 (https://claude.ai/artifact/DUQxhjRZYwn9NgpDkzTaab) — pilih beranda arah A "Papan" atau B "Lembar warta", dan setujui huruf angka papan, sebelum coding UI (`design.md` §7).
 6. Penyimpanan file (D-19): R2, Vercel Blob, atau lainnya? Pertimbangkan biaya, lokasi data, dan kemudahan pasang non-teknis.
 7. Hosting: pasang di Vercel Hobby atau Pro? Hobby dibatasi untuk penggunaan non-komersial/pribadi dan cron hanya harian (verifikasi ke Vercel sebelum panduan instalasi); push terjadwal butuh cron lebih rapat.
 8. Penyedia email (magic link, undangan pengurus, pemulihan akun): SMTP sendiri, Resend, atau lainnya? Better Auth butuh pengirim email untuk magic link/verifikasi; sampai ada, login = email+password atau Google, dan akun dibuat server-side.
@@ -100,3 +105,5 @@
 - 2026-12-16 — Mode tes database sementara (D-22): PGlite + `*.int.test.ts` (migrasi, seed, profil gereja, skema auth, login nyata via Better Auth) + skrip `test:unit`/`test:db`; 64 tes, coverage 100%.
 - 2026-12-17 — RBAC (`can`, `authorize`, `user_roles`) + audit log append-only (+ trigger), seam grants/audit mock & DB, login/logout/penolakan tercatat, dasbor menampilkan peran & aktivitas (Admin saja), akun demo Sekretaris; 98 tes, coverage 100%, diuji manual di browser.
 - 2026-12-16 — README diperbarui (bagian dukungan via Trakteer), logo pelita + social preview di `assets/brand/`, `github-setup/FUNDING.yml`.
+- 2026-12-17 — Mockup desain v1 (8 artboard, palet Pelita) dibuat & disinkronkan dengan kode/progress; `design.md` §7 diperbarui. Kode tidak diubah.
+- 2026-12-17 — Riset UI ulang (skill ui-researcher): situs gereja besar/kecil, persona, anti-generik → D-24…D-28; spec v2 (§4.0 Minggu Ini, §4.7 Keuangan & persembahan, §4.11–4.16), design (identitas papan warta, persona, alur), security (T8 spam judi, T9 doa & tamu). Mockup v2 di kanvas (beranda A/B + 6 layar baru).

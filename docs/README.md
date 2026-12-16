@@ -8,7 +8,7 @@ Ditulis untuk AI agent atau manusia tanpa ingatan sesi sebelumnya. Aturan kerja 
 |---|---|---|
 | `progress.md` | **Mulai di sini.** Status, tugas berikutnya, keputusan final (D-xx), fase & checklist, pertanyaan terbuka, known issues, log sesi | Detail fitur, aturan desain |
 | `spec.md` | Produk: tujuan, model akses, multi cabang, modul & perilakunya, skema data, stack, riset produk (kompetitor, norma gereja, PWA, Neon, Alkitab) | Keamanan/PDP detail, aturan visual, status kerja |
-| `design.md` | Prinsip desain, tema & palet, tipografi, aksesibilitas, bahasa UI, UX page builder ("orang tua bisa") | Data model, keamanan |
+| `design.md` | Prinsip & identitas visual, persona, tema & palet, tipografi, aksesibilitas, bahasa UI, susunan layar & alur (beranda Minggu Ini, Siapkan Minggu, halaman tambahan) | Data model, keamanan |
 | `security.md` | Standar (OWASP Top 10:2025, UU PDP, PP 33/2026, dll), threat model, kontrol teknis, header/CSP, supply chain, checklist PDP, temuan & pengecualian | Fitur produk |
 
 Kalau satu hal menyentuh dua topik (mis. persetujuan data jemaat): **perilaku fitur** di `spec.md`, **kewajiban hukum/kontrol** di `security.md`, dan keduanya saling menautkan — jangan menulis ulang isinya.

@@ -25,13 +25,15 @@ Banyak gereja kecil masih mengurus data jemaat di buku tulis, membuat warta ming
 
 ## Yang sedang disiapkan
 
-- **Situs gereja** yang bisa disusun sendiri dari blok-blok siap pakai, lengkap dengan pilihan warna
+- **Minggu Ini** — sekretariat mengisi sekali tiap minggu (tema, lagu, petugas, pengumuman); situs, warta, teks WhatsApp, dan slide proyektor langsung jadi
+- **Situs gereja** yang berganti isi tiap pekan, dengan halaman tambahan dan pilihan warna
+- **Sambut tamu baru** — halaman "Pertama kali datang?" dan kartu tamu untuk ditindaklanjuti
 - **Data jemaat & keluarga** — silsilah yang rapi untuk kunjungan dan laporan, tanpa NIK
 - **Jadwal penatalayanan** — dibuat otomatis, petugas bisa konfirmasi atau minta tukar dari HP
 - **Kalender** ibadah dan kegiatan, bisa langsung masuk ke Google/Apple Calendar
 - **Renungan harian** dan **warta mingguan** (web, cetak, dan gambar story 9:16)
 - **Pengajuan layanan** oleh jemaat: penyerahan anak, baptis, pemberkatan nikah, dan lainnya
-- **Halaman persembahan** dengan QRIS atau nomor rekening gereja
+- **Keuangan & persembahan** — laporan pemakaian dana dulu, baru QRIS atau rekening gereja
 - **Keuangan sederhana**, **multi cabang**, dan **notifikasi** lewat aplikasi web (PWA)
 
 Jemaat tidak perlu membuat akun. Pengurus yang mengelola, jemaat cukup membuka.

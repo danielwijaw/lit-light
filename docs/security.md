@@ -25,6 +25,8 @@ Setiap gereja yang memasang Lit Light adalah **pengendali data**; proyek open so
 | T5 | Supply chain (npm worm, Action disusupi) | Pencurian secret, kode berbahaya | §6 |
 | T6 | Kerentanan framework (Next.js/React) | RCE/DoS | §5 |
 | T7 | Upload file berbahaya / metadata | XSS via SVG, lokasi GPS di EXIF | Hanya JPEG/PNG/WebP, re-encode server-side, hapus EXIF, tolak SVG |
+| T8 | Integritas konten: situs disusupi spam judi/defacement (pola umum situs gereja/kampus/pemerintah berbasis CMS ber-plugin; ditemukan teks spam kasino di beranda situs jemaat, riset 17 Des 2026) | Nama gereja tercemar, jemaat diarahkan ke situs jahat | Tanpa plugin pihak ketiga & tanpa HTML mentah dari pengurus; rich text disanitasi (allowlist tag); CSP; dependensi diperbarui Dependabot; konten publik hanya dari data terstruktur; audit log untuk setiap terbit |
+| T9 | Permohonan doa & kartu tamu bocor atau disalahgunakan | Data sensitif (sering berisi kondisi kesehatan/keluarga) terbuka | Hanya pemegang `prayer.read`/`guest.manage`; tidak pernah publik tanpa izin eksplisit; retensi pendek + hapus otomatis; tidak masuk log/notifikasi isi lengkap |
 
 ## 3. Pemetaan OWASP Top 10:2025
 
@@ -55,6 +57,9 @@ Setiap gereja yang memasang Lit Light adalah **pengendali data**; proyek open so
 - Hak subjek data: lihat, ekspor (JSON/PDF), koreksi, hapus/anonimkan.
 - Tidak me-log PII; tidak ada PII di URL/query string.
 - Retensi: jemaat pindah/meninggal → arsip; data kontak dihapus setelah N tahun (dapat diatur).
+- **Permohonan doa** (`spec.md` §4.12): dapat berisi data kesehatan (data spesifik UU PDP). Persetujuan di form; hanya `prayer.read`; notifikasi pengurus tanpa isi doa ("Ada 1 permohonan doa baru"); masuk pokok doa warta hanya bila pemohon mencentang izin dan tanpa detail pribadi; dihapus otomatis 90 hari setelah ditutup (dapat diatur, maks. 1 tahun).
+- **Kartu tamu** (`spec.md` §4.11): persetujuan di form; hanya `guest.manage`; dihapus otomatis 12 bulan bila tidak menjadi jemaat (dapat diatur).
+- **Dukacita/sukacita** di beranda & warta hanya atas izin keluarga; tidak memuat penyebab kematian atau info kesehatan.
 
 **Header (dari `src/lib/security/headers.ts`):** CSP **hibrid** (D-20): `/admin` memakai nonce + `strict-dynamic` tanpa `unsafe-inline` (via `src/proxy.ts`, `Cache-Control: private, no-store`); halaman publik yang ter-cache memakai CSP statis dari `next.config` (`'unsafe-inline'` untuk script/style, F-01). Keduanya: `default-src 'self'`, `frame-ancestors 'none'`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`. Plus HSTS, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` minimal, COOP. Setiap pelonggaran dicatat di §8.
 
@@ -62,7 +67,7 @@ Setiap gereja yang memasang Lit Light adalah **pengendali data**; proyek open so
 
 **Push:** kunci VAPID private di server saja; endpoint langganan divalidasi (https, host push service yang dikenal); token perangkat disimpan sebagai hash dan bisa dicabut.
 
-**Persembahan:** decode QR saat upload → tampilkan nama merchant + NMID; perubahan perlu admin kedua; notifikasi semua admin; audit.
+**Persembahan:** decode QR saat upload → tampilkan nama merchant + NMID; perubahan perlu admin kedua; notifikasi semua admin; audit. Tidak ada push/pengingat persembahan; ringkasan keuangan publik hanya agregat (tanpa data per orang), diterbitkan dengan `finance.publish` dan dicatat audit.
 
 **Backup:** instant restore Neon Free hanya **6 jam**, jadi bukan satu-satunya backup. Wajib: ekspor berkala terenkripsi (`pg_dump`/ekspor aplikasi, minimal mingguan) disimpan di luar Neon + panduan restore. Cache publik tidak pernah memuat data pribadi (T3).
 
@@ -94,7 +99,7 @@ Setiap gereja yang memasang Lit Light adalah **pengendali data**; proyek open so
 - [ ] MFA (TOTP) tersedia + pengingat & lencana untuk role sensitif (dianjurkan, tidak wajib)
 - [ ] Panduan backup & restore (ekspor di luar Neon; restore Neon hanya 6 jam)
 - [ ] Template notifikasi insiden (selaras PP 33/2026)
-- [ ] Pengaturan retensi
+- [ ] Pengaturan retensi (termasuk hapus otomatis permohonan doa & kartu tamu)
 - [ ] Checklist pendaftaran PSE di panduan instalasi
 
 ## 8. Temuan & pengecualian
