@@ -1,0 +1,87 @@
+# Progress — Lit Light
+
+> **Mulai di sini setiap sesi.** Pemilik topik: status, tugas berikutnya, keputusan final, fase, pertanyaan terbuka, known issues, log sesi.
+> Aturan update: lihat `../AGENTS.md` §1C. Log sesi maksimal 3 baris per sesi.
+
+## 0. Resume
+
+- **Status:** Fase 0 sebagian: scaffold Next 16.5.2 (Cache Components aktif), Vitest (coverage 100%, ambang 90%), Playwright (config + smoke e2e, **belum dijalankan**), Prettier, husky pre-push, env zod, header/CSP hibrid. `pnpm verify` hijau. `git init` sudah, belum ada commit. Lingkungan: Node 26.15 (nvm), pnpm 12.29.
+- **Tugas berikutnya:** sisa Fase 0 (checklist §2): Neon + runner migrasi, Better Auth, RBAC `can()` + audit log, `src/lib/storage`, tema/token, wizard kerangka. Owner: buat project Neon (branch dev) dan beri `DATABASE_URL` lewat `.env.local` (jangan ditempel di chat).
+- **Menunggu owner:** (1) setelah repo dibuat di GitHub: isi About (deskripsi "Pelita kecil untuk gereja kecil — aplikasi gereja open source untuk gereja kecil di Indonesia", topics: `church`, `gereja`, `church-management`, `nextjs`, `neon`, `pwa`, `indonesia`, `open-source`), unggah `assets/brand/social-preview.png` di Settings → Social preview, (2) pertanyaan terbuka §3 (tidak memblokir Fase 0; nomor 6–7 perlu dijawab sebelum Fase 1).
+
+## 1. Keputusan (final kecuali owner mengubah)
+
+| ID | Tanggal | Keputusan |
+|---|---|---|
+| D-01 | 2026-12-16 | **Neon hanya sebagai database** (Postgres, region `aws-ap-southeast-1`); bukan Supabase. Seluruh backend (auth, aksi, job, push) ada di aplikasi Next.js — diubah oleh D-15. |
+| D-02 | 2026-12-16 | Nama: **Lit Light** (variasi boleh, harus memuat "Lit Light"). |
+| D-03 | 2026-12-16 | Lisensi: **MIT** untuk kode; konten bawaan CC BY 4.0. Teks Alkitab pihak ketiga tidak dibundel. |
+| D-04 | 2026-12-16 | Jemaat **tidak login**; pengurus login. Data publik jemaat hanya yang opt-in. |
+| D-05 | 2026-12-16 | **Satu gereja, multi cabang**; jemaat bisa terdaftar di beberapa cabang. |
+| D-06 | 2026-12-16 | Jemaat bisa mengajukan layanan (penyerahan anak, baptis, nikah, dll) tanpa login; jenis layanan dikonfigurasi per gereja. |
+| D-07 | 2026-12-16 | Persembahan: halaman QRIS statis/rekening, bukan payment gateway; perubahan pakai maker-checker. |
+| D-08 | 2026-12-16 | **PWA**; pengingat lewat **web push**. |
+| D-09 | 2026-12-16 | Penatalayanan bisa di-setup + kalender + family tree untuk pelaporan. |
+| D-10 | 2026-12-16 | Desain humanis, lembut, pasar Indonesia; palet bisa dipilih; homepage & halaman disusun sendiri dengan page builder yang bisa dipakai orang awam. |
+| D-11 | 2026-12-16 | Tanpa NIK/KK/KTP. |
+| D-12 | 2026-12-16 | Unit test coverage **≥90%** (lines, statements, functions, branches). |
+| D-13 | 2026-12-16 | AI agent tidak pernah commit/push/merge/deploy; hanya menyarankan perintah. |
+| D-14 | 2026-12-16 | *(usulan default, ubah kalau owner keberatan)* Tanpa ORM: migrasi SQL bernomor + query bertipe di `src/lib/db/*`. |
+| D-15 | 2026-12-16 | Auth pengurus: **Better Auth self-managed di dalam Next.js**, tabelnya di Postgres Neon (bukan Managed Better Auth Neon, yang belum mendukung MFA). Plugin: email/magic link, Google, `twoFactor`. Neon = database saja. |
+| D-16 | 2026-12-16 | **MFA sangat dianjurkan, tidak wajib** (Admin Gereja & Bendahara mendapat pengingat berkala + lencana "belum MFA"). Aksi kritis tetap butuh re-auth. |
+| D-17 | 2026-12-16 | Toolchain: **pnpm 12** (stabil sejak 2026; dipasang lewat `npm i -g pnpm@latest-12` karena tag `latest` npm masih 11) dan **Node 26** (LTS sejak 28 Okt 2026) lewat nvm; `.nvmrc` = 26. |
+| D-18 | 2026-12-16 | **Kinerja = fitur:** halaman publik (beranda, halaman, warta, renungan, kalender) di-cache dan di-revalidate per tag saat konten berubah; daftar jemaat cepat lewat paginasi keyset + indeks + streaming. Detail & anggaran kinerja: `spec.md` §5a. Data pribadi tidak pernah masuk cache bersama. |
+| D-20 | 2026-12-16 | **CSP hibrid:** halaman publik (ter-cache) memakai CSP statis dari `next.config` dengan `'unsafe-inline'` untuk script/style, karena nonce memaksa render dinamis & menggugurkan cache (docs Next.js: CSP guide). `/admin` (dinamis, `instant = false`) memakai CSP bernonce ketat lewat `src/proxy.ts`. Pelonggaran dicatat `security.md` §8 (F-01). Opsi masa depan: SRI eksperimental untuk publik tanpa `unsafe-inline`. |
+| D-19 | 2026-12-16 | *(usulan default)* Karena Neon hanya DB: **file/gambar** lewat `src/lib/storage` (antarmuka S3-compatible; kandidat Cloudflare R2 atau Vercel Blob), **job terjadwal** lewat Vercel Cron/Schedules atau penjadwal luar yang memanggil endpoint ber-secret. Pilihan final di Fase 0 (§3 no. 6–7). |
+
+## 2. Fase
+
+- [x] **Fase −1 — Fondasi dokumen & guardrail** (16 Des 2026): `AGENTS.md`, `docs/*`, LICENSE MIT, SECURITY.md, CI, CodeQL, dependency review, zizmor, Dependabot, template PR, README + logo + FUNDING (Trakteer).
+- [ ] **Fase 0 — Scaffold**
+  - [x] `git init` (16 Des 2026), `.github/` di tempat
+  - [x] Next 16.5.2, TS strict, App Router, Tailwind v4, `src/`, Cache Components
+  - [x] `pnpm-workspace.yaml`: `minimumReleaseAge: 4320`, `allowBuilds` eksplisit (sharp, unrs-resolver ditolak); `packageManager` di `package.json`. Pengecualian umur hanya untuk `next@16.5.2` & paket `@next/*` (patch keamanan 15 Des)
+  - [x] Vitest + coverage v8, threshold 90% (4 metrik); ESLint; Prettier. Playwright: config + smoke e2e ditulis, browser belum diunduh (`pnpm exec playwright install chromium`, oleh owner)
+  - [x] Script `verify` (lint, typecheck, test:coverage, build) + husky pre-push → `pnpm verify`
+  - [x] Env tervalidasi zod (`src/lib/env.ts`), `.env.example`
+  - [ ] Neon: project + branch dev, `@neondatabase/serverless`, runner migrasi `db/migrations` (jemaat & auth dalam satu DB)
+  - [ ] Better Auth self-managed (D-15): email/magic link, Google, `twoFactor`; cek adapter dengan driver Neon
+  - [ ] Strategi cache publik: pola sudah didokumentasikan (`spec.md` §5a); implementasi `use cache` + `cacheTag` bersama page builder (Fase 1). Anggaran kinerja dicek di CI saat beranda nyata ada
+  - [ ] `src/lib/storage` (D-19) + job terjadwal
+  - [x] Header/CSP (`src/lib/security/headers.ts`, `src/proxy.ts`)
+  - [ ] RBAC per cabang (`can()`), audit log
+  - [ ] Design tokens + mesin tema/palet (6 preset, cek kontras)
+  - [ ] Wizard awal 5 langkah (kerangka)
+  - [ ] CI hijau di GitHub
+- [ ] **Fase 1** — Gereja & cabang, page builder (registry blok, template, draf/terbit/versi, edit di pratinjau) + blok inti, menu, kalender + `.ics`, persembahan (maker-checker)
+- [ ] **Fase 2** — Jemaat, rumah tangga, family tree, persetujuan, import CSV, laporan dasar
+- [ ] **Fase 3** — PWA + push topik publik, renungan, pengumuman
+- [ ] **Fase 4** — Penatalayanan: peran/tim, generator, tautan perangkat, konfirmasi/berhalangan/tukar, push personal
+- [ ] **Fase 5** — Pengajuan layanan (form publik, alur status, update otomatis ke data jemaat)
+- [ ] **Fase 6** — Warta: builder, autofill, snapshot, web/cetak/9:16
+- [ ] **Fase 7** — Keuangan sederhana + konsolidasi cabang
+- [ ] **Fase 8** — Hardening PDP (checklist `security.md` §7), panduan instalasi non-teknis, data demo fiktif, rilis v1.0
+
+## 3. Pertanyaan terbuka
+
+1. Nama final & domain: "Lit Light" atau "Lit Light · Pelita"? Cek ketersediaan org/repo GitHub & domain.
+2. Denominasi target awal (Pentakosta/Injili seperti GBT vs Protestan arus utama) → seed jenis layanan & istilah.
+3. Default ulang tahun & petugas di publik: opt-in (rekomendasi, aman PDP) vs opt-out.
+4. Siapa 2–3 pengurus sepuh untuk uji kegunaan page builder.
+5. Arah visual: buat 2–3 opsi mockup sebelum coding UI (`design.md` §7).
+6. Penyimpanan file (D-19): R2, Vercel Blob, atau lainnya? Pertimbangkan biaya, lokasi data, dan kemudahan pasang non-teknis.
+7. Hosting: pasang di Vercel Hobby atau Pro? Hobby dibatasi untuk penggunaan non-komersial/pribadi dan cron hanya harian (verifikasi ke Vercel sebelum panduan instalasi); push terjadwal butuh cron lebih rapat.
+
+## 4. Known issues
+
+- ESLint dipin ke v9 (v10 dari scaffold tidak cocok dengan peer plugin eslint-config-next); `eslint@9` ditandai deprecated oleh npm — pantau, naik ke v10 saat plugin mendukung.
+- Playwright browser belum terpasang; `pnpm e2e` belum pernah dijalankan.
+- Klaim di `security.md` §5 tentang CVE `next/og` (CVE-2026-94545) dan fix 16.3.x belum terverifikasi ke sumber primer (rilis Des 2026 tidak memuat advisory `next/og`). Verifikasi sebelum dipakai sebagai dasar keputusan.
+- Kuota Neon Functions/Object Storage tidak lagi relevan (Neon = DB saja). Neon Free: 1 GB/project, 100 CU-jam, transfer 5 GB/bulan, restore 6 jam (diverifikasi 16 Des 2026).
+
+## 5. Log sesi
+
+- 2026-12-16 — Riset (produk, PDP/PP 33/2026, QRIS, PWA, Neon, security 2026). Fondasi dokumen & guardrail dibuat dari spec v1 (project "Gado Gado" `gereja/lit-light-spec-v1.md`). Belum ada kode.
+- 2026-12-16 — Audit docs vs riset terbaru: Next 16.5.2, pnpm 12, Node 26, MFA tidak ada di Managed Auth Neon → D-15…D-19; spec/security/AGENTS diselaraskan; `.github/` dipasang, `git init`, Node 26 + pnpm 12 terpasang di mesin owner.
+- 2026-12-16 — Scaffold Fase 0 (Next 16.5.2, tooling, env, CSP hibrid D-20); `pnpm verify` hijau, coverage 100%. Sisa Fase 0 butuh project Neon dari owner.
+- 2026-12-16 — README diperbarui (bagian dukungan via Trakteer), logo pelita + social preview di `assets/brand/`, `github-setup/FUNDING.yml`.

@@ -1,0 +1,44 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { getEnv, parseEnv } from './env'
+
+const valid = {
+  DATABASE_URL: 'postgresql://u:p@host.example/db?sslmode=require',
+  BETTER_AUTH_SECRET: 'x'.repeat(32),
+  NEXT_PUBLIC_APP_URL: 'http://localhost:3000',
+}
+
+afterEach(() => vi.unstubAllEnvs())
+
+describe('parseEnv', () => {
+  it('menerima konfigurasi valid', () => {
+    expect(parseEnv(valid).NEXT_PUBLIC_APP_URL).toBe('http://localhost:3000')
+  })
+
+  it('menolak secret pendek dan hanya menyebut nama variabel, bukan nilainya', () => {
+    const secret = 'pendek-rahasia'
+    expect(() => parseEnv({ ...valid, BETTER_AUTH_SECRET: secret })).toThrow(
+      'Konfigurasi environment tidak valid: BETTER_AUTH_SECRET',
+    )
+    try {
+      parseEnv({ ...valid, BETTER_AUTH_SECRET: secret })
+    } catch (e) {
+      expect(String(e)).not.toContain(secret)
+    }
+  })
+
+  it('melaporkan semua variabel yang hilang', () => {
+    expect(() => parseEnv({})).toThrow(/DATABASE_URL.*BETTER_AUTH_SECRET.*NEXT_PUBLIC_APP_URL/)
+  })
+})
+
+describe('getEnv', () => {
+  it('membaca process.env dan menyimpan hasilnya', async () => {
+    vi.resetModules()
+    for (const [k, v] of Object.entries(valid)) vi.stubEnv(k, v)
+    const mod = await import('./env')
+    const first = mod.getEnv()
+    vi.stubEnv('DATABASE_URL', 'bukan-url')
+    expect(mod.getEnv()).toBe(first)
+    expect(typeof getEnv).toBe('function')
+  })
+})

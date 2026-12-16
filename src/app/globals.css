@@ -1,0 +1,34 @@
+@import 'tailwindcss';
+
+/* Token sementara; mesin tema/palet menggantikannya (docs/design.md §2). */
+:root {
+  --ll-surface: #fbf7f0;
+  --ll-text: #3b2a1c;
+  --ll-primary: #8a5a36;
+  --ll-accent: #e8a33d;
+}
+
+@theme inline {
+  --color-surface: var(--ll-surface);
+  --color-ink: var(--ll-text);
+  --color-primary: var(--ll-primary);
+  --color-accent: var(--ll-accent);
+}
+
+html {
+  font-size: 112.5%; /* 18px: ukuran dasar publik (design.md §3) */
+}
+
+body {
+  background: var(--ll-surface);
+  color: var(--ll-text);
+  font-family:
+    'Plus Jakarta Sans',
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    'Helvetica Neue',
+    Arial,
+    sans-serif;
+}

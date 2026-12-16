@@ -1,0 +1,25 @@
+node_modules/
+.next/
+out/
+build/
+dist/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+next-env.d.ts
+.vercel/
+.turbo/
+
+# env & secrets — never commit
+.env
+.env.*
+!.env.example
+
+# local data dumps
+*.sql.gz
+*.dump
+/tmp/
+
+.DS_Store
+*.log
