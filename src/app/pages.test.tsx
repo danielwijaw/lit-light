@@ -1,13 +1,14 @@
+import { Suspense } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import Home from './page'
 import RootLayout, { metadata } from './layout'
 
 describe('halaman', () => {
-  it('beranda menampilkan nama dan tagline', () => {
-    const html = renderToStaticMarkup(<Home />)
-    expect(html).toContain('Lit Light')
-    expect(html).toContain('Pelita kecil untuk gereja kecil')
+  it('beranda dibungkus Suspense dengan fallback', () => {
+    const tree = Home()
+    expect(tree.type).toBe(Suspense)
+    expect(renderToStaticMarkup(tree.props.fallback)).toContain('Memuat')
   })
 
   it('layout memakai bahasa Indonesia dan membungkus isi', () => {

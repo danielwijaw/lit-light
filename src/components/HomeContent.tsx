@@ -1,0 +1,45 @@
+import { cacheLife, cacheTag } from 'next/cache'
+import { connection } from 'next/server'
+import { MingguIni } from './MingguIni'
+import { getChurchProfile } from '@/lib/data/church'
+import { getPrimaryBranchId, getPublishedWeek } from '@/lib/data/weeks'
+import { weekStart } from '@/lib/weeks/content'
+
+/**
+ * Data beranda, di-cache dan di-revalidate per tag saat minggu diterbitkan (spec §5a).
+ * `startsOn` ikut kunci cache, jadi berganti sendiri tiap minggu.
+ */
+export async function getHomeData(startsOn: string) {
+  'use cache'
+  cacheLife('days')
+  cacheTag('home')
+  const [church, branchId] = await Promise.all([getChurchProfile(), getPrimaryBranchId()])
+  if (branchId) cacheTag(`week:${branchId}`)
+  const published = branchId ? await getPublishedWeek(branchId, startsOn) : null
+  return { church, week: published?.content ?? null }
+}
+
+export async function HomeContent() {
+  // Dirender saat diminta (bukan saat build): data bergantung pada database/mock dan tanggal hari ini.
+  await connection()
+  const startsOn = weekStart(new Date())
+  const { church, week } = await getHomeData(startsOn)
+
+  if (!church) {
+    return (
+      <main className="mx-auto max-w-2xl px-6 py-16">
+        <h1 className="text-3xl font-semibold text-primary">Lit Light</h1>
+        <p>Pelita kecil untuk gereja kecil. Situs ini belum diatur.</p>
+      </main>
+    )
+  }
+  return (
+    <MingguIni
+      churchName={church.name}
+      tagline={church.tagline}
+      startsOn={startsOn}
+      week={week}
+      routine={church.serviceTimes}
+    />
+  )
+}

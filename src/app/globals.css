@@ -4,7 +4,7 @@
  * Token tema. Blok [data-theme] DIHASILKAN dari src/lib/theme/presets.ts dan dijaga tes anti-drift
  * (src/lib/theme/theme.test.ts). CSP admin ketat melarang atribut style inline, jadi tema = CSS statis.
  */
-[data-theme="pelita"] {
+[data-theme='pelita'] {
   --ll-surface: #fbf7f0;
   --ll-card: #ffffff;
   --ll-text: #3b2a1c;
@@ -15,7 +15,7 @@
   --ll-on-board: #fbf7f0;
 }
 
-[data-theme="garam"] {
+[data-theme='garam'] {
   --ll-surface: #ffffff;
   --ll-card: #f4f4f2;
   --ll-text: #26272b;
@@ -26,7 +26,7 @@
   --ll-on-board: #ffffff;
 }
 
-[data-theme="zaitun"] {
+[data-theme='zaitun'] {
   --ll-surface: #f7f6ee;
   --ll-card: #ffffff;
   --ll-text: #2e2a1f;
@@ -37,7 +37,7 @@
   --ll-on-board: #f7f6ee;
 }
 
-[data-theme="senja"] {
+[data-theme='senja'] {
   --ll-surface: #fff4ee;
   --ll-card: #ffffff;
   --ll-text: #3a2336;
@@ -48,7 +48,7 @@
   --ll-on-board: #fff4ee;
 }
 
-[data-theme="laut"] {
+[data-theme='laut'] {
   --ll-surface: #ffffff;
   --ll-card: #f1f6f8;
   --ll-text: #12303d;
@@ -59,7 +59,7 @@
   --ll-on-board: #ffffff;
 }
 
-[data-theme="kayu-salib"] {
+[data-theme='kayu-salib'] {
   --ll-surface: #1b1a19;
   --ll-card: #262422;
   --ll-text: #f1ece4;

@@ -5,7 +5,9 @@ import {
   DEMO_CHURCH,
   DEMO_GRANTS,
   DEMO_SECRETARY,
+  DEMO_WEEK,
 } from '@/lib/mock/fixtures'
+import { weekStart } from '@/lib/weeks/content'
 import type { Queryable } from './migrate'
 
 /** Mengisi data demo FIKTIF ke Postgres (idempotent). Akun admin demo hanya bila diminta eksplisit. */
@@ -30,6 +32,16 @@ export async function seedDemo(db: Queryable, options: { withAdmin: boolean }) {
       [b.id, DEMO_CHURCH.id, b.name],
     )
   }
+
+  // Minggu berjalan, sudah terbit, supaya beranda Minggu Ini langsung terisi.
+  const content = JSON.stringify(DEMO_WEEK)
+  await db.query(
+    `INSERT INTO weeks (branch_id, starts_on, draft, published, published_at)
+     VALUES ($1, $2, $3::jsonb, $3::jsonb, now())
+     ON CONFLICT (branch_id, starts_on)
+     DO UPDATE SET draft = EXCLUDED.draft, published = EXCLUDED.published, published_at = now()`,
+    [DEMO_BRANCHES[0].id, weekStart(new Date()), content],
+  )
 
   if (!options.withAdmin) return
   const passwordHash = await hashPassword(DEMO_ADMIN.password)

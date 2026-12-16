@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vitest'
+import { DEMO_WEEK } from '@/lib/mock/fixtures'
+import { weekContentSchema } from './content'
+import { buildSlides, keyDirection, stepIndex } from './slides'
+
+describe('buildSlides', () => {
+  it('judul, satu slide per ibadah, satu per pengumuman', () => {
+    const week = weekContentSchema.parse({ ...DEMO_WEEK, liturgicalName: 'Minggu Adven IV' })
+    const slides = buildSlides('Gereja Contoh', '2026-12-14', week)
+    expect(slides).toHaveLength(1 + 2 + 2)
+    expect(slides[0]).toEqual({
+      kicker: 'Gereja Contoh',
+      title: 'Minggu, 20 Desember 2026',
+      lines: ['Minggu Adven IV'],
+    })
+    expect(slides[1].kicker).toBe('Pukul 07.00')
+    expect(slides[1].lines).toContain('Lagu: Terang Dunia, Kudus Kudus Kudus')
+    expect(slides[3].kicker).toBe('Pengumuman')
+    expect(slides[4].kicker).toBe('Sukacita')
+  })
+  it('tanpa nama minggu/tema/lagu → baris kosong dibuang; dukacita berlabel', () => {
+    const week = weekContentSchema.parse({
+      services: [{ label: 'Raya', time: '09:30', theme: '', scriptureRef: '', preacher: '' }],
+      announcements: [{ kind: 'dukacita', text: 'Turut berduka.' }],
+    })
+    const slides = buildSlides('G', '2026-12-14', week)
+    expect(slides[0].lines).toEqual([])
+    expect(slides[1].lines).toEqual([])
+    expect(slides[2].kicker).toBe('Dukacita')
+  })
+})
+
+describe('stepIndex', () => {
+  it('berputar di kedua arah', () => {
+    expect(stepIndex(0, 3, 1)).toBe(1)
+    expect(stepIndex(2, 3, 1)).toBe(0)
+    expect(stepIndex(0, 3, -1)).toBe(2)
+    expect(stepIndex(0, 1, 1)).toBe(0)
+  })
+})
+
+describe('keyDirection', () => {
+  it('panah kanan/spasi maju, kiri mundur, lainnya diabaikan', () => {
+    expect(keyDirection('ArrowRight')).toBe(1)
+    expect(keyDirection(' ')).toBe(1)
+    expect(keyDirection('ArrowLeft')).toBe(-1)
+    expect(keyDirection('a')).toBeNull()
+  })
+})

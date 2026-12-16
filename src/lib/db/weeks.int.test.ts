@@ -1,0 +1,77 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { DEMO_BRANCHES } from '@/lib/mock/fixtures'
+import { weekContentSchema, weekStart } from '@/lib/weeks/content'
+import { createMigratedTestDb } from '../../../tests/helpers/test-db'
+import { seedDemo } from './seed'
+
+const holder = vi.hoisted(() => ({ pool: undefined as unknown }))
+vi.mock('@/lib/db/client', () => ({ getPool: () => holder.pool }))
+
+type Db = Awaited<ReturnType<typeof createMigratedTestDb>>
+let db: Db
+const PUSAT = DEMO_BRANCHES[0].id
+const draft = weekContentSchema.parse({
+  services: [{ label: 'Raya', time: '09:30', theme: 'Tema', scriptureRef: '', preacher: '' }],
+})
+
+beforeAll(async () => {
+  db = await createMigratedTestDb()
+  holder.pool = db.pool
+})
+afterAll(() => db.close())
+
+beforeEach(async () => {
+  await db.pool.query('DELETE FROM churches')
+  vi.resetModules()
+  vi.stubEnv('USE_MOCK_DATA', 'false')
+  vi.stubEnv('DATABASE_URL', 'postgresql://u:p@host.example/db')
+  vi.stubEnv('BETTER_AUTH_SECRET', 'x'.repeat(32))
+  vi.stubEnv('NEXT_PUBLIC_APP_URL', 'http://localhost:3000')
+})
+
+describe('weeks di Postgres sungguhan', () => {
+  it('tanpa cabang → null; setelah seed → cabang pusat', async () => {
+    const { getPrimaryBranchId } = await import('@/lib/data/weeks')
+    expect(await getPrimaryBranchId()).toBeNull()
+    await seedDemo(db.pool, { withAdmin: false })
+    expect(await getPrimaryBranchId()).toBe(PUSAT)
+  })
+
+  it('seed menerbitkan minggu berjalan', async () => {
+    await seedDemo(db.pool, { withAdmin: false })
+    const { getPublishedWeek } = await import('@/lib/data/weeks')
+    const w = await getPublishedWeek(PUSAT, weekStart(new Date()))
+    expect(w?.content.services).toHaveLength(2)
+    expect(w?.publishedAt).toMatch(/Z$/)
+  })
+
+  it('draf → terbit → sunting draf; snapshot publik tetap', async () => {
+    await seedDemo(db.pool, { withAdmin: false })
+    const w = await import('@/lib/data/weeks')
+    const start = '2031-01-06'
+    expect(await w.getWeekRecord(PUSAT, start)).toBeNull()
+    expect(await w.publishWeek(PUSAT, start)).toBe(false)
+
+    await w.saveWeekDraft(PUSAT, start, draft)
+    expect(await w.getPublishedWeek(PUSAT, start)).toBeNull()
+    expect(await w.publishWeek(PUSAT, start)).toBe(true)
+    expect((await w.getPublishedWeek(PUSAT, start))?.content.services[0].theme).toBe('Tema')
+
+    await w.saveWeekDraft(PUSAT, start, { ...draft, liturgicalName: 'Baru' })
+    const rec = await w.getWeekRecord(PUSAT, start)
+    expect(rec?.draft.liturgicalName).toBe('Baru')
+    expect(rec?.published?.liturgicalName).toBe('')
+    expect(rec?.startsOn).toBe(start)
+  })
+
+  it('basis data menolak minggu yang bukan Senin', async () => {
+    await seedDemo(db.pool, { withAdmin: false })
+    await expect(
+      db.pool.query('INSERT INTO weeks (branch_id, starts_on, draft) VALUES ($1, $2, $3::jsonb)', [
+        PUSAT,
+        '2031-01-07',
+        '{}',
+      ]),
+    ).rejects.toThrow()
+  })
+})

@@ -41,3 +41,32 @@ export const DEMO_CHURCH = {
     { dayOfWeek: 3, startTime: '19:00', label: 'Doa Tengah Minggu' },
   ],
 }
+
+// Isi Minggu Ini demo (FIKTIF). Tanggalnya mengikuti minggu berjalan saat dimuat.
+export const DEMO_WEEK = {
+  liturgicalName: '',
+  services: [
+    {
+      label: 'Ibadah Raya I',
+      time: '07:00',
+      theme: 'Terang yang tidak padam',
+      scriptureRef: 'Yohanes 1:5',
+      preacher: 'Pdt. Contoh Satu',
+      livestreamUrl: '',
+      songs: ['Terang Dunia', 'Kudus Kudus Kudus'],
+    },
+    {
+      label: 'Ibadah Raya II',
+      time: '09:30',
+      theme: 'Terang yang tidak padam',
+      scriptureRef: 'Yohanes 1:5',
+      preacher: 'Pdt. Contoh Satu',
+      livestreamUrl: 'https://www.youtube.com/@contoh-demo',
+      songs: ['Terang Dunia', 'Kudus Kudus Kudus', 'Besar Setia-Mu'],
+    },
+  ],
+  announcements: [
+    { kind: 'umum' as const, text: 'Latihan paduan suara Kamis pukul 19.00 di ruang utama.' },
+    { kind: 'sukacita' as const, text: 'Selamat atas kelahiran putra keluarga Contoh.' },
+  ],
+}

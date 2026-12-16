@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { can, ROLE_LABELS } from '@/lib/auth/permissions'
 import { getSession } from '@/lib/auth/session'
@@ -94,6 +95,12 @@ export default async function AdminHome() {
           </ul>
         )}
       </section>
+
+      <p>
+        <Link className="underline" href="/admin/minggu">
+          Siapkan Minggu
+        </Link>
+      </p>
 
       <form action={signOutAction}>
         <button type="submit" className="min-h-12 rounded-xl border border-primary px-6">

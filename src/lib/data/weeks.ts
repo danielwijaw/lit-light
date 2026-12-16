@@ -1,0 +1,115 @@
+import { getPool } from '@/lib/db/client'
+import { getEnv } from '@/lib/env'
+import { DEMO_BRANCHES, DEMO_WEEK } from '@/lib/mock/fixtures'
+import { weekContentSchema, weekStart, type WeekContent } from '@/lib/weeks/content'
+
+export type WeekRecord = {
+  startsOn: string
+  draft: WeekContent
+  published: WeekContent | null
+  publishedAt: string | null
+}
+
+// Mode mock: di memori, diisi satu minggu terbit untuk minggu berjalan (data fiktif).
+const mock = new Map<string, WeekRecord>()
+let mockSeeded = false
+const key = (branchId: string, startsOn: string) => `${branchId}|${startsOn}`
+
+function ensureMockSeed() {
+  if (mockSeeded) return
+  mockSeeded = true
+  const startsOn = weekStart(new Date())
+  const content = weekContentSchema.parse(DEMO_WEEK)
+  mock.set(key(DEMO_BRANCHES[0].id, startsOn), {
+    startsOn,
+    draft: content,
+    published: content,
+    publishedAt: new Date().toISOString(),
+  })
+}
+
+/** Hanya untuk tes. */
+export function resetMockWeeks() {
+  mock.clear()
+  mockSeeded = false
+}
+
+/** Cabang utama = cabang tertua; beranda gereja (`/`) menampilkan minggunya (spec §4.1). */
+export async function getPrimaryBranchId(): Promise<string | null> {
+  if (getEnv().USE_MOCK_DATA) return DEMO_BRANCHES[0].id
+  const r = await getPool().query('SELECT id FROM branches ORDER BY created_at, id LIMIT 1')
+  return r.rows[0] ? String(r.rows[0].id) : null
+}
+
+/** Snapshot terbit untuk publik; `null` bila minggu itu belum diterbitkan. */
+export async function getPublishedWeek(branchId: string, startsOn: string) {
+  const record = await getWeekRecord(branchId, startsOn)
+  if (!record?.published || !record.publishedAt) return null
+  return { content: record.published, publishedAt: record.publishedAt }
+}
+
+/** Draf + status terbit, untuk pengurus. Pemanggil wajib sudah memeriksa izin. */
+export async function getWeekRecord(
+  branchId: string,
+  startsOn: string,
+): Promise<WeekRecord | null> {
+  if (getEnv().USE_MOCK_DATA) {
+    ensureMockSeed()
+    return mock.get(key(branchId, startsOn)) ?? null
+  }
+  const r = await getPool().query(
+    'SELECT starts_on::text AS starts_on, draft, published, published_at FROM weeks WHERE branch_id = $1 AND starts_on = $2',
+    [branchId, startsOn],
+  )
+  const row = r.rows[0]
+  if (!row) return null
+  return {
+    startsOn: String(row.starts_on),
+    // data lama/rusak tidak boleh sampai ke halaman: divalidasi lagi saat dibaca
+    draft: weekContentSchema.parse(row.draft),
+    published: row.published ? weekContentSchema.parse(row.published) : null,
+    publishedAt: row.published_at
+      ? new Date(row.published_at as string | Date).toISOString()
+      : null,
+  }
+}
+
+export async function saveWeekDraft(branchId: string, startsOn: string, draft: WeekContent) {
+  if (getEnv().USE_MOCK_DATA) {
+    ensureMockSeed()
+    const old = mock.get(key(branchId, startsOn))
+    mock.set(key(branchId, startsOn), {
+      startsOn,
+      draft,
+      published: old?.published ?? null,
+      publishedAt: old?.publishedAt ?? null,
+    })
+    return
+  }
+  await getPool().query(
+    `INSERT INTO weeks (branch_id, starts_on, draft) VALUES ($1, $2, $3::jsonb)
+     ON CONFLICT (branch_id, starts_on) DO UPDATE SET draft = EXCLUDED.draft, updated_at = now()`,
+    [branchId, startsOn, JSON.stringify(draft)],
+  )
+}
+
+/** Salin draf menjadi snapshot publik. `false` bila belum ada draf. */
+export async function publishWeek(branchId: string, startsOn: string): Promise<boolean> {
+  if (getEnv().USE_MOCK_DATA) {
+    ensureMockSeed()
+    const old = mock.get(key(branchId, startsOn))
+    if (!old) return false
+    mock.set(key(branchId, startsOn), {
+      ...old,
+      published: old.draft,
+      publishedAt: new Date().toISOString(),
+    })
+    return true
+  }
+  const r = await getPool().query(
+    `UPDATE weeks SET published = draft, published_at = now()
+      WHERE branch_id = $1 AND starts_on = $2 RETURNING id`,
+    [branchId, startsOn],
+  )
+  return r.rows.length > 0
+}

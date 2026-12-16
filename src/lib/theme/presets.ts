@@ -98,8 +98,7 @@ export const THEMES: Record<ThemeId, { label: string; theme: Theme }> = {
 
 export const DEFAULT_THEME: ThemeId = 'pelita'
 
-export const isThemeId = (value: unknown): value is ThemeId =>
-  THEME_IDS.includes(value as ThemeId)
+export const isThemeId = (value: unknown): value is ThemeId => THEME_IDS.includes(value as ThemeId)
 
 /** Pasangan teks/latar yang wajib lolos WCAG AA (4,5:1). */
 export function contrastFailures(theme: Theme): string[] {

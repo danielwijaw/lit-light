@@ -59,7 +59,7 @@ describe('globals.css (anti-drift)', () => {
       'on-board': 'onBoard',
     }
     for (const id of THEME_IDS) {
-      const block = new RegExp(`\\[data-theme="${id}"\\] \\{([^}]+)\\}`).exec(css)?.[1]
+      const block = new RegExp(`\\[data-theme=["']${id}["']\\] \\{([^}]+)\\}`).exec(css)?.[1]
       expect(block, id).toBeDefined()
       for (const [cssName, key] of Object.entries(names)) {
         expect(block).toContain(`--ll-${cssName}: ${THEMES[id].theme[key].toLowerCase()};`)
