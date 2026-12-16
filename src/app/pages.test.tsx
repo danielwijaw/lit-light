@@ -1,9 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import Home from './page'
 import RootLayout, { metadata } from './layout'
-
-vi.mock('next/server', () => ({ connection: async () => {} }))
 
 describe('halaman', () => {
   it('beranda menampilkan nama dan tagline', () => {
@@ -21,11 +19,5 @@ describe('halaman', () => {
     expect(html).toContain('<html lang="id">')
     expect(html).toContain('<p>isi</p>')
     expect(metadata.title).toBe('Lit Light')
-  })
-
-  it('halaman pengurus dirender dinamis', async () => {
-    const { default: AdminHome } = await import('./admin/page')
-    const html = renderToStaticMarkup(await AdminHome())
-    expect(html).toContain('Area pengurus')
   })
 })

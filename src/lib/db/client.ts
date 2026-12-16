@@ -6,6 +6,11 @@ import { getEnv } from '../env.ts'
 let pool: Pool | undefined
 
 export function getPool(): Pool {
-  pool ??= new Pool({ connectionString: getEnv().DATABASE_URL })
+  if (!pool) {
+    const { DATABASE_URL } = getEnv()
+    if (!DATABASE_URL)
+      throw new Error('DATABASE_URL belum diisi (atau nyalakan USE_MOCK_DATA=true).')
+    pool = new Pool({ connectionString: DATABASE_URL })
+  }
   return pool
 }

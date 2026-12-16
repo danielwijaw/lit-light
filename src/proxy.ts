@@ -1,8 +1,20 @@
+import { getSessionCookie } from 'better-auth/cookies'
 import { NextRequest, NextResponse } from 'next/server'
 import { adminCsp } from '@/lib/security/headers'
 
-/** Nonce per-permintaan hanya untuk /admin; halaman publik tetap statis & ter-cache. */
+const LOGIN_PATH = '/admin/masuk'
+
+/**
+ * /admin: nonce CSP per-permintaan (halaman publik tetap statis & ter-cache) dan pengalihan optimistis
+ * ke halaman masuk bila tidak ada cookie sesi. Keabsahan sesi tetap diperiksa di halaman (getSession).
+ */
 export function proxy(request: NextRequest) {
+  if (request.nextUrl.pathname !== LOGIN_PATH && !getSessionCookie(request)) {
+    const redirect = NextResponse.redirect(new URL(LOGIN_PATH, request.url))
+    redirect.headers.set('Cache-Control', 'private, no-store')
+    return redirect
+  }
+
   const nonce = Buffer.from(crypto.randomUUID()).toString('base64')
   const csp = adminCsp(nonce, process.env.NODE_ENV === 'development')
 

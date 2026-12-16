@@ -1,0 +1,36 @@
+import { hashPassword } from 'better-auth/crypto'
+import { DEMO_ADMIN, DEMO_CHURCH } from '@/lib/mock/fixtures'
+import type { Queryable } from './migrate'
+
+/** Mengisi data demo FIKTIF ke Postgres (idempotent). Akun admin demo hanya bila diminta eksplisit. */
+export async function seedDemo(db: Queryable, options: { withAdmin: boolean }) {
+  await db.query(
+    `INSERT INTO churches (id, name, tagline) VALUES ($1, $2, $3)
+     ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, tagline = EXCLUDED.tagline`,
+    [DEMO_CHURCH.id, DEMO_CHURCH.name, DEMO_CHURCH.tagline],
+  )
+  await db.query('DELETE FROM service_times WHERE church_id = $1', [DEMO_CHURCH.id])
+  for (const t of DEMO_CHURCH.serviceTimes) {
+    await db.query(
+      'INSERT INTO service_times (church_id, day_of_week, start_time, label) VALUES ($1, $2, $3, $4)',
+      [DEMO_CHURCH.id, t.dayOfWeek, t.startTime, t.label],
+    )
+  }
+
+  if (!options.withAdmin) return
+  await db.query(
+    `INSERT INTO "user" ("id", "name", "email", "emailVerified", "updatedAt")
+     VALUES ($1, $2, $3, true, now()) ON CONFLICT ("id") DO NOTHING`,
+    [DEMO_ADMIN.id, DEMO_ADMIN.name, DEMO_ADMIN.email],
+  )
+  await db.query(
+    `INSERT INTO "account" ("id", "accountId", "providerId", "userId", "password", "updatedAt")
+     VALUES ($1, $2, 'credential', $3, $4, now()) ON CONFLICT ("id") DO NOTHING`,
+    [
+      `${DEMO_ADMIN.id}-credential`,
+      DEMO_ADMIN.id,
+      DEMO_ADMIN.id,
+      await hashPassword(DEMO_ADMIN.password),
+    ],
+  )
+}

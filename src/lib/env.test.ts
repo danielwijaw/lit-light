@@ -7,6 +7,9 @@ const valid = {
   NEXT_PUBLIC_APP_URL: 'http://localhost:3000',
 }
 
+const withoutDb = () =>
+  Object.fromEntries(Object.entries(valid).filter(([k]) => k !== 'DATABASE_URL'))
+
 afterEach(() => vi.unstubAllEnvs())
 
 describe('parseEnv', () => {
@@ -27,7 +30,31 @@ describe('parseEnv', () => {
   })
 
   it('melaporkan semua variabel yang hilang', () => {
-    expect(() => parseEnv({})).toThrow(/DATABASE_URL.*BETTER_AUTH_SECRET.*NEXT_PUBLIC_APP_URL/)
+    expect(() => parseEnv({})).toThrow(/BETTER_AUTH_SECRET.*NEXT_PUBLIC_APP_URL/)
+  })
+})
+
+describe('mode mock vs database', () => {
+  it('USE_MOCK_DATA default false dan wajib DATABASE_URL', () => {
+    expect(parseEnv(valid).USE_MOCK_DATA).toBe(false)
+    const tanpaDb = withoutDb()
+    expect(() => parseEnv(tanpaDb)).toThrow('DATABASE_URL')
+  })
+
+  it('mode mock tidak butuh DATABASE_URL', () => {
+    const tanpaDb = withoutDb()
+    expect(parseEnv({ ...tanpaDb, USE_MOCK_DATA: 'true' }).USE_MOCK_DATA).toBe(true)
+  })
+
+  it('nilai kosong dianggap tidak diisi', () => {
+    const env = parseEnv({
+      ...valid,
+      USE_MOCK_DATA: 'true',
+      DATABASE_URL: '',
+      GOOGLE_CLIENT_ID: '',
+    })
+    expect(env.DATABASE_URL).toBeUndefined()
+    expect(env.GOOGLE_CLIENT_ID).toBeUndefined()
   })
 })
 

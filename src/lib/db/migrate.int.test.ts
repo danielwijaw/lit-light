@@ -1,0 +1,59 @@
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { createTestDb, MIGRATIONS_DIR } from '../../../tests/helpers/test-db'
+import { runMigrations } from './migrate'
+
+type Db = Awaited<ReturnType<typeof createTestDb>>
+let db: Db
+beforeAll(async () => {
+  db = await createTestDb()
+})
+afterAll(() => db.close())
+
+const tables = async () =>
+  (
+    await db.pool.query(
+      "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY 1",
+    )
+  ).rows.map((r) => r.table_name)
+
+describe('migrasi pada Postgres sungguhan (PGlite)', () => {
+  it('menerapkan semua migrasi, lalu tidak mengulang', async () => {
+    const first = await runMigrations(db.pool, MIGRATIONS_DIR)
+    expect(first).toEqual(['001_auth.sql', '002_church.sql'])
+    expect(await tables()).toEqual(
+      expect.arrayContaining([
+        'user',
+        'session',
+        'account',
+        'twoFactor',
+        'rateLimit',
+        'churches',
+        'service_times',
+      ]),
+    )
+    expect(await runMigrations(db.pool, MIGRATIONS_DIR)).toEqual([])
+  })
+
+  it('migrasi yang gagal di-rollback seluruhnya dan tidak tercatat', async () => {
+    const fresh = await createTestDb()
+    const dir = await mkdtemp(path.join(tmpdir(), 'mig-int-'))
+    try {
+      await writeFile(
+        path.join(dir, '001_bad.sql'),
+        'CREATE TABLE sementara (id int); SELECT * FROM tidak_ada;',
+      )
+      await expect(runMigrations(fresh.pool, dir)).rejects.toThrow('Migrasi 001_bad.sql gagal')
+      const left = await fresh.pool.query("SELECT to_regclass('public.sementara') AS t")
+      expect(left.rows[0].t).toBeNull()
+      expect(
+        (await fresh.pool.query('SELECT count(*)::int AS n FROM schema_migrations')).rows[0].n,
+      ).toBe(0)
+    } finally {
+      await rm(dir, { recursive: true, force: true })
+      await fresh.close()
+    }
+  })
+})

@@ -26,4 +26,14 @@ describe('getPool', () => {
     expect(ctor).toHaveBeenCalledTimes(1)
     expect(ctor).toHaveBeenCalledWith({ connectionString: 'postgresql://u:p@host.example/db' })
   })
+
+  it('menolak bila DATABASE_URL tidak ada', async () => {
+    vi.resetModules()
+    vi.stubEnv('USE_MOCK_DATA', 'true')
+    vi.stubEnv('DATABASE_URL', '')
+    vi.stubEnv('BETTER_AUTH_SECRET', 'x'.repeat(32))
+    vi.stubEnv('NEXT_PUBLIC_APP_URL', 'http://localhost:3000')
+    const { getPool } = await import('./client')
+    expect(() => getPool()).toThrow('DATABASE_URL belum diisi')
+  })
 })

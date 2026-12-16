@@ -151,6 +151,9 @@ Web Push + VAPID; jam tenang 21.00–05.00; pengiriman terjadwal via cron.
 | Paket | pnpm 12, Node 26 (`.nvmrc`) |
 | Deploy | Vercel (atau host Node lain) + Neon free plan |
 
+### 5-mock. Mode demo
+`USE_MOCK_DATA=true` menjalankan seluruh aplikasi dengan data fiktif di memori (auth + profil gereja), untuk presentasi tanpa database; `false` memakai Postgres. Detail: `progress.md` D-21, risiko: `security.md` §4.
+
 ### 5a. Kinerja & cache ("wus-wus")
 Anggaran (diukur di HP Android kelas menengah, 4G): beranda publik **LCP ≤ 2,0 s**, interaksi ≤ 200 ms, JS halaman publik ≤ 150 KB gzip; daftar jemaat tampil ≤ 1 s untuk 1.000 baris (paginasi 50).
 - **Halaman publik** (beranda, `/c/<cabang>`, halaman bebas, warta, renungan, kalender, persembahan): dirender dari cache dan **di-revalidate per tag** (`page:<id>`, `branch:<id>`, `bulletin:<id>`, …) saat konten terbit/berubah; tidak menyentuh DB saat dibaca, jadi tidak terpengaruh cold start Neon. Blok dinamis (jadwal terdekat, ulang tahun) memakai tag data masing-masing + revalidate terjadwal pada pergantian hari. Cara memakai cache Next.js 16: baca `node_modules/next/dist/docs/` dulu.

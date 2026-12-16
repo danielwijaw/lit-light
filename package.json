@@ -9,13 +9,16 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:unit": "vitest run --exclude '**/*.int.test.ts'",
+    "test:db": "vitest run .int.test",
     "test:coverage": "vitest run --coverage",
     "e2e": "playwright test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "verify": "pnpm lint && pnpm typecheck && pnpm test:coverage && pnpm build",
     "prepare": "husky",
-    "db:migrate": "node --env-file-if-exists=.env.local scripts/db-migrate.ts"
+    "db:migrate": "node --env-file-if-exists=.env.local scripts/db-migrate.ts",
+    "db:seed": "node --env-file-if-exists=.env.local scripts/db-seed.ts"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",
@@ -26,6 +29,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
     "@playwright/test": "^1.66.0",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^26.6.12",
@@ -35,6 +39,7 @@
     "eslint": "^9.39.5",
     "eslint-config-next": "16.5.2",
     "husky": "^9.1.7",
+    "kysely": "^0.29.9",
     "prettier": "^3.10.2",
     "tailwindcss": "4.3.3",
     "typescript": "^5",

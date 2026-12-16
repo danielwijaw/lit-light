@@ -9,6 +9,7 @@ const pool = { fake: 'pool' }
 vi.mock('@/lib/db/client', () => ({ getPool: () => pool }))
 
 const env: Env = {
+  USE_MOCK_DATA: false,
   DATABASE_URL: 'postgresql://u:p@host.example/db',
   BETTER_AUTH_SECRET: 'x'.repeat(32),
   NEXT_PUBLIC_APP_URL: 'https://gereja.example',
@@ -44,9 +45,20 @@ describe('authOptions', () => {
   })
 })
 
+describe('authOptions mode mock', () => {
+  it('memakai basis data memori, rate limit memori, dan cookie cache — bukan Pool', async () => {
+    const { authOptions } = await import('./auth')
+    const o = authOptions({ ...env, USE_MOCK_DATA: true })
+    expect(typeof o.database).toBe('function')
+    expect(o.database).not.toBe(pool)
+    expect(o.rateLimit).toMatchObject({ storage: 'memory' })
+    expect(o.session?.cookieCache).toMatchObject({ enabled: true })
+  })
+})
+
 describe('getAuth', () => {
   it('dibuat sekali dari env dan dipakai ulang', async () => {
-    for (const [k, v] of Object.entries(env)) vi.stubEnv(k, v)
+    for (const [k, v] of Object.entries(env)) vi.stubEnv(k, String(v))
     const { getAuth } = await import('./auth')
     expect(getAuth()).toBe(getAuth())
     expect(betterAuth).toHaveBeenCalledTimes(1)

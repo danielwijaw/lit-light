@@ -23,6 +23,7 @@ describe('001_auth.sql vs skema Better Auth', () => {
   it('memuat setiap tabel dan kolom yang dibutuhkan, tanpa kolom asing', async () => {
     const { authOptions } = await import('./auth')
     const options = authOptions({
+      USE_MOCK_DATA: false,
       DATABASE_URL: 'postgresql://u:p@h/db',
       BETTER_AUTH_SECRET: 'x'.repeat(32),
       NEXT_PUBLIC_APP_URL: 'http://localhost:3000',

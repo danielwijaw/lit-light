@@ -83,6 +83,7 @@ Aturan untuk **semua** AI agent (Claude, Codex, Gemini, Cursor, Copilot, …) da
 
 - `pnpm verify` = lint + typecheck + **test:coverage ≥ 90%** (lines, statements, functions, branches) + build. CI dan pre-push gagal di bawah ambang.
 - Kode baru/berubah wajib ada unit test di perubahan yang sama. Pengecualian coverage hanya untuk file generated/config, ditulis di `vitest.config.ts` beserta alasannya.
+- Tes yang menyentuh SQL/skema ditulis sebagai `*.int.test.ts` di Postgres sementara (`tests/helpers/test-db.ts`), bukan ke Neon.
 - Alur kritis (wizard awal, pengajuan layanan, halaman persembahan, publish halaman) punya tes E2E Playwright begitu alurnya ada.
 
 ---
@@ -96,10 +97,15 @@ Aturan untuk **semua** AI agent (Claude, Codex, Gemini, Cursor, Copilot, …) da
 | `pnpm install` | install (pnpm 12, Node sesuai `.nvmrc`; setup: `nvm use && npm i -g pnpm@latest-12`) |
 | `pnpm dev` | dev server (bind localhost) |
 | `pnpm verify` | lint, typecheck, coverage ≥90%, build — wajib hijau |
-| `pnpm test` / `pnpm test:coverage` | Vitest |
+| `pnpm test` / `pnpm test:coverage` | Vitest (semua tes) |
+| `pnpm test:unit` | hanya unit test + mock (tanpa DB) |
+| `pnpm test:db` | hanya tes integrasi di database sementara PGlite (`*.int.test.ts`) |
 | `pnpm e2e` | Playwright |
 | `pnpm db:migrate` | jalankan migrasi ke branch Neon dev (membaca `.env.local`; jangan ke production) |
+| `pnpm db:seed [--with-admin]` | isi data demo fiktif ke Postgres (hanya dev/demo) |
 | `pnpm format` / `pnpm format:check` | Prettier |
+
+Mode data: `USE_MOCK_DATA=true` (demo, tanpa DB) atau `false` (Postgres). Tes memakai unit test + mock; akses data baru wajib lewat seam di `src/lib/data/*` yang punya cabang mock.
 
 ---
 
