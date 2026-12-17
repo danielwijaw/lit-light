@@ -13,12 +13,15 @@ import { getGrants } from '@/lib/data/grants'
 import {
   createProposal,
   decideProposal,
+  decideQris,
+  proposeQris,
   publishSummary,
   setVisibility,
   unpublishSummary,
 } from '@/lib/data/giving'
 import { monthReport } from '@/lib/finance/report'
 import { monthSchema } from '@/lib/finance/schema'
+import { parseQris } from '@/lib/giving/qris'
 import { channelFromForm, publishInputSchema, VISIBILITIES } from '@/lib/giving/schema'
 
 const BASE = '/admin/keuangan/publik'
@@ -135,6 +138,39 @@ export async function decideChannelAction(formData: FormData) {
     userId,
     branchId,
     decision.data === 'setuju' ? 'giving.channel_approved' : 'giving.channel_rejected',
+    id.data,
+  )
+  redirect(go(`ok=${decision.data}`))
+}
+
+/** Ajukan QRIS dari teks isi QR (atau hapus). Dibaca dan diperiksa server; belum tampil sampai admin lain menyetujui. */
+export async function proposeQrisAction(formData: FormData) {
+  const { userId, branchId } = await gate('giving.edit')
+  const remove = formData.get('aksi') === 'remove'
+  let qris = null
+  if (!remove) {
+    const parsed = parseQris(String(formData.get('payload') ?? ''))
+    if (!parsed.ok) redirect(go(`galat=qris_${parsed.reason}`))
+    qris = parsed.qris
+  }
+  if ((await proposeQris(branchId, qris, userId)) !== 'ok') redirect(go('galat=isian'))
+  await audit(userId, branchId, 'giving.qris_proposed', null, { change: remove ? 'remove' : 'set' })
+  redirect(go('ok=ajukan'))
+}
+
+export async function decideQrisAction(formData: FormData) {
+  const { userId, branchId } = await gate('giving.approve')
+  const id = z.uuid().safeParse(formData.get('id'))
+  const decision = z.enum(['setuju', 'tolak']).safeParse(formData.get('keputusan'))
+  if (!id.success || !decision.success) redirect(go('galat=isian'))
+  const r = await decideQris(branchId, id.data, decision.data, userId)
+  if (r === 'self') redirect(go('galat=sendiri'))
+  if (r !== 'ok') redirect(go('galat=isian'))
+  updateTag('giving')
+  await audit(
+    userId,
+    branchId,
+    decision.data === 'setuju' ? 'giving.qris_approved' : 'giving.qris_rejected',
     id.data,
   )
   redirect(go(`ok=${decision.data}`))

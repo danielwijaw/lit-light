@@ -5,11 +5,20 @@ import { can } from '@/lib/auth/permissions'
 import { getSession } from '@/lib/auth/session'
 import { listClosedMonths } from '@/lib/data/finance'
 import { getGrants } from '@/lib/data/grants'
-import { getVisibility, listChannels, listPending, listSummaries } from '@/lib/data/giving'
+import {
+  getQris,
+  getVisibility,
+  listChannels,
+  listPending,
+  listPendingQris,
+  listSummaries,
+} from '@/lib/data/giving'
 import { monthLabel } from '@/lib/finance/schema'
 import { VISIBILITIES, VISIBILITY_LABELS } from '@/lib/giving/schema'
 import {
   decideChannelAction,
+  decideQrisAction,
+  proposeQrisAction,
   proposeChannelAction,
   publishSummaryAction,
   setVisibilityAction,
@@ -23,6 +32,11 @@ const GALAT: Record<string, string> = {
   isian: 'Isian belum tepat. Nomor rekening hanya angka (5–25 digit); cerita maksimal 3 baris.',
   belumtutup: 'Tutup buku bulan itu dulu sebelum menerbitkan ringkasannya.',
   sendiri: 'Usulan harus disetujui admin lain, bukan pengaju.',
+  qris_format: 'Teks QRIS tidak terbaca. Tempel isi lengkap hasil pindai QRIS statis gereja.',
+  qris_crc: 'Teks QRIS rusak atau terpotong (kode periksa tidak cocok). Pindai ulang.',
+  qris_bukan_qris: 'Ini bukan QRIS Indonesia yang punya nama merchant.',
+  qris_dinamis: 'Hanya QRIS statis tanpa nominal yang bisa dipakai.',
+  qris_negara: 'QRIS harus berkode negara Indonesia.',
 }
 const OK: Record<string, string> = {
   tampil: 'Pengaturan tampilan disimpan.',
@@ -54,12 +68,14 @@ export default async function PublikKeuangan({
     )
   }
   const q = await searchParams
-  const [visibility, channels, pending, summaries, closed] = await Promise.all([
+  const [visibility, channels, pending, summaries, closed, qris, pendingQris] = await Promise.all([
     getVisibility(branchId),
     listChannels(branchId),
     listPending(branchId),
     listSummaries(branchId, 12),
     listClosedMonths(branchId),
+    getQris(branchId),
+    listPendingQris(branchId),
   ])
   const published = new Set(summaries.map((s) => s.period))
 
@@ -88,7 +104,7 @@ export default async function PublikKeuangan({
         </p>
       )}
 
-      {canApprove && pending.length > 0 && (
+      {canApprove && (pending.length > 0 || pendingQris.length > 0) && (
         <section
           aria-labelledby="menunggu"
           className="flex flex-col gap-3 rounded-2xl bg-accent/20 p-5"
@@ -122,6 +138,50 @@ export default async function PublikKeuangan({
                   <p className="text-sm">Anda yang mengajukan; admin lain yang harus menyetujui.</p>
                 ) : (
                   <form action={decideChannelAction} className="mt-2 flex gap-3">
+                    <input type="hidden" name="id" value={p.id} />
+                    <button
+                      name="keputusan"
+                      value="setuju"
+                      type="submit"
+                      className="min-h-12 rounded-xl bg-primary px-6 text-on-primary"
+                    >
+                      Setujui
+                    </button>
+                    <button
+                      name="keputusan"
+                      value="tolak"
+                      type="submit"
+                      className="min-h-12 rounded-xl border border-primary px-6"
+                    >
+                      Tolak
+                    </button>
+                  </form>
+                )}
+              </li>
+            ))}
+          </ul>
+          <ul className="flex flex-col gap-3">
+            {pendingQris.map((p) => (
+              <li key={p.id} className="rounded-xl bg-card p-3">
+                <p className="font-semibold">
+                  {p.action === 'set' ? 'Pasang/ganti QRIS' : 'Hapus QRIS'}
+                </p>
+                {qris && (
+                  <p>
+                    Sekarang: {qris.merchant} · NMID {qris.nmid}
+                  </p>
+                )}
+                {p.qris && (
+                  <p>
+                    Usulan: <strong>{p.qris.merchant}</strong>
+                    {p.qris.city ? `, ${p.qris.city}` : ''} · NMID {p.qris.nmid}. Pastikan
+                    penerimanya benar-benar gereja.
+                  </p>
+                )}
+                {p.proposedBy === user.id ? (
+                  <p className="text-sm">Anda yang mengajukan; admin lain yang harus menyetujui.</p>
+                ) : (
+                  <form action={decideQrisAction} className="mt-2 flex gap-3">
                     <input type="hidden" name="id" value={p.id} />
                     <button
                       name="keputusan"
@@ -208,6 +268,47 @@ export default async function PublikKeuangan({
             </summary>
             <ChannelForm action="add" />
           </details>
+        </section>
+      )}
+
+      {canEdit && (
+        <section aria-labelledby="qris" className="flex flex-col gap-3 rounded-2xl bg-card p-5">
+          <h2 id="qris" className="text-xl font-semibold text-primary">
+            QRIS
+          </h2>
+          <p>
+            {qris
+              ? `Terpasang: ${qris.merchant}${qris.city ? `, ${qris.city}` : ''} · NMID ${qris.nmid}.`
+              : 'Belum ada QRIS.'}{' '}
+            Pindai QRIS statis gereja dengan aplikasi pemindai apa pun, lalu tempel teks hasilnya di
+            bawah. Perubahan harus disetujui admin lain.
+          </p>
+          <form action={proposeQrisAction} className="flex flex-col gap-2">
+            <label className="flex flex-col gap-1">
+              <span className="text-sm">Teks isi QRIS (dimulai 000201…)</span>
+              <textarea
+                name="payload"
+                rows={4}
+                required
+                maxLength={600}
+                className={`${field} py-2 font-mono text-sm`}
+              />
+            </label>
+            <button
+              type="submit"
+              className="min-h-12 self-start rounded-xl bg-primary px-6 text-on-primary"
+            >
+              Ajukan QRIS
+            </button>
+          </form>
+          {qris && (
+            <form action={proposeQrisAction}>
+              <input type="hidden" name="aksi" value="remove" />
+              <button type="submit" className="min-h-12 px-3 text-red-800 underline">
+                Usulkan hapus QRIS
+              </button>
+            </form>
+          )}
         </section>
       )}
 

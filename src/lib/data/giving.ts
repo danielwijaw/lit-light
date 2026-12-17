@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { getPool } from '@/lib/db/client'
 import { getEnv } from '@/lib/env'
+import type { Qris } from '@/lib/giving/qris'
 import type { ChannelInput, SummaryTotals, Visibility } from '@/lib/giving/schema'
 
 export type Channel = ChannelInput & { id: string; updatedAt: string }
@@ -34,6 +35,12 @@ const channels: MockChannel[] = []
 const proposals: MockProposal[] = []
 const summaries: (Summary & { branchId: string })[] = []
 const visibility = new Map<string, Visibility>()
+type MockQrisProposal = QrisProposal & {
+  branchId: string
+  status: 'menunggu' | 'disetujui' | 'ditolak'
+}
+const qrisByBranch = new Map<string, Qris & { updatedAt: string }>()
+const qrisProposals: MockQrisProposal[] = []
 
 /** Hanya untuk tes. */
 export function resetMockGiving() {
@@ -41,6 +48,8 @@ export function resetMockGiving() {
   proposals.length = 0
   summaries.length = 0
   visibility.clear()
+  qrisByBranch.clear()
+  qrisProposals.length = 0
 }
 
 const isMock = () => getEnv().USE_MOCK_DATA
@@ -173,9 +182,13 @@ export async function listPending(branchId: string): Promise<Proposal[]> {
 
 export async function countPending(branchId: string): Promise<number> {
   if (isMock())
-    return proposals.filter((p) => p.branchId === branchId && p.status === 'menunggu').length
+    return (
+      proposals.filter((p) => p.branchId === branchId && p.status === 'menunggu').length +
+      qrisProposals.filter((p) => p.branchId === branchId && p.status === 'menunggu').length
+    )
   const r = await getPool().query(
-    `SELECT count(*)::int AS n FROM giving_proposals WHERE branch_id = $1 AND status = 'menunggu'`,
+    `SELECT (SELECT count(*) FROM giving_proposals WHERE branch_id = $1 AND status = 'menunggu')::int
+          + (SELECT count(*) FROM giving_qris_proposals WHERE branch_id = $1 AND status = 'menunggu')::int AS n`,
     [branchId],
   )
   return Number(r.rows[0].n)
@@ -323,4 +336,145 @@ export async function listSummaries(branchId: string, limit = 12): Promise<Summa
     stories: x.stories as string[],
     publishedAt: iso(x.published_at),
   }))
+}
+
+// ---- QRIS (satu per cabang, maker-checker) ----
+
+export type QrisProposal = {
+  id: string
+  action: 'set' | 'remove'
+  qris: Qris | null
+  proposedBy: string
+  proposedAt: string
+}
+
+export async function getQris(branchId: string): Promise<(Qris & { updatedAt: string }) | null> {
+  if (isMock()) return qrisByBranch.get(branchId) ?? null
+  const r = await getPool().query(
+    'SELECT payload, merchant, city, nmid, updated_at FROM giving_qris WHERE branch_id = $1',
+    [branchId],
+  )
+  const x = r.rows[0]
+  return x
+    ? {
+        payload: String(x.payload),
+        merchant: String(x.merchant),
+        city: String(x.city),
+        nmid: String(x.nmid),
+        updatedAt: iso(x.updated_at),
+      }
+    : null
+}
+
+export async function proposeQris(
+  branchId: string,
+  qris: Qris | null,
+  userId: string,
+): Promise<'ok' | 'no_qris'> {
+  if (!qris && !(await getQris(branchId))) return 'no_qris'
+  const action = qris ? 'set' : 'remove'
+  if (isMock()) {
+    qrisProposals.push({
+      id: randomUUID(),
+      branchId,
+      action,
+      qris,
+      proposedBy: userId,
+      proposedAt: new Date().toISOString(),
+      status: 'menunggu',
+    })
+    return 'ok'
+  }
+  await getPool().query(
+    `INSERT INTO giving_qris_proposals (branch_id, action, payload, merchant, city, nmid, proposed_by)
+     VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+    [
+      branchId,
+      action,
+      qris?.payload ?? '',
+      qris?.merchant ?? '',
+      qris?.city ?? '',
+      qris?.nmid ?? '',
+      userId,
+    ],
+  )
+  return 'ok'
+}
+
+export async function listPendingQris(branchId: string): Promise<QrisProposal[]> {
+  if (isMock())
+    return qrisProposals
+      .filter((p) => p.branchId === branchId && p.status === 'menunggu')
+      .map(({ id, action, qris, proposedBy, proposedAt }) => ({
+        id,
+        action,
+        qris,
+        proposedBy,
+        proposedAt,
+      }))
+  const r = await getPool().query(
+    `SELECT id, action, payload, merchant, city, nmid, proposed_by, proposed_at FROM giving_qris_proposals
+      WHERE branch_id = $1 AND status = 'menunggu' ORDER BY proposed_at, id`,
+    [branchId],
+  )
+  return r.rows.map((x) => ({
+    id: String(x.id),
+    action: String(x.action) as 'set' | 'remove',
+    qris:
+      x.action === 'set'
+        ? {
+            payload: String(x.payload),
+            merchant: String(x.merchant),
+            city: String(x.city),
+            nmid: String(x.nmid),
+          }
+        : null,
+    proposedBy: String(x.proposed_by),
+    proposedAt: iso(x.proposed_at),
+  }))
+}
+
+/** Setujui/tolak usulan QRIS; penyetuju ≠ pengaju, penerapan atomik di SQL. */
+export async function decideQris(
+  branchId: string,
+  id: string,
+  decision: 'setuju' | 'tolak',
+  userId: string,
+): Promise<DecideResult> {
+  const p = (await listPendingQris(branchId)).find((x) => x.id === id)
+  if (!p) return 'not_found'
+  if (p.proposedBy === userId) return 'self'
+  if (isMock()) {
+    const m = qrisProposals.find((x) => x.id === id)!
+    m.status = decision === 'setuju' ? 'disetujui' : 'ditolak'
+    if (decision === 'setuju') {
+      if (p.qris) qrisByBranch.set(branchId, { ...p.qris, updatedAt: new Date().toISOString() })
+      else qrisByBranch.delete(branchId)
+    }
+    return 'ok'
+  }
+  if (decision === 'tolak') {
+    await getPool().query(
+      `UPDATE giving_qris_proposals SET status = 'ditolak', decided_by = $3, decided_at = now()
+        WHERE id = $1 AND branch_id = $2 AND status = 'menunggu'`,
+      [id, branchId, userId],
+    )
+    return 'ok'
+  }
+  const r = await getPool().query(
+    `WITH p AS (
+       UPDATE giving_qris_proposals SET status = 'disetujui', decided_by = $3, decided_at = now()
+        WHERE id = $1 AND branch_id = $2 AND status = 'menunggu' AND proposed_by <> $3 RETURNING *
+     ), up AS (
+       INSERT INTO giving_qris (branch_id, payload, merchant, city, nmid)
+       SELECT branch_id, payload, merchant, city, nmid FROM p WHERE action = 'set'
+       ON CONFLICT (branch_id) DO UPDATE SET payload = EXCLUDED.payload, merchant = EXCLUDED.merchant,
+         city = EXCLUDED.city, nmid = EXCLUDED.nmid, updated_at = now() RETURNING branch_id
+     ), del AS (
+       DELETE FROM giving_qris g USING p WHERE p.action = 'remove' AND g.branch_id = p.branch_id RETURNING g.branch_id
+     )
+     SELECT id FROM p`,
+    [id, branchId, userId],
+  )
+  return r.rows.length > 0 ? 'ok' : 'not_found'
 }

@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { fakeQris } from '../../../tests/helpers/qris'
+import { parseQris } from '@/lib/giving/qris'
 
 async function load() {
   vi.resetModules()
@@ -84,5 +86,33 @@ describe('tampilan & ringkasan (mock)', () => {
     expect(await d.listSummaries('b2')).toEqual([])
     expect(await d.unpublishSummary('b1', '2027-02')).toBe(true)
     expect(await d.unpublishSummary('b1', '2027-02')).toBe(false)
+  })
+})
+
+describe('QRIS maker-checker (mock)', () => {
+  const q = () => {
+    const r = parseQris(fakeQris())
+    if (!r.ok) throw new Error('fixture')
+    return r.qris
+  }
+  it('usulan belum berlaku; pengaju tak bisa menyetujui; ganti; hapus; hitungan menunggu', async () => {
+    const d = await load()
+    expect(await d.proposeQris('b1', null, 'tres')).toBe('no_qris')
+    expect(await d.proposeQris('b1', q(), 'tres')).toBe('ok')
+    expect(await d.getQris('b1')).toBeNull()
+    expect(await d.countPending('b1')).toBe(1)
+    const [p] = await d.listPendingQris('b1')
+    expect(await d.decideQris('b1', p.id, 'setuju', 'tres')).toBe('self')
+    expect(await d.decideQris('b1', 'x', 'setuju', 'adm')).toBe('not_found')
+    expect(await d.decideQris('b1', p.id, 'setuju', 'adm')).toBe('ok')
+    expect(await d.getQris('b1')).toMatchObject({ merchant: 'GKI CONTOH' })
+    expect(await d.getQris('b2')).toBeNull()
+    expect(await d.countPending('b1')).toBe(0)
+    await d.proposeQris('b1', null, 'tres')
+    await d.decideQris('b1', (await d.listPendingQris('b1'))[0].id, 'tolak', 'adm')
+    expect(await d.getQris('b1')).not.toBeNull()
+    await d.proposeQris('b1', null, 'tres')
+    await d.decideQris('b1', (await d.listPendingQris('b1'))[0].id, 'setuju', 'adm')
+    expect(await d.getQris('b1')).toBeNull()
   })
 })

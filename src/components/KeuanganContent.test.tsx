@@ -8,6 +8,7 @@ const g = vi.hoisted(() => ({
   listChannels: vi.fn(),
   listSummaries: vi.fn(),
   lastChannelChange: vi.fn(),
+  getQris: vi.fn(),
 }))
 vi.mock('next/server', () => ({ connection: async () => {} }))
 vi.mock('@/lib/data/church', () => ({ getChurchProfile: () => getChurchProfile() }))
@@ -16,6 +17,7 @@ vi.mock('@/lib/data/giving', () =>
   Object.fromEntries(Object.entries(g).map(([k, fn]) => [k, (...a: unknown[]) => fn(...a)])),
 )
 
+import { fakeQris } from '../../tests/helpers/qris'
 import { KeuanganContent } from './KeuanganContent'
 
 const render = async (viaLink = false) => renderToStaticMarkup(await KeuanganContent({ viaLink }))
@@ -39,6 +41,7 @@ beforeEach(() => {
   g.listChannels.mockResolvedValue([])
   g.listSummaries.mockResolvedValue([])
   g.lastChannelChange.mockResolvedValue(null)
+  g.getQris.mockResolvedValue(null)
 })
 
 describe('/keuangan publik', () => {
@@ -59,6 +62,21 @@ describe('/keuangan publik', () => {
     expect(html).toContain('Listrik')
     expect(html).toContain('Atap diperbaiki')
     expect(html).toContain('tidak pernah meminta persembahan lewat pesan pribadi')
+  })
+  it('QRIS: gambar dari teks yang disetujui + nama merchant; tanpa rekening tetap tampil', async () => {
+    g.getQris.mockResolvedValue({
+      payload: fakeQris(),
+      merchant: 'GKI CONTOH',
+      city: 'JAKARTA',
+      nmid: 'ID1',
+      updatedAt: '',
+    })
+    const html = await render()
+    expect(html).toContain('data:image/gif;base64,')
+    expect(html).toContain('Kode QRIS GKI CONTOH')
+    expect(html).toContain('Pastikan penerima: <strong>GKI CONTOH</strong>, JAKARTA')
+    expect(html).not.toContain('Persembahan dapat diberikan langsung')
+    expect(html).not.toContain('Pastikan nama penerima sesuai')
   })
   it('tanpa rekening/ringkasan: pesan ramah', async () => {
     const html = await render()

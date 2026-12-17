@@ -1,4 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { fakeQris } from '../../../tests/helpers/qris'
+import { parseQris } from '@/lib/giving/qris'
 import { DEMO_BRANCHES } from '@/lib/mock/fixtures'
 import { createMigratedTestDb } from '../../../tests/helpers/test-db'
 import { seedDemo } from './seed'
@@ -112,6 +114,41 @@ describe('rekening & ringkasan di Postgres sungguhan', () => {
     await expect(
       db.pool.query(
         `INSERT INTO giving_channels (branch_id, bank, number, holder) VALUES ($1, 'B', 'abc', 'X')`,
+        [PUSAT],
+      ),
+    ).rejects.toThrow()
+  })
+  it('QRIS: usulan → persetujuan admin lain → terpasang; ganti, tolak, hapus; batas cabang; CHECK basis data', async () => {
+    const d = await import('@/lib/data/giving')
+    const r = parseQris(fakeQris())
+    if (!r.ok) throw new Error('fixture')
+    const r2 = parseQris(fakeQris({ merchant: 'GEREJA BARU' }))
+    if (!r2.ok) throw new Error('fixture')
+    expect(await d.proposeQris(PUSAT, null, 'tres')).toBe('no_qris')
+    expect(await d.proposeQris(PUSAT, r.qris, 'tres')).toBe('ok')
+    expect(await d.getQris(PUSAT)).toBeNull()
+    expect(await d.countPending(PUSAT)).toBe(1)
+    const [p] = await d.listPendingQris(PUSAT)
+    expect(p.qris).toMatchObject({ merchant: 'GKI CONTOH', nmid: 'ID1234567890123' })
+    expect(await d.decideQris(PUSAT, p.id, 'setuju', 'tres')).toBe('self')
+    expect(await d.decideQris(LAIN, p.id, 'setuju', 'adm')).toBe('not_found')
+    expect(await d.decideQris(PUSAT, p.id, 'setuju', 'adm')).toBe('ok')
+    expect(await d.decideQris(PUSAT, p.id, 'setuju', 'adm')).toBe('not_found')
+    expect(await d.getQris(PUSAT)).toMatchObject({ merchant: 'GKI CONTOH' })
+    expect(await d.getQris(LAIN)).toBeNull()
+    await d.proposeQris(PUSAT, r2.qris, 'tres')
+    await d.decideQris(PUSAT, (await d.listPendingQris(PUSAT))[0].id, 'tolak', 'adm')
+    expect((await d.getQris(PUSAT))?.merchant).toBe('GKI CONTOH')
+    await d.proposeQris(PUSAT, r2.qris, 'tres')
+    await d.decideQris(PUSAT, (await d.listPendingQris(PUSAT))[0].id, 'setuju', 'adm')
+    expect((await d.getQris(PUSAT))?.merchant).toBe('GEREJA BARU')
+    await d.proposeQris(PUSAT, null, 'tres')
+    expect((await d.listPendingQris(PUSAT))[0].qris).toBeNull()
+    await d.decideQris(PUSAT, (await d.listPendingQris(PUSAT))[0].id, 'setuju', 'adm')
+    expect(await d.getQris(PUSAT)).toBeNull()
+    await expect(
+      db.pool.query(
+        `INSERT INTO giving_qris (branch_id, payload, merchant) VALUES ($1, 'pendek', 'X')`,
         [PUSAT],
       ),
     ).rejects.toThrow()

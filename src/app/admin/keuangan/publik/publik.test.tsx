@@ -16,6 +16,10 @@ const g = vi.hoisted(() => ({
   listChannels: vi.fn(),
   listPending: vi.fn(),
   listSummaries: vi.fn(),
+  proposeQris: vi.fn(),
+  decideQris: vi.fn(),
+  getQris: vi.fn(),
+  listPendingQris: vi.fn(),
 }))
 const f = vi.hoisted(() => ({
   isClosed: vi.fn(),
@@ -43,10 +47,13 @@ vi.mock('next/navigation', () => ({
   },
 }))
 
+import { fakeQris } from '../../../../../tests/helpers/qris'
 import { ForbiddenError } from '@/lib/auth/authorize'
 import {
   decideChannelAction,
+  decideQrisAction,
   proposeChannelAction,
+  proposeQrisAction,
   publishSummaryAction,
   setVisibilityAction,
   unpublishSummaryAction,
@@ -82,6 +89,10 @@ beforeEach(() => {
   g.listChannels.mockResolvedValue([])
   g.listPending.mockResolvedValue([])
   g.listSummaries.mockResolvedValue([])
+  g.proposeQris.mockResolvedValue('ok')
+  g.decideQris.mockResolvedValue('ok')
+  g.getQris.mockResolvedValue(null)
+  g.listPendingQris.mockResolvedValue([])
   f.isClosed.mockResolvedValue(true)
   f.listCategories.mockResolvedValue([
     { id: 'a', name: 'Persembahan', kind: 'masuk', active: true },
@@ -203,6 +214,53 @@ describe('aksi halaman publik', () => {
   })
 })
 
+describe('aksi QRIS', () => {
+  it('mengajukan dari teks QRIS yang sah; audit tanpa isi QR', async () => {
+    const payload = fakeQris()
+    await expect(proposeQrisAction(form({ payload }))).rejects.toThrow('ok=ajukan')
+    expect(authorize).toHaveBeenCalledWith('giving.edit', 'b1')
+    expect(g.proposeQris).toHaveBeenCalledWith(
+      'b1',
+      expect.objectContaining({ merchant: 'GKI CONTOH', nmid: 'ID1234567890123' }),
+      'u1',
+    )
+    const e = recordAudit.mock.calls[0][0]
+    expect(e).toMatchObject({ action: 'giving.qris_proposed', details: { change: 'set' } })
+    expect(JSON.stringify(e)).not.toContain('GKI')
+  })
+  it('menolak teks rusak dengan alasan; hapus; tak ada QRIS', async () => {
+    await expect(proposeQrisAction(form({ payload: 'ngawur' }))).rejects.toThrow(
+      'galat=qris_format',
+    )
+    await expect(
+      proposeQrisAction(form({ payload: fakeQris().replace('CONTOH', 'CONTOK') })),
+    ).rejects.toThrow('galat=qris_crc')
+    await expect(proposeQrisAction(form({ aksi: 'remove' }))).rejects.toThrow('ok=ajukan')
+    expect(g.proposeQris).toHaveBeenLastCalledWith('b1', null, 'u1')
+    g.proposeQris.mockResolvedValue('no_qris')
+    await expect(proposeQrisAction(form({ aksi: 'remove' }))).rejects.toThrow('galat=isian')
+  })
+  it('persetujuan: giving.approve; pengaju sendiri ditolak', async () => {
+    await expect(decideQrisAction(form({ id: ID, keputusan: 'setuju' }))).rejects.toThrow(
+      'ok=setuju',
+    )
+    expect(authorize).toHaveBeenCalledWith('giving.approve', 'b1')
+    expect(updateTag).toHaveBeenCalledWith('giving')
+    await expect(decideQrisAction(form({ id: ID, keputusan: 'tolak' }))).rejects.toThrow('ok=tolak')
+    for (const [e] of recordAudit.mock.calls)
+      expect((e as { action: string }).action).toMatch(/^[a-z]+(\.[a-z_]+)+$/)
+    g.decideQris.mockResolvedValue('self')
+    await expect(decideQrisAction(form({ id: ID, keputusan: 'setuju' }))).rejects.toThrow(
+      'galat=sendiri',
+    )
+    g.decideQris.mockResolvedValue('not_found')
+    await expect(decideQrisAction(form({ id: ID, keputusan: 'setuju' }))).rejects.toThrow(
+      'galat=isian',
+    )
+    await expect(decideQrisAction(form({ id: 'x' }))).rejects.toThrow('galat=isian')
+  })
+})
+
 describe('halaman admin publik', () => {
   const render = async (q = {}) =>
     renderToStaticMarkup(await PublikKeuangan({ searchParams: Promise.resolve(q) }))
@@ -240,6 +298,37 @@ describe('halaman admin publik', () => {
     expect(html).toContain('Usulkan ganti')
     expect(html).toContain('sudah terbit, akan diganti')
     expect(html).toContain('Tarik kembali')
+  })
+  it('QRIS: penyetuju melihat merchant & NMID usulan vs terpasang; pengaju tak melihat tombol', async () => {
+    g.getQris.mockResolvedValue({
+      payload: 'p',
+      merchant: 'GEREJA LAMA',
+      city: 'BOGOR',
+      nmid: 'ID111',
+      updatedAt: '',
+    })
+    g.listPendingQris.mockResolvedValue([
+      {
+        id: ID,
+        action: 'set',
+        qris: { payload: 'p', merchant: 'GEREJA BARU', city: 'JAKARTA', nmid: 'ID999' },
+        proposedBy: 'lain',
+        proposedAt: '',
+      },
+      { id: 'q2', action: 'remove', qris: null, proposedBy: 'u1', proposedAt: '' },
+    ])
+    const html = await render({ galat: 'qris_dinamis' })
+    expect(html).toContain('Sekarang: GEREJA LAMA')
+    expect(html).toContain('GEREJA BARU')
+    expect(html).toContain('NMID ID999')
+    expect(html).toContain('Hapus QRIS')
+    expect(html).toContain('Anda yang mengajukan')
+    expect(html).toContain('Terpasang: GEREJA LAMA, BOGOR')
+    expect(html).toContain('Usulkan hapus QRIS')
+    expect(html).toContain('QRIS statis tanpa nominal')
+  })
+  it('QRIS belum ada → petunjuk pindai', async () => {
+    expect(await render()).toContain('Belum ada QRIS')
   })
   it('bendahara: tanpa antrean persetujuan; hanya terbit + usulan; tanpa bulan tertutup → petunjuk', async () => {
     getGrants.mockResolvedValue([{ role: 'treasurer', branchId: 'b1' }])

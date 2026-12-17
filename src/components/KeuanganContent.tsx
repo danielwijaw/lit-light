@@ -1,8 +1,15 @@
 import Link from 'next/link'
 import { connection } from 'next/server'
 import { getChurchProfile } from '@/lib/data/church'
-import { lastChannelChange, getVisibility, listChannels, listSummaries } from '@/lib/data/giving'
+import {
+  getQris,
+  lastChannelChange,
+  getVisibility,
+  listChannels,
+  listSummaries,
+} from '@/lib/data/giving'
 import { getPrimaryBranchId } from '@/lib/data/weeks'
+import { qrDataUrl } from '@/lib/giving/qris'
 import { monthLabel, rupiah } from '@/lib/finance/schema'
 
 const TGL = new Intl.DateTimeFormat('id-ID', {
@@ -29,10 +36,11 @@ export async function KeuanganContent({ viaLink = false }: { viaLink?: boolean }
       </main>
     )
   }
-  const [channels, summaries, changed] = await Promise.all([
+  const [channels, summaries, changed, qris] = await Promise.all([
     listChannels(branchId),
     listSummaries(branchId, 6),
     lastChannelChange(branchId),
+    getQris(branchId),
   ])
   return (
     <main className="mx-auto flex max-w-2xl flex-col gap-8 px-6 py-16 text-lg">
@@ -43,9 +51,25 @@ export async function KeuanganContent({ viaLink = false }: { viaLink?: boolean }
         <h2 id="memberi" className="text-2xl font-semibold text-primary">
           Cara memberi
         </h2>
-        {channels.length === 0 ? (
+        {qris && (
+          <div className="rounded-2xl bg-card p-4">
+            <p className="font-semibold">QRIS</p>
+            {/* eslint-disable-next-line @next/next/no-img-element -- data URI buatan server, tidak perlu optimasi */}
+            <img
+              src={qrDataUrl(qris.payload)}
+              alt={`Kode QRIS ${qris.merchant}`}
+              width={240}
+              height={240}
+            />
+            <p>
+              Pastikan penerima: <strong>{qris.merchant}</strong>
+              {qris.city ? `, ${qris.city}` : ''}
+            </p>
+          </div>
+        )}
+        {channels.length === 0 && !qris ? (
           <p>Persembahan dapat diberikan langsung saat ibadah.</p>
-        ) : (
+        ) : channels.length === 0 ? null : (
           <>
             <ul className="flex flex-col gap-3">
               {channels.map((c) => (
