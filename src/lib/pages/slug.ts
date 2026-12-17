@@ -21,6 +21,8 @@ export const RESERVED_SLUGS = new Set([
   'doa',
   'pengumuman',
   'khotbah',
+  'tautan',
+  'saya',
   'notifikasi',
   'layanan',
   'keuangan',

@@ -245,3 +245,66 @@ export async function unassign(branchId: string, id: string): Promise<boolean> {
   )
   return r.rows.length > 0
 }
+
+export type MyAssignment = {
+  id: string
+  roleName: string
+  serviceDate: string
+  status: AssignmentStatus
+}
+
+/** Jadwal seorang jemaat mulai tanggal `from` (untuk perangkatnya sendiri). */
+export async function listMemberAssignments(
+  memberId: string,
+  from: string,
+): Promise<MyAssignment[]> {
+  if (isMock())
+    return assignments
+      .filter((a) => a.memberId === memberId && a.serviceDate >= from)
+      .map((a) => ({
+        id: a.id,
+        roleName: roles.find((r) => r.id === a.roleId)?.name ?? '',
+        serviceDate: a.serviceDate,
+        status: a.status,
+      }))
+      .sort(
+        (a, b) =>
+          a.serviceDate.localeCompare(b.serviceDate) || a.roleName.localeCompare(b.roleName),
+      )
+  const r = await getPool().query(
+    `SELECT a.id, r.name AS role_name, a.service_date::text AS service_date, a.status
+       FROM ministry_assignments a JOIN ministry_roles r ON r.id = a.role_id
+      WHERE a.member_id = $1 AND a.service_date >= $2 ORDER BY a.service_date, r.name, a.id`,
+    [memberId, from],
+  )
+  return r.rows.map((x) => ({
+    id: String(x.id),
+    roleName: String(x.role_name),
+    serviceDate: dateText(x.service_date),
+    status: String(x.status) as AssignmentStatus,
+  }))
+}
+
+/** Jemaat menjawab jadwalnya sendiri (hanya yang belum lewat dan belum ditukar). */
+export async function respondAssignment(
+  memberId: string,
+  id: string,
+  status: 'accepted' | 'declined',
+  today: string,
+): Promise<boolean> {
+  if (isMock()) {
+    const a = assignments.find(
+      (x) =>
+        x.id === id && x.memberId === memberId && x.serviceDate >= today && x.status !== 'swapped',
+    )
+    if (!a) return false
+    a.status = status
+    return true
+  }
+  const r = await getPool().query(
+    `UPDATE ministry_assignments SET status = $3
+      WHERE id = $1 AND member_id = $2 AND service_date >= $4 AND status <> 'swapped' RETURNING id`,
+    [id, memberId, status, today],
+  )
+  return r.rows.length > 0
+}

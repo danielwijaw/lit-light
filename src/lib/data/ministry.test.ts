@@ -70,4 +70,27 @@ describe('penatalayanan (mode mock)', () => {
     expect(await d.unassign('b1', a.id)).toBe(true)
     expect(await d.unassign('b1', a.id)).toBe(false)
   })
+  it('jadwal pribadi + menjawab: milik sendiri, belum lewat, belum ditukar', async () => {
+    const d = await load()
+    await d.createRole('b1', { name: 'Singer', headcount: 3 })
+    await d.createRole('b1', { name: 'Kolektan', headcount: 3 })
+    const roles = await d.listRoles('b1')
+    for (const r of roles) await d.addToPool('b1', r.id, M1)
+    await d.assign('b1', roles[1].id, M1, DATE)
+    await d.assign('b1', roles[0].id, M1, DATE)
+    await d.assign('b1', roles[0].id, M1, '2026-12-13')
+    await d.assign('b1', roles[0].id, M1, '2026-12-27')
+    const mine = await d.listMemberAssignments(M1, '2026-12-17')
+    expect(mine.map((a) => [a.serviceDate, a.roleName])).toEqual([
+      [DATE, 'Kolektan'],
+      [DATE, 'Singer'],
+      ['2026-12-27', 'Kolektan'],
+    ])
+    expect(await d.listMemberAssignments(M2, '2026-12-17')).toEqual([])
+    const a = mine[0]
+    expect(await d.respondAssignment(M2, a.id, 'accepted', '2026-12-17')).toBe(false)
+    expect(await d.respondAssignment(M1, a.id, 'accepted', '2026-12-21')).toBe(false)
+    expect(await d.respondAssignment(M1, a.id, 'declined', '2026-12-17')).toBe(true)
+    expect((await d.listMemberAssignments(M1, '2026-12-17'))[0].status).toBe('declined')
+  })
 })

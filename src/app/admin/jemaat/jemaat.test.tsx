@@ -17,6 +17,8 @@ const members = {
 vi.mock('@/lib/auth/session', () => ({ getSession: () => getSession() }))
 vi.mock('@/lib/data/grants', () => ({ getGrants: () => getGrants() }))
 vi.mock('@/lib/data/audit', () => ({ recordAudit: (e: unknown) => recordAudit(e) }))
+const listDevices = vi.fn()
+vi.mock('@/lib/data/devices', () => ({ listDevices: (...a: unknown[]) => listDevices(...a) }))
 vi.mock('@/lib/data/weeks', () => ({ getPrimaryBranchId: async () => 'b1' }))
 vi.mock('@/lib/data/members', () => ({
   listMembers: (...a: unknown[]) => members.listMembers(...a),
@@ -100,6 +102,8 @@ const detail = async (id = ID, q = {}) =>
   )
 
 beforeEach(() => {
+  listDevices.mockReset()
+  listDevices.mockResolvedValue([])
   for (const m of [
     getSession,
     getGrants,
@@ -397,6 +401,18 @@ describe('/admin/jemaat/[id] arsip', () => {
     expect(await detail()).toContain('>Arsipkan<')
     getGrants.mockResolvedValue([{ role: 'pastor', branchId: 'b1' }])
     expect(await detail()).not.toContain('>Arsipkan<')
+  })
+  it('bagian HP jemaat hanya untuk yang boleh menulis dan jemaat aktif; perangkat dimuat', async () => {
+    getGrants.mockResolvedValue([{ role: 'secretary', branchId: 'b1' }])
+    listDevices.mockResolvedValue([{ id: 'd1', createdAt: '2026-12-10T00:00:00.000Z' }])
+    const html = await detail()
+    expect(html).toContain('Buat tautan sambung HP')
+    expect(html).toContain('HP tersambung sejak 2026-12-10')
+    getGrants.mockResolvedValue([{ role: 'pastor', branchId: 'b1' }])
+    expect(await detail()).not.toContain('Buat tautan sambung HP')
+    getGrants.mockResolvedValue([{ role: 'secretary', branchId: 'b1' }])
+    members.getMember.mockResolvedValue(row({ archive: { on: '2026-11-01', reason: 'pindah' } }))
+    expect(await detail()).not.toContain('Buat tautan sambung HP')
   })
   it('jemaat diarsipkan: formulir ubah hilang, ada Pulihkan, pesan hasil', async () => {
     members.getMember.mockResolvedValue(row({ archive: { on: '2026-11-01', reason: 'pindah' } }))

@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { getPool } from '@/lib/db/client'
+import { revokeAccess } from '@/lib/data/devices'
 import { getEnv } from '@/lib/env'
 import { DEMO_BRANCHES } from '@/lib/mock/fixtures'
 import {
@@ -474,6 +475,7 @@ export async function anonymizeMember(
         anonymizedAt: now.toISOString(),
       })
     dropEmptyMockHousehold(oldHousehold)
+    await revokeAccess(id, null)
     return 'ok'
   }
   const r = await getPool().query(
@@ -492,6 +494,7 @@ export async function anonymizeMember(
      SELECT id FROM m`,
     [id, now.toISOString(), ANON_NAME],
   )
+  if (r.rows.length) await revokeAccess(id, null)
   return r.rows.length ? 'ok' : 'already'
 }
 
@@ -537,6 +540,7 @@ export async function archiveMember(
     const m = members.find((x) => x.id === id && x.branchId === branchId)!
     m.archive = { on: input.on, reason: input.reason }
     if (input.reason === 'meninggal') m.lifeStatus = 'meninggal'
+    await revokeAccess(id, branchId)
     return 'ok'
   }
   const r = await getPool().query(
@@ -550,6 +554,7 @@ export async function archiveMember(
      SELECT member_id FROM t`,
     [id, branchId, input.on, input.reason],
   )
+  if (r.rows.length) await revokeAccess(id, branchId)
   return r.rows.length ? 'ok' : 'already'
 }
 

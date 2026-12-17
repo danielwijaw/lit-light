@@ -1,3 +1,4 @@
+import { cookies } from 'next/headers'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { isAllBranches, managedBranchId } from '@/lib/auth/branch'
@@ -6,12 +7,16 @@ import { getSession } from '@/lib/auth/session'
 import { getGrants } from '@/lib/data/grants'
 import { getFamily, listConsents, listLinkOptions } from '@/lib/data/family'
 import { listBranches } from '@/lib/data/branches'
+import { listDevices } from '@/lib/data/devices'
+import { NEW_LINK_COOKIE } from '@/lib/devices/token'
+import { getEnv } from '@/lib/env'
 import { getMember, listHouseholds, memberBranches } from '@/lib/data/members'
 import { ageOf, birthLabel, isChild } from '@/lib/members/schema'
 import { ConsentSection, FamilySection } from '../FamilySections'
 import { ArchiveSection } from '../ArchiveSection'
 import { CrossBranch } from '../CrossBranch'
 import { DataRights } from '../DataRights'
+import { DevicesSection } from '../DevicesSection'
 import { MemberForm } from '../MemberForm'
 
 export const instant = false
@@ -42,6 +47,8 @@ const OK: Record<string, string> = {
   diarsipkan: 'Jemaat diarsipkan.',
   cabang: 'Jemaat didaftarkan juga di cabang itu.',
   dipulihkan: 'Jemaat dipulihkan ke daftar aktif.',
+  tautan: 'Tautan sambung HP dibuat.',
+  dicabut: 'HP diputuskan dari jadwal pelayanan.',
 }
 
 /** Hari ini menurut WIB (UTC+7), format tanggal isian. */
@@ -85,6 +92,12 @@ export default async function DetailJemaat({
       !memberships.some((m) => m.branchId === b.id && !m.archived),
   )
   const child = isChild(member)
+  const devices = canWrite ? await listDevices(member.id) : []
+  const fresh = canWrite ? (await cookies()).get(NEW_LINK_COOKIE)?.value : undefined
+  const link =
+    fresh && fresh.startsWith(`${member.id}.`)
+      ? `${getEnv().NEXT_PUBLIC_APP_URL.replace(/\/$/, '')}/tautan/${fresh.slice(member.id.length + 1)}`
+      : null
   const [family, options, consents] = await Promise.all([
     getFamily(branchId, member.id),
     canWrite ? listLinkOptions(branchId, member.id) : Promise.resolve([]),
@@ -149,6 +162,9 @@ export default async function DetailJemaat({
           targets={member.archive ? [] : targets}
           today={todayWib()}
         />
+      )}
+      {canWrite && (
+        <DevicesSection memberId={member.id} devices={devices} link={link} wa={member.wa || null} />
       )}
       {mayWrite && (
         <ArchiveSection memberId={member.id} archive={member.archive} today={todayWib()} />
