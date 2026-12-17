@@ -70,7 +70,13 @@ describe('matriks peran', () => {
   })
 
   it('izin sensitif hanya Admin Gereja', () => {
-    const onlyAdmin: Permission[] = ['audit.read', 'user.manage', 'giving.approve', 'member.export']
+    const onlyAdmin: Permission[] = [
+      'audit.read',
+      'user.manage',
+      'giving.approve',
+      'member.export',
+      'member.erase',
+    ]
     for (const p of onlyAdmin) {
       const holders = ROLES.filter((r) => ROLE_PERMISSIONS[r].includes(p))
       expect(holders, p).toEqual(['church_admin'])

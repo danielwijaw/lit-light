@@ -5,7 +5,10 @@ import { getSession } from '@/lib/auth/session'
 import { getGrants } from '@/lib/data/grants'
 
 /** authn → cabang yang dikelola → authz. Mengalihkan ke `back?galat=izin` bila tidak berhak. */
-export async function guard(permission: 'member.read' | 'member.write', back: string) {
+export async function guard(
+  permission: 'member.read' | 'member.write' | 'member.erase',
+  back: string,
+) {
   const session = await getSession()
   if (!session) redirect('/admin/masuk')
   const branchId = await managedBranchId(await getGrants(session.user.id))

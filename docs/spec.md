@@ -46,6 +46,7 @@ Peran dan izin ditetapkan di kode (`src/lib/auth/permissions.ts`), bukan tabel: 
 | `member.read` | ✔ | ✔ | | ✔ |
 | `member.write` | ✔ | ✔ | | |
 | `member.export` | ✔ | | | |
+| `member.erase` (anonimkan/hapus jemaat) | ✔ | | | |
 | `page.edit` | ✔ | ✔ | | ✔ |
 | `page.publish` | ✔ | ✔ | | |
 | `announcement.write` | ✔ | ✔ | | ✔ |

@@ -94,7 +94,7 @@ Setiap gereja yang memasang Lit Light adalah **pengendali data**; proyek open so
 - [ ] Halaman Kebijakan Privasi (template ID, nama gereja otomatis)
 - [x] Catatan persetujuan per tujuan + penarikan (D-35; pemakaian sebagai filter publik menyusul)
 - [x] Persetujuan orang tua/wali untuk data anak (D-35: wali harus tertaut di family tree)
-- [ ] Ekspor & hapus/anonimkan data satu jemaat
+- [x] Ekspor & hapus/anonimkan data satu jemaat (D-37)
 - [ ] Audit log data jemaat, keuangan, QRIS/rekening, role
 - [ ] MFA (TOTP) tersedia + pengingat & lencana untuk role sensitif (dianjurkan, tidak wajib)
 - [ ] Panduan backup & restore (ekspor di luar Neon; restore Neon hanya 6 jam)

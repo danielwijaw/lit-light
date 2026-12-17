@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { getPool } from '@/lib/db/client'
 import { getEnv } from '@/lib/env'
 import { type BranchStatus, type MemberInput, PAGE_SIZE } from '@/lib/members/schema'
@@ -18,6 +18,7 @@ export type MemberRow = {
   marriedOn: string | null
   branchStatus: BranchStatus
   household: { id: string; name: string; address: string } | null
+  anonymizedAt: string | null
 }
 export type MemberListItem = Pick<
   MemberRow,
@@ -54,13 +55,20 @@ const blank = {
   sidiOn: null,
   marriedOn: null,
   branchStatus: 'tetap',
+  anonymizedAt: null,
 } as const
+
+/** Id contoh yang stabil (dari cabang + nama) supaya rute dan halaman yang memuat modul ini terpisah tetap sepakat di mode mock. */
+const stableId = (...parts: string[]) => {
+  const h = createHash('sha1').update(parts.join('|')).digest('hex')
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`
+}
 
 function seedMock(branchId: string) {
   if (seeded.has(branchId)) return
   seeded.add(branchId)
   const hh = (name: string, address: string) => {
-    const h = { id: randomUUID(), name, address, branchId }
+    const h = { id: stableId(branchId, 'rt', name), name, address, branchId }
     households.push(h)
     return { id: h.id, name, address }
   }
@@ -70,7 +78,15 @@ function seedMock(branchId: string) {
     fullName: string,
     household: MemberRow['household'],
     extra: Partial<MemberRow> = {},
-  ) => members.push({ ...blank, id: randomUUID(), fullName, household, branchId, ...extra })
+  ) =>
+    members.push({
+      ...blank,
+      id: stableId(branchId, 'm', fullName),
+      fullName,
+      household,
+      branchId,
+      ...extra,
+    })
   add('Andi Contoh', a, {
     sex: 'L',
     birthDay: 3,
@@ -105,7 +121,7 @@ const item = (m: MemberRow): MemberListItem => ({
 const SELECT = `
   SELECT m.id, m.full_name, m.nickname, m.sex, m.birth_day, m.birth_month, m.birth_year, m.wa, m.life_status,
          to_char(m.baptized_on, 'YYYY-MM-DD') AS baptized_on, to_char(m.sidi_on, 'YYYY-MM-DD') AS sidi_on,
-         to_char(m.married_on, 'YYYY-MM-DD') AS married_on, mb.status AS branch_status,
+         to_char(m.married_on, 'YYYY-MM-DD') AS married_on, mb.status AS branch_status, m.anonymized_at,
          h.id AS hid, h.name AS hname, h.address AS haddress
     FROM members m
     JOIN member_branches mb ON mb.member_id = m.id AND mb.branch_id = $1
@@ -126,6 +142,7 @@ const toRow = (x: Record<string, unknown>): MemberRow => ({
   sidiOn: x.sidi_on ? String(x.sidi_on) : null,
   marriedOn: x.married_on ? String(x.married_on) : null,
   branchStatus: x.branch_status as BranchStatus,
+  anonymizedAt: x.anonymized_at ? new Date(x.anonymized_at as string | Date).toISOString() : null,
   household: x.hid
     ? { id: String(x.hid), name: String(x.hname), address: String(x.haddress) }
     : null,
@@ -271,6 +288,7 @@ export async function createMember(branchId: string, input: MemberInput): Promis
       sidiOn: input.sidiOn,
       marriedOn: input.marriedOn,
       branchStatus: input.branchStatus,
+      anonymizedAt: null,
     }
     members.push(row)
     return { ok: true, id: row.id }
@@ -313,7 +331,7 @@ export async function updateMember(
   if (getEnv().USE_MOCK_DATA) {
     seedMock(branchId)
     const m = members.find((x) => x.id === id && x.branchId === branchId)
-    if (!m) return { ok: false, reason: 'not_found' }
+    if (!m || m.anonymizedAt) return { ok: false, reason: 'not_found' }
     const household = mockHousehold(branchId, input.household)
     if (household === 'bad') return { ok: false, reason: 'household' }
     Object.assign(m, {
@@ -342,7 +360,8 @@ export async function updateMember(
   }
   const r = await getPool().query(
     `WITH target AS (
-       SELECT m.id FROM members m JOIN member_branches mb ON mb.member_id = m.id AND mb.branch_id = $12 WHERE m.id = $18
+       SELECT m.id FROM members m JOIN member_branches mb ON mb.member_id = m.id AND mb.branch_id = $12
+        WHERE m.id = $18 AND m.anonymized_at IS NULL
      ), hh AS (
        INSERT INTO households (name, address) SELECT $15, $16 WHERE $14 = 'new' AND EXISTS (SELECT 1 FROM target) RETURNING id
      ), m AS (
@@ -384,4 +403,101 @@ export async function listAllMembers(branchId: string): Promise<MemberRow[]> {
     [branchId],
   )
   return r.rows.map(toRow)
+}
+
+export type EraseResult = 'ok' | 'not_found' | 'already' | 'multi_cabang'
+export const ANON_NAME = 'Anggota anonim'
+
+/** Anggota yang juga terdaftar di cabang lain tidak boleh dihapus/dianonimkan dari satu cabang saja. */
+async function inOtherBranch(branchId: string, id: string): Promise<boolean> {
+  const r = await getPool().query(
+    `SELECT 1 FROM member_branches WHERE member_id = $1 AND branch_id <> $2 LIMIT 1`,
+    [id, branchId],
+  )
+  return r.rows.length > 0
+}
+
+const dropEmptyMockHousehold = (householdId: string | undefined) => {
+  if (householdId && !members.some((m) => m.household?.id === householdId)) {
+    const i = households.findIndex((h) => h.id === householdId)
+    if (i >= 0) households.splice(i, 1)
+  }
+}
+
+/**
+ * Anonimkan: nama, panggilan, WhatsApp, tanggal & bulan lahir, tanggal baptis/sidi/nikah, dan rumah tangga
+ * (beserta alamat bila tak ada anggota lain) dihapus. Tahun lahir, jenis kelamin, dan status tetap agar statistik
+ * tidak berubah. Tidak bisa dibatalkan. Pemanggil wajib sudah memeriksa `member.erase`.
+ */
+export async function anonymizeMember(
+  branchId: string,
+  id: string,
+  now = new Date(),
+): Promise<EraseResult> {
+  const found = await getMember(branchId, id)
+  if (!found) return 'not_found'
+  if (found.anonymizedAt) return 'already'
+
+  if (getEnv().USE_MOCK_DATA) {
+    const m = members.find((x) => x.id === id)!
+    const oldHousehold = m.household?.id
+    Object.assign(m, {
+      fullName: ANON_NAME,
+      nickname: '',
+      wa: '',
+      birthDay: null,
+      birthMonth: null,
+      baptizedOn: null,
+      sidiOn: null,
+      marriedOn: null,
+      household: null,
+      anonymizedAt: now.toISOString(),
+    })
+    dropEmptyMockHousehold(oldHousehold)
+    return 'ok'
+  }
+  if (await inOtherBranch(branchId, id)) return 'multi_cabang'
+  const r = await getPool().query(
+    `WITH old AS (SELECT household_id FROM members WHERE id = $1 AND anonymized_at IS NULL),
+          m AS (
+            UPDATE members SET full_name = $3, nickname = '', wa = NULL, birth_day = NULL, birth_month = NULL,
+                   baptized_on = NULL, sidi_on = NULL, married_on = NULL, household_id = NULL,
+                   anonymized_at = $2, updated_at = now()
+             WHERE id = $1 AND anonymized_at IS NULL RETURNING id
+          ),
+          rel AS (UPDATE relationships SET married_on = NULL WHERE person_a = $1 OR person_b = $1),
+          hh AS (
+            DELETE FROM households WHERE id IN (SELECT household_id FROM old)
+               AND NOT EXISTS (SELECT 1 FROM members x WHERE x.household_id = households.id AND x.id <> $1)
+          )
+     SELECT id FROM m`,
+    [id, now.toISOString(), ANON_NAME],
+  )
+  return r.rows.length ? 'ok' : 'already'
+}
+
+/** Hapus permanen satu jemaat beserta hubungan keluarga dan persetujuannya (cascade). Tidak bisa dibatalkan. */
+export async function deleteMember(branchId: string, id: string): Promise<EraseResult> {
+  const found = await getMember(branchId, id)
+  if (!found) return 'not_found'
+
+  if (getEnv().USE_MOCK_DATA) {
+    const i = members.findIndex((x) => x.id === id)
+    const oldHousehold = members[i].household?.id
+    members.splice(i, 1)
+    dropEmptyMockHousehold(oldHousehold)
+    return 'ok'
+  }
+  if (await inOtherBranch(branchId, id)) return 'multi_cabang'
+  const r = await getPool().query(
+    `WITH old AS (SELECT household_id FROM members WHERE id = $1),
+          del AS (DELETE FROM members WHERE id = $1 RETURNING id),
+          hh AS (
+            DELETE FROM households WHERE id IN (SELECT household_id FROM old)
+               AND NOT EXISTS (SELECT 1 FROM members x WHERE x.household_id = households.id AND x.id <> $1)
+          )
+     SELECT id FROM del`,
+    [id],
+  )
+  return r.rows.length ? 'ok' : 'not_found'
 }

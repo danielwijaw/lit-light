@@ -331,3 +331,27 @@ export async function withdrawConsent(
   )
   return r.rows.length > 0
 }
+
+/** Tarik semua persetujuan aktif satu jemaat (dipakai saat anonimkan). Riwayat baris tetap. */
+export async function withdrawAllConsents(memberId: string, now = new Date()): Promise<void> {
+  if (getEnv().USE_MOCK_DATA) {
+    for (const c of mockConsents)
+      if (c.memberId === memberId && !c.withdrawnAt) c.withdrawnAt = now.toISOString()
+    return
+  }
+  await getPool().query(
+    `UPDATE consents SET withdrawn_at = GREATEST($2::timestamptz, granted_at) WHERE member_id = $1 AND withdrawn_at IS NULL`,
+    [memberId, now.toISOString()],
+  )
+}
+
+/** Mode mock saja: bersihkan hubungan & persetujuan orang yang dihapus. Di Postgres ini dikerjakan ON DELETE CASCADE. */
+export function forgetMockMember(memberId: string): void {
+  if (!getEnv().USE_MOCK_DATA) return
+  for (let i = mockEdges.length - 1; i >= 0; i--)
+    if (mockEdges[i].a === memberId || mockEdges[i].b === memberId) mockEdges.splice(i, 1)
+  for (let i = mockConsents.length - 1; i >= 0; i--) {
+    if (mockConsents[i].memberId === memberId) mockConsents.splice(i, 1)
+    else if (mockConsents[i].grantedBy === memberId) mockConsents[i].grantedBy = null
+  }
+}

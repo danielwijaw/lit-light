@@ -8,6 +8,7 @@ import { getFamily, listConsents, listLinkOptions } from '@/lib/data/family'
 import { getMember, listHouseholds } from '@/lib/data/members'
 import { ageOf, birthLabel, isChild } from '@/lib/members/schema'
 import { ConsentSection, FamilySection } from '../FamilySections'
+import { DataRights } from '../DataRights'
 import { MemberForm } from '../MemberForm'
 
 export const instant = false
@@ -21,6 +22,10 @@ const GALAT: Record<string, string> = {
   ganda: 'Hubungan itu sudah tercatat.',
   sudah: 'Persetujuan untuk tujuan itu sudah aktif.',
   wali: 'Persetujuan anak harus dari orang tua atau wali yang sudah tertaut di Keluarga.',
+  konfirmasi: 'Konfirmasi belum lengkap: centang pernyataan atau ketik HAPUS.',
+  anonim: 'Jemaat ini sudah dianonimkan.',
+  cabang:
+    'Jemaat ini juga terdaftar di cabang lain, jadi tidak bisa dihapus dari satu cabang saja.',
 }
 const OK: Record<string, string> = {
   dibuat: 'Jemaat ditambahkan.',
@@ -29,6 +34,7 @@ const OK: Record<string, string> = {
   dilepas: 'Hubungan dilepas.',
   setuju: 'Persetujuan dicatat.',
   ditarik: 'Persetujuan ditarik.',
+  anonim: 'Jemaat dianonimkan. Data pribadinya sudah dihapus.',
 }
 
 export default async function DetailJemaat({
@@ -55,7 +61,8 @@ export default async function DetailJemaat({
   const member = /^[0-9a-f-]{36}$/i.test(id) ? await getMember(branchId, id) : null
   if (!member) notFound()
   const q = await searchParams
-  const canWrite = can(user, 'member.write', branchId)
+  const canWrite = can(user, 'member.write', branchId) && !member.anonymizedAt
+  const canErase = can(user, 'member.erase', branchId)
   const age = ageOf(member)
   const child = isChild(member)
   const [family, options, consents] = await Promise.all([
@@ -111,10 +118,15 @@ export default async function DetailJemaat({
         guardians={family.parents}
         canWrite={canWrite}
       />
+      {canErase && <DataRights memberId={member.id} anonymized={Boolean(member.anonymizedAt)} />}
       {canWrite ? (
         <MemberForm member={member} households={await listHouseholds(branchId)} />
       ) : (
-        <p>Peran Anda hanya dapat melihat data ini.</p>
+        <p>
+          {member.anonymizedAt
+            ? 'Data jemaat yang sudah dianonimkan tidak dapat diubah.'
+            : 'Peran Anda hanya dapat melihat data ini.'}
+        </p>
       )}
     </main>
   )

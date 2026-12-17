@@ -8,6 +8,7 @@ export const PERMISSIONS = [
   'member.read',
   'member.write',
   'member.export',
+  'member.erase',
   'page.edit',
   'page.publish',
   'announcement.write',

@@ -15,11 +15,12 @@ const GALAT: Record<string, string> = {
   izin: 'Peran Anda belum diizinkan melakukan itu.',
   isian: 'Data tidak dapat diproses.',
 }
+const OK: Record<string, string> = { dihapus: 'Data jemaat dihapus permanen.' }
 
 export default async function DaftarJemaat({
   searchParams,
 }: {
-  searchParams: Promise<{ galat?: string; setelah?: string }>
+  searchParams: Promise<{ galat?: string; ok?: string; setelah?: string }>
 }) {
   const session = await getSession()
   if (!session) redirect('/admin/masuk')
@@ -45,6 +46,11 @@ export default async function DaftarJemaat({
       {q.galat && (
         <p role="alert" className="rounded-xl bg-red-100 p-4 text-red-900">
           {GALAT[q.galat] ?? 'Terjadi kesalahan.'}
+        </p>
+      )}
+      {q.ok && (
+        <p role="status" className="rounded-xl bg-accent/20 p-4">
+          {OK[q.ok] ?? 'Tersimpan.'}
         </p>
       )}
       <div className="flex flex-wrap gap-3">

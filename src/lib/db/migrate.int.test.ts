@@ -32,6 +32,7 @@ describe('migrasi pada Postgres sungguhan (PGlite)', () => {
       '007_pages.sql',
       '008_members.sql',
       '009_family.sql',
+      '010_member_erasure.sql',
     ])
     expect(await tables()).toEqual(
       expect.arrayContaining([

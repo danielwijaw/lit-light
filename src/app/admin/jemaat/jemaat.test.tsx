@@ -75,6 +75,7 @@ const row = (o = {}) => ({
   marriedOn: null,
   branchStatus: 'tetap',
   household: { id: ID, name: 'Keluarga Contoh', address: 'Jl. Fiktif 1' },
+  anonymizedAt: null,
   ...o,
 })
 const item = (o = {}) => ({
@@ -358,5 +359,31 @@ describe('/admin/jemaat/[id] keluarga & persetujuan', () => {
     getGrants.mockResolvedValue([{ role: 'pastor', branchId: 'b1' }])
     await detail()
     expect(family.listLinkOptions).not.toHaveBeenCalled()
+  })
+})
+
+describe('/admin/jemaat/[id] hak data', () => {
+  it('Admin Gereja melihat bagian hak data; Sekretaris tidak', async () => {
+    expect(await detail()).toContain('Data pribadi dan hak jemaat')
+    getGrants.mockResolvedValue([{ role: 'secretary', branchId: 'b1' }])
+    const html = await detail()
+    expect(html).not.toContain('Data pribadi dan hak jemaat')
+    expect(html).toContain('Simpan perubahan')
+  })
+  it('jemaat anonim: form ubah tidak tampil, ada catatan; pesan hasil baru', async () => {
+    members.getMember.mockResolvedValue(
+      row({ fullName: 'Anggota anonim', anonymizedAt: '2026-12-17T00:00:00Z' }),
+    )
+    const html = await detail(ID, { ok: 'anonim', galat: 'konfirmasi' })
+    expect(html).not.toContain('Simpan perubahan')
+    expect(html).toContain('tidak dapat diubah')
+    expect(html).toContain('Jemaat dianonimkan')
+    expect(html).toContain('ketik HAPUS')
+    expect(await detail(ID, { galat: 'anonim' })).toContain('sudah dianonimkan')
+    expect(await detail(ID, { galat: 'cabang' })).toContain('cabang lain')
+  })
+  it('daftar menampilkan pesan setelah hapus', async () => {
+    expect(await list({ ok: 'dihapus' })).toContain('dihapus permanen')
+    expect(await list({ ok: 'lain' })).toContain('Tersimpan.')
   })
 })
