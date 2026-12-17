@@ -169,6 +169,7 @@ Persembahan adalah hak gereja, tapi isu uang gereja sensitif di Indonesia; prins
 
 ### 4.9 Keuangan sederhana
 - Kategori bebas (masuk/keluar), transaksi (tanggal, kategori, nominal, keterangan, bukti opsional), laporan bulanan (saldo awal/akhir, per kategori), export CSV, tutup buku bulanan, audit log.
+- v1 (D-57): tanpa edit transaksi (hapus + catat ulang), tanpa bukti; buka kembali bulan hanya bulan tertutup terakhir oleh `giving.approve`.
 - Per cabang + konsolidasi. Persembahan per jemaat **tidak dicatat** secara default (bisa dinyalakan, hanya role bendahara).
 
 ### 4.10 Notifikasi (PWA push)

@@ -69,6 +69,8 @@ Setiap gereja yang memasang Lit Light adalah **pengendali data**; proyek open so
 
 **Petugas publik (D-51):** nama petugas hanya tampil publik dengan persetujuan `warta` aktif; diambil langsung per permintaan (tidak di cache bersama) sehingga penarikan persetujuan seketika berlaku; hanya nama panggilan/"Nama depan + inisial".
 
+**Keuangan (D-57):** hanya `finance.read/write`; tak ada data per jemaat; keterangan bebas tak masuk audit; CSV menetralkan rumus dan `no-store`; tutup buku mengunci catatan, buka kembali butuh `giving.approve` + audit.
+
 **Warta publik (D-54, D-55):** petugas, ulang tahun, dan pokok doa diambil langsung per permintaan (tak masuk cache bersama) supaya penarikan persetujuan/penutupan berlaku seketika. Pokok doa publik hanya teks tulisan pengurus (bukan isi permohonan); ulang tahun hanya dengan persetujuan `ulang_tahun`, tanpa tahun lahir.
 
 **Pengajuan layanan (D-52):** form publik tanpa login; tak ada NIK/KK/KTP (kolom tak ada, isian 16+ digit ditolak, dokumen hanya dicentang pengurus). Pemohon melacak lewat kode acak 256-bit yang hanya disimpan sebagai hash; halaman status tak memuat data pribadi dan `noindex`. Anti-spam: honeypot + batas per cabang (bukan per IP, IP tak disimpan). Retensi 90 hari setelah ditutup / 12 bulan bila terbuka; audit tanpa isi. Saat selesai, data jemaat hanya diisi (tanggal baptis/sidi/nikah) bila kosong dan jemaat ditautkan pengurus; tak ada penimpaan.

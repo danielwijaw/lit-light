@@ -148,6 +148,10 @@ export default async function AdminHome() {
           Doa
         </Link>
         {' · '}
+        <Link className="underline" href="/admin/keuangan">
+          Keuangan
+        </Link>
+        {' · '}
         <Link className="underline" href="/admin/pengajuan">
           Pengajuan layanan{newRequests > 0 ? ` (${newRequests} baru)` : ''}
         </Link>
