@@ -70,6 +70,12 @@ export default async function DaftarJemaat({
             </Link>
           </>
         )}
+        <Link
+          className="inline-flex min-h-12 items-center rounded-xl border border-primary px-6"
+          href="/admin/jemaat/laporan"
+        >
+          Laporan
+        </Link>
         {can(user, 'member.export', branchId) && (
           // berkas unduhan (bukan halaman), jadi memakai <a> biasa
           // eslint-disable-next-line @next/next/no-html-link-for-pages
