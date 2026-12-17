@@ -8,6 +8,7 @@ import { getChurchProfile } from '@/lib/data/church'
 import { getGrants } from '@/lib/data/grants'
 import { rosterOverview } from '@/lib/data/roster'
 import { getWeekRecord } from '@/lib/data/weeks'
+import { getEnv } from '@/lib/env'
 import { addDays, isMonday, sundayLabel, weekStart, whatsappText } from '@/lib/weeks/content'
 import { initialContent } from '@/lib/weeks/form'
 import { listMenu } from '@/lib/data/pages'
@@ -78,7 +79,13 @@ export default async function SiapkanMinggu({
     .filter((r) => r.names.length > 0)
   const wa =
     record?.published && church
-      ? whatsappText(church.name, startsOn, record.published, publicRoster)
+      ? whatsappText(
+          church.name,
+          startsOn,
+          record.published,
+          publicRoster,
+          `${getEnv().NEXT_PUBLIC_APP_URL.replace(/\/$/, '')}/warta/${startsOn}`,
+        )
       : null
 
   return (

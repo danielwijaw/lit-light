@@ -51,6 +51,22 @@ describe('weeks (mode mock)', () => {
     expect((await w.getWeekRecord(PUSAT, start))?.draft.liturgicalName).toBe('Berubah')
   })
 
+  it('daftar minggu terbit: terbaru dulu, draf tak ikut, cabang lain kosong, batas jumlah', async () => {
+    const w = await load()
+    await w.saveWeekDraft(PUSAT, '2031-01-06', { ...draft, liturgicalName: 'Lama' })
+    await w.publishWeek(PUSAT, '2031-01-06')
+    await w.saveWeekDraft(PUSAT, '2031-01-13', draft)
+    await w.saveWeekDraft(PUSAT, '2031-01-20', { ...draft, liturgicalName: 'Baru' })
+    await w.publishWeek(PUSAT, '2031-01-20')
+    const list = await w.listPublishedWeeks(PUSAT)
+    expect(list.map((x) => x.startsOn)).toEqual(
+      ['2031-01-20', '2031-01-06', weekStart(new Date())].sort().reverse(),
+    )
+    expect(list[0]).toMatchObject({ liturgicalName: 'Baru' })
+    expect((await w.listPublishedWeeks(PUSAT, 1)).length).toBe(1)
+    expect(await w.listPublishedWeeks(DEMO_BRANCHES[1].id)).toEqual([])
+  })
+
   it('menerbitkan minggu tanpa draf → false', async () => {
     expect(await (await load()).publishWeek(PUSAT, '2032-01-05')).toBe(false)
   })

@@ -64,6 +64,21 @@ describe('weeks di Postgres sungguhan', () => {
     expect(rec?.startsOn).toBe(start)
   })
 
+  it('daftar minggu terbit untuk arsip warta: terbaru dulu, draf tidak ikut', async () => {
+    await seedDemo(db.pool, { withAdmin: false })
+    const w = await import('@/lib/data/weeks')
+    await w.saveWeekDraft(PUSAT, '2031-01-06', { ...draft, liturgicalName: 'Lama' })
+    await w.publishWeek(PUSAT, '2031-01-06')
+    await w.saveWeekDraft(PUSAT, '2031-01-13', draft)
+    const list = await w.listPublishedWeeks(PUSAT)
+    expect(list.map((x) => x.startsOn)).toContain('2031-01-06')
+    expect(list.map((x) => x.startsOn)).not.toContain('2031-01-13')
+    const dates = list.map((x) => x.startsOn)
+    expect(dates).toEqual([...dates].sort().reverse())
+    expect(list.find((x) => x.startsOn === '2031-01-06')).toMatchObject({ liturgicalName: 'Lama' })
+    expect((await w.listPublishedWeeks(PUSAT, 1)).length).toBe(1)
+  })
+
   it('basis data menolak minggu yang bukan Senin', async () => {
     await seedDemo(db.pool, { withAdmin: false })
     await expect(

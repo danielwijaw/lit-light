@@ -1,0 +1,103 @@
+import { renderToStaticMarkup } from 'react-dom/server'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+vi.mock('next/cache', () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }))
+vi.mock('next/server', () => ({ connection: vi.fn(async () => {}) }))
+
+afterEach(() => {
+  vi.unstubAllEnvs()
+  vi.doUnmock('@/lib/data/roster')
+})
+
+async function load() {
+  vi.resetModules()
+  for (const [k, v] of Object.entries({
+    BETTER_AUTH_SECRET: 'x'.repeat(32),
+    NEXT_PUBLIC_APP_URL: 'http://localhost:3000',
+    USE_MOCK_DATA: 'true',
+  }))
+    vi.stubEnv(k, v)
+  const weeks = await import('@/lib/data/weeks')
+  weeks.resetMockWeeks()
+  const content = await import('@/lib/weeks/content')
+  const { WartaContent } = await import('./WartaContent')
+  return { weeks, content, WartaContent, branch: (await weeks.getPrimaryBranchId())! }
+}
+
+describe('WartaContent', () => {
+  it('minggu terbit terbaru: ibadah, kabar, jadwal rutin, cetak, tanpa data pribadi', async () => {
+    const { WartaContent, content } = await load()
+    const html = renderToStaticMarkup(await WartaContent({}))
+    expect(html).toContain('Warta Jemaat')
+    expect(html).toContain('Gereja Pelita Kasih (Demo)')
+    expect(html).toContain(content.sundayLabel(content.weekStart(new Date())))
+    expect(html).toContain('Ibadah minggu ini')
+    expect(html).toContain('Jadwal ibadah rutin')
+    expect(html).toContain('Cetak atau simpan PDF')
+    expect(html).toContain('warta-a4')
+    expect(html).toContain('Cetak ukuran A5')
+    expect(html).toContain('Tuhan memberkati')
+  })
+  it('A5, minggu tertentu, arsip memuat minggu lain; petugas hanya yang berizin', async () => {
+    const { WartaContent, weeks, content, branch } = await load()
+    const now = content.weekStart(new Date())
+    const old = content.addDays(now, -7)
+    await weeks.saveWeekDraft(branch, old, {
+      liturgicalName: 'Adven III',
+      services: [
+        {
+          label: 'Raya',
+          time: '09:00',
+          theme: 'Lama',
+          scriptureRef: '',
+          preacher: '',
+          livestreamUrl: '',
+          songs: [],
+        },
+      ],
+      announcements: [
+        { kind: 'dukacita', text: 'Berpulang Opa X' },
+        { kind: 'umum', text: 'Kerja bakti' },
+      ],
+    })
+    await weeks.publishWeek(branch, old)
+    const html = renderToStaticMarkup(await WartaContent({ startsOn: old, kertas: 'a5' }))
+    expect(html).toContain('warta-a5')
+    expect(html).toContain('Cetak ukuran A4')
+    expect(html).toContain('Adven III')
+    expect(html).toContain('Dukacita: ')
+    expect(html).toContain('Kerja bakti')
+    expect(html).toContain(`/warta/${now}`)
+    expect(html).not.toContain('Petugas pelayanan')
+  })
+  it('petugas tampil dari seam berizin', async () => {
+    const { content } = await load()
+    vi.doMock('@/lib/data/roster', () => ({
+      publicRoster: async () => [{ roleName: 'Singer', names: ['Budi S.'] }],
+    }))
+    vi.resetModules()
+    const { WartaContent } = await import('./WartaContent')
+    const html = renderToStaticMarkup(
+      await WartaContent({ startsOn: content.weekStart(new Date()) }),
+    )
+    expect(html).toContain('Petugas pelayanan')
+    expect(html).toContain('Budi S.')
+  })
+  it('minggu belum terbit / tanggal rusak / belum ada warta', async () => {
+    const { WartaContent, weeks } = await load()
+    expect(renderToStaticMarkup(await WartaContent({ startsOn: '2020-01-06' }))).toContain(
+      'Warta tidak ditemukan',
+    )
+    const fallback = renderToStaticMarkup(await WartaContent({ startsOn: 'ngawur' }))
+    expect(fallback).toContain('Warta Jemaat')
+    vi.doMock('@/lib/data/weeks', () => ({
+      ...weeks,
+      getPrimaryBranchId: async () => null,
+      listPublishedWeeks: async () => [],
+    }))
+    vi.resetModules()
+    const { WartaContent: Empty } = await import('./WartaContent')
+    expect(renderToStaticMarkup(await Empty({}))).toContain('Belum ada warta')
+    vi.doUnmock('@/lib/data/weeks')
+  })
+})

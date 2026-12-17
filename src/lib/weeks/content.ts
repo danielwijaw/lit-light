@@ -86,6 +86,7 @@ export function whatsappText(
   startsOn: string,
   week: WeekContent,
   roster: { roleName: string; names: string[] }[] = [],
+  wartaUrl = '',
 ): string {
   const lines: string[] = [`*${churchName}*`, sundayLabel(startsOn)]
   if (week.liturgicalName) lines.push(week.liturgicalName)
@@ -112,6 +113,7 @@ export function whatsappText(
       lines.push(`• ${prefix}${a.text}`)
     }
   }
+  if (wartaUrl) lines.push('', `Warta lengkap: ${wartaUrl}`)
   lines.push('', 'Tuhan memberkati. Shalom.')
   return lines.join('\n')
 }

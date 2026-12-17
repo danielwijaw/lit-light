@@ -94,6 +94,13 @@ describe('weekContentSchema', () => {
 })
 
 describe('whatsappText', () => {
+  it('tautan warta ditambahkan bila ada', () => {
+    const w = weekContentSchema.parse(base)
+    expect(whatsappText('G', '2026-12-14', w, [], 'https://g.id/warta/2026-12-14')).toContain(
+      'Warta lengkap: https://g.id/warta/2026-12-14',
+    )
+    expect(whatsappText('G', '2026-12-14', w)).not.toContain('Warta lengkap')
+  })
   it('petugas (yang berizin) ditambahkan sebelum kabar jemaat; tanpa petugas tidak ada bagiannya', () => {
     const w = weekContentSchema.parse(base)
     const t = whatsappText('G', '2026-12-14', w, [

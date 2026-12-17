@@ -122,3 +122,30 @@ body {
     opacity: 1;
   }
 }
+
+/* Cetak warta: A4 (bawaan) atau A5 lewat properti `page`; kontrol layar disembunyikan, blok tidak terpotong. */
+@page warta-a4 {
+  size: A4;
+  margin: 14mm;
+}
+@page warta-a5 {
+  size: A5;
+  margin: 10mm;
+}
+.warta-a4 {
+  page: warta-a4;
+}
+.warta-a5 {
+  page: warta-a5;
+}
+@media print {
+  .warta-block,
+  .warta-page {
+    break-inside: avoid;
+  }
+  .warta-a4,
+  .warta-a5 {
+    max-width: none;
+    padding: 0;
+  }
+}

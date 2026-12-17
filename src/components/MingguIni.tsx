@@ -125,6 +125,15 @@ export function MingguIni(props: {
           </section>
         )}
 
+        {week && (
+          <Link
+            href="/warta"
+            className="flex min-h-12 items-center rounded-2xl bg-card px-5 py-3 text-lg font-semibold text-primary underline"
+          >
+            Baca warta lengkap
+          </Link>
+        )}
+
         <Link
           href="/pertama-kali"
           className="flex min-h-12 flex-col justify-center rounded-2xl border-2 border-primary px-5 py-3"

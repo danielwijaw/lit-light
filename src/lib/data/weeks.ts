@@ -113,3 +113,35 @@ export async function publishWeek(branchId: string, startsOn: string): Promise<b
   )
   return r.rows.length > 0
 }
+
+export type PublishedWeekItem = { startsOn: string; publishedAt: string; liturgicalName: string }
+
+/** Minggu yang sudah terbit, terbaru dulu (arsip warta). Hanya isi yang memang publik. */
+export async function listPublishedWeeks(
+  branchId: string,
+  limit = 20,
+): Promise<PublishedWeekItem[]> {
+  if (getEnv().USE_MOCK_DATA) {
+    ensureMockSeed()
+    return [...mock.entries()]
+      .filter(([k, w]) => k.startsWith(`${branchId}|`) && w.published && w.publishedAt)
+      .map(([, w]) => ({
+        startsOn: w.startsOn,
+        publishedAt: w.publishedAt as string,
+        liturgicalName: w.published!.liturgicalName,
+      }))
+      .sort((a, b) => b.startsOn.localeCompare(a.startsOn))
+      .slice(0, limit)
+  }
+  const r = await getPool().query(
+    `SELECT starts_on::text AS starts_on, published_at, published->>'liturgicalName' AS liturgical_name
+       FROM weeks WHERE branch_id = $1 AND published IS NOT NULL
+      ORDER BY starts_on DESC LIMIT $2`,
+    [branchId, limit],
+  )
+  return r.rows.map((x) => ({
+    startsOn: String(x.starts_on),
+    publishedAt: new Date(x.published_at as string | Date).toISOString(),
+    liturgicalName: x.liturgical_name ? String(x.liturgical_name) : '',
+  }))
+}

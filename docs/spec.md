@@ -163,7 +163,7 @@ Persembahan adalah hak gereja, tapi isu uang gereja sensitif di Indonesia; prins
 - Bukan payment gateway: tidak memproses pembayaran, tidak menyimpan data finansial jemaat.
 
 ### 4.8 Warta mingguan
-- Warta = **keluaran Minggu Ini** (§4.0): halaman-halaman (`bulletins` + `bulletin_blocks`) yang diisi otomatis dari minggu terbit (jadwal ibadah, tema & lagu, petugas, ulang tahun opt-in, pengumuman & kabar jemaat, pokok doa, ringkasan keuangan opsional, info persembahan sesuai visibilitas §4.7, pengumuman nikah) dan **di-snapshot saat terbit**. Halaman manual: renungan panjang, teks, gambar.
+- Warta = **keluaran Minggu Ini** (§4.0): halaman-halaman (v1, D-54: turunan snapshot minggu terbit tanpa tabel sendiri; `bulletins` + `bulletin_blocks` menyusul bersama halaman manual) yang diisi otomatis dari minggu terbit (jadwal ibadah, tema & lagu, petugas, ulang tahun opt-in, pengumuman & kabar jemaat, pokok doa, ringkasan keuangan opsional, info persembahan sesuai visibilitas §4.7, pengumuman nikah) dan **di-snapshot saat terbit**. Halaman manual: renungan panjang, teks, gambar.
 - Output: web mobile-first, cetak A5/A4, gambar story 9:16 per halaman (PNG 1080×1920), share WA.
 - Struktur acuan (Warta GBT Banyumas, 13 Des 2026, 8 halaman): cover + judul renungan → renungan → pokok doa → jadwal ibadah rutin → penata layanan → ulang tahun & pengumuman → penutup (jadwal singkat + sosmed).
 

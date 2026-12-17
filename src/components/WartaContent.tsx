@@ -1,0 +1,194 @@
+import { cacheLife, cacheTag } from 'next/cache'
+import Link from 'next/link'
+import { connection } from 'next/server'
+import { getChurchProfile } from '@/lib/data/church'
+import { publicRoster } from '@/lib/data/roster'
+import { getPrimaryBranchId, getPublishedWeek, listPublishedWeeks } from '@/lib/data/weeks'
+import { addDays, isMonday, jam, sundayLabel, type WeekContent } from '@/lib/weeks/content'
+import { PrintButton } from './PrintButton'
+
+const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu']
+const KIND_LABEL = { umum: 'Pengumuman', sukacita: 'Sukacita', dukacita: 'Dukacita' } as const
+const TANGGAL = new Intl.DateTimeFormat('id-ID', {
+  timeZone: 'UTC',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+})
+
+/** Data warta untuk satu minggu: snapshot terbit (di-cache, ditandai per cabang). Petugas diambil terpisah, langsung. */
+async function getWartaData(startsOn: string) {
+  'use cache'
+  cacheLife('days')
+  cacheTag('home')
+  const [church, branchId] = await Promise.all([getChurchProfile(), getPrimaryBranchId()])
+  if (branchId) cacheTag(`week:${branchId}`)
+  const published = branchId ? await getPublishedWeek(branchId, startsOn) : null
+  const archive = branchId ? await listPublishedWeeks(branchId, 30) : []
+  return { church, branchId, week: published?.content ?? null, archive }
+}
+
+/** Warta mingguan: keluaran Minggu Ini yang terbit (spec §4.8). `startsOn` kosong → minggu terbit terbaru. */
+export async function WartaContent({
+  startsOn,
+  kertas = 'a4',
+}: {
+  startsOn?: string
+  kertas?: string
+}) {
+  await connection()
+  let target = startsOn
+  if (target && !isMonday(target)) target = undefined
+  if (!target) {
+    const branchId = await getPrimaryBranchId()
+    target = branchId ? (await listPublishedWeeks(branchId, 1))[0]?.startsOn : undefined
+  }
+  if (!target) {
+    return (
+      <main className="mx-auto max-w-2xl px-6 py-16">
+        <h1 className="text-2xl font-semibold text-primary">Warta</h1>
+        <p>Belum ada warta yang diterbitkan.</p>
+        <Link className="underline" href="/">
+          Kembali ke beranda
+        </Link>
+      </main>
+    )
+  }
+  const { church, branchId, week, archive } = await getWartaData(target)
+  if (!church || !week) {
+    return (
+      <main className="mx-auto max-w-2xl px-6 py-16">
+        <h1 className="text-2xl font-semibold text-primary">Warta tidak ditemukan</h1>
+        <p>Warta untuk minggu itu belum diterbitkan.</p>
+        <Link className="underline" href="/warta">
+          Lihat warta terbaru
+        </Link>
+      </main>
+    )
+  }
+  // Petugas diambil langsung (tanpa cache bersama) agar penarikan persetujuan berlaku seketika.
+  const roster = branchId ? await publicRoster(branchId, addDays(target, 6)) : []
+  const a5 = kertas === 'a5'
+  const older = archive.filter((w) => w.startsOn !== target)
+
+  return (
+    <div
+      className={`${a5 ? 'warta-a5' : 'warta-a4'} mx-auto flex max-w-2xl flex-col gap-6 px-4 py-6`}
+    >
+      <nav aria-label="Warta" className="flex flex-wrap items-center gap-4 print:hidden">
+        <Link className="inline-flex min-h-12 items-center underline" href="/">
+          Beranda
+        </Link>
+        <PrintButton />
+        <Link
+          className="inline-flex min-h-12 items-center underline"
+          href={`/warta/${target}?kertas=${a5 ? 'a4' : 'a5'}`}
+        >
+          Cetak ukuran {a5 ? 'A4' : 'A5'}
+        </Link>
+      </nav>
+
+      <header className="warta-page flex flex-col gap-1 rounded-2xl bg-board p-6 text-on-board print:rounded-none">
+        <p className="text-lg font-semibold">{church.name}</p>
+        <h1 className="text-3xl font-bold">Warta Jemaat</h1>
+        <p className="text-xl">{sundayLabel(target)}</p>
+        {week.liturgicalName && <p>{week.liturgicalName}</p>}
+      </header>
+
+      <Ibadah week={week} />
+
+      {roster.length > 0 && (
+        <section aria-labelledby="petugas" className="warta-block rounded-2xl bg-card p-5">
+          <h2 id="petugas" className="text-xl font-semibold text-primary">
+            Petugas pelayanan
+          </h2>
+          <ul>
+            {roster.map((r) => (
+              <li key={r.roleName} className="text-lg">
+                <span className="font-semibold">{r.roleName}:</span> {r.names.join(', ')}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {week.announcements.length > 0 && (
+        <section aria-labelledby="kabar" className="warta-block rounded-2xl bg-card p-5">
+          <h2 id="kabar" className="text-xl font-semibold text-primary">
+            Kabar jemaat
+          </h2>
+          <ul className="flex flex-col gap-2">
+            {week.announcements.map((a) => (
+              <li key={`${a.kind}-${a.text}`} className="text-lg">
+                {a.kind !== 'umum' && <span className="font-semibold">{KIND_LABEL[a.kind]}: </span>}
+                {a.text}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section aria-labelledby="rutin" className="warta-block rounded-2xl bg-card p-5">
+        <h2 id="rutin" className="text-xl font-semibold text-primary">
+          Jadwal ibadah rutin
+        </h2>
+        <ul>
+          {church.serviceTimes.map((t) => (
+            <li key={`${t.dayOfWeek}-${t.startTime}`} className="text-lg">
+              {HARI[t.dayOfWeek]}, {jam(t.startTime)} — {t.label}
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <p className="text-center">Tuhan memberkati. Shalom.</p>
+
+      {older.length > 0 && (
+        <section aria-labelledby="arsip" className="print:hidden">
+          <h2 id="arsip" className="text-xl font-semibold text-primary">
+            Warta sebelumnya
+          </h2>
+          <ul>
+            {older.map((w) => (
+              <li key={w.startsOn}>
+                <Link
+                  className="inline-flex min-h-12 items-center underline"
+                  href={`/warta/${w.startsOn}`}
+                >
+                  {TANGGAL.format(new Date(`${addDays(w.startsOn, 6)}T00:00:00Z`))}
+                  {w.liturgicalName ? ` — ${w.liturgicalName}` : ''}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  )
+}
+
+function Ibadah({ week }: { week: WeekContent }) {
+  return (
+    <section aria-labelledby="ibadah" className="flex flex-col gap-4">
+      <h2 id="ibadah" className="text-xl font-semibold text-primary">
+        Ibadah minggu ini
+      </h2>
+      {week.services.map((s) => (
+        <article
+          key={`${s.label}-${s.time}`}
+          aria-label={s.label}
+          className="warta-block rounded-2xl bg-card p-5"
+        >
+          <p className="flex items-baseline gap-3">
+            <span className="text-3xl font-bold text-primary">{jam(s.time)}</span>
+            <span className="text-lg font-semibold">{s.label}</span>
+          </p>
+          {s.theme && <p className="text-lg">Tema: {s.theme}</p>}
+          {s.scriptureRef && <p>Ayat: {s.scriptureRef}</p>}
+          {s.preacher && <p>Pembicara: {s.preacher}</p>}
+          {s.songs.length > 0 && <p>Lagu: {s.songs.join(', ')}</p>}
+        </article>
+      ))}
+    </section>
+  )
+}

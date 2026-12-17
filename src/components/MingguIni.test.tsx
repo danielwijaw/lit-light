@@ -20,6 +20,12 @@ const props = {
 }
 
 describe('MingguIni', () => {
+  it('tautan warta hanya bila minggu terbit', () => {
+    expect(renderToStaticMarkup(<MingguIni {...props} week={week} />)).toContain('href="/warta"')
+    expect(renderToStaticMarkup(<MingguIni {...props} week={null} />)).not.toContain(
+      'href="/warta"',
+    )
+  })
   it('petugas hanya tampil bila ada', () => {
     const html = renderToStaticMarkup(
       <MingguIni

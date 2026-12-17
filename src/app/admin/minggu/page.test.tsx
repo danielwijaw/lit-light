@@ -18,6 +18,9 @@ vi.mock('@/lib/data/weeks', () => ({
 vi.mock('@/lib/data/pages', () => ({
   listMenu: async () => [{ slug: 'tentang-kami', title: 'Tentang Kami' }],
 }))
+vi.mock('@/lib/env', () => ({
+  getEnv: () => ({ NEXT_PUBLIC_APP_URL: 'https://gereja.example/' }),
+}))
 vi.mock('./actions', () => ({ saveWeekAction: vi.fn(), wizardAction: vi.fn() }))
 vi.mock('next/navigation', () => ({
   redirect: (url: string) => {
@@ -102,6 +105,7 @@ describe('/admin/minggu', () => {
     const html = await render({ minggu: '2026-12-14', ok: 'terbit' })
     expect(html).toContain('Teks WhatsApp')
     expect(html).toContain('https://wa.me/?text=')
+    expect(html).toContain('Warta lengkap: https://gereja.example/warta/')
     expect(html).toContain('href="/tayang"')
     expect(html).toContain('Sudah terbit')
     expect(html).toContain('Terang yang tidak padam')
