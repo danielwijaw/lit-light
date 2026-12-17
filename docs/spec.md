@@ -140,7 +140,7 @@ Blok dinamis (kalender, warta terbaru, daftar cabang + peta, komsel) menyusul. *
 ### 4.5 Kalender & penatalayanan
 - **Kalender:** acara berulang (RRULE) + pengecualian + acara khusus; tampilan bulan/minggu/agenda; filter cabang; langganan `.ics` tanpa login.
 - **Penatalayanan:**
-  - Peran per jenis ibadah (WL, Singer, LCD/Multimedia, Kolektan, Pembaca Ayat, Pendoa Syafaat, Penerima Tamu, Pemain Musik, Pemimpin Doa, …) + jumlah orang.
+  - Peran per jenis ibadah (v1, D-47: per cabang, berlaku untuk semua ibadah) (WL, Singer, LCD/Multimedia, Kolektan, Pembaca Ayat, Pendoa Syafaat, Penerima Tamu, Pemain Musik, Pemimpin Doa, …) + jumlah orang.
   - Tim/pool per peran.
   - Generator jadwal bulanan: rotasi adil, hormati tanggal berhalangan, batas X kali/bulan, cegah bentrok jam, opsi satu rumah tangga bertugas bersama.
   - Konfirmasi/tolak/tukar via perangkat tertaut; tukar disetujui pengurus.

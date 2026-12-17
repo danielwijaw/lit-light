@@ -1,0 +1,287 @@
+import { renderToStaticMarkup } from 'react-dom/server'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+const getSession = vi.fn()
+const getGrants = vi.fn()
+const authorize = vi.fn()
+const recordAudit = vi.fn()
+const getMember = vi.fn()
+const listAllMembers = vi.fn()
+const m = vi.hoisted(() => ({
+  listRoles: vi.fn(),
+  createRole: vi.fn(),
+  deleteRole: vi.fn(),
+  listPool: vi.fn(),
+  addToPool: vi.fn(),
+  removeFromPool: vi.fn(),
+  listAssignments: vi.fn(),
+  assign: vi.fn(),
+  unassign: vi.fn(),
+}))
+vi.mock('@/lib/auth/session', () => ({ getSession: () => getSession() }))
+vi.mock('@/lib/data/grants', () => ({ getGrants: () => getGrants() }))
+vi.mock('@/lib/data/audit', () => ({ recordAudit: (e: unknown) => recordAudit(e) }))
+vi.mock('@/lib/data/members', () => ({
+  getMember: (...a: unknown[]) => getMember(...a),
+  listAllMembers: (...a: unknown[]) => listAllMembers(...a),
+}))
+vi.mock('@/lib/data/ministry', () =>
+  Object.fromEntries(Object.entries(m).map(([k, f]) => [k, (...a: unknown[]) => f(...a)])),
+)
+vi.mock('@/lib/data/weeks', () => ({ getPrimaryBranchId: async () => 'b1' }))
+vi.mock('@/lib/auth/authorize', async (orig) => ({
+  ...(await orig<typeof import('@/lib/auth/authorize')>()),
+  authorize: (...a: unknown[]) => authorize(...a),
+}))
+vi.mock('next/navigation', () => ({
+  redirect: (url: string) => {
+    throw new Error(`REDIRECT:${url}`)
+  },
+}))
+
+import { ForbiddenError } from '@/lib/auth/authorize'
+import { assignAction, unassignAction } from './jadwal/actions'
+import JadwalPelayan from './jadwal/page'
+import {
+  addToPoolAction,
+  createRoleAction,
+  deleteRoleAction,
+  removeFromPoolAction,
+} from './actions'
+import Penatalayanan from './page'
+
+const R = '11111111-1111-4111-8111-111111111111'
+const P = '22222222-2222-4222-8222-222222222222'
+const A = '33333333-3333-4333-8333-333333333333'
+const form = (o: Record<string, string>) => {
+  const f = new FormData()
+  for (const [k, v] of Object.entries(o)) f.set(k, v)
+  return f
+}
+const peran = async (q = {}) =>
+  renderToStaticMarkup(await Penatalayanan({ searchParams: Promise.resolve(q) }))
+const jadwal = async (q = {}) =>
+  renderToStaticMarkup(await JadwalPelayan({ searchParams: Promise.resolve(q) }))
+
+beforeEach(() => {
+  for (const f of [
+    getSession,
+    getGrants,
+    authorize,
+    recordAudit,
+    getMember,
+    listAllMembers,
+    ...Object.values(m),
+  ])
+    f.mockReset()
+  getSession.mockResolvedValue({ user: { id: 'u1' } })
+  getGrants.mockResolvedValue([{ role: 'secretary', branchId: 'b1' }])
+  authorize.mockResolvedValue({})
+  getMember.mockResolvedValue({ id: P, archive: null, anonymizedAt: null })
+  listAllMembers.mockResolvedValue([
+    { id: P, fullName: 'Budi Santoso' },
+    { id: 'p2', fullName: 'Ani Wijaya' },
+  ])
+  m.listRoles.mockResolvedValue([])
+  m.listPool.mockResolvedValue({})
+  m.listAssignments.mockResolvedValue([])
+})
+
+describe('gerbang', () => {
+  it('tanpa sesi → masuk; tanpa cabang/izin → galat=izin; galat lain dilempar; izin dicek schedule.manage', async () => {
+    getSession.mockResolvedValue(null)
+    await expect(createRoleAction(form({}))).rejects.toThrow('REDIRECT:/admin/masuk')
+    getSession.mockResolvedValue({ user: { id: 'u1' } })
+    getGrants.mockResolvedValue([])
+    await expect(createRoleAction(form({}))).rejects.toThrow('galat=izin')
+    getGrants.mockResolvedValue([{ role: 'secretary', branchId: 'b1' }])
+    authorize.mockRejectedValue(new ForbiddenError('schedule.manage'))
+    await expect(createRoleAction(form({}))).rejects.toThrow('galat=izin')
+    authorize.mockRejectedValue(new Error('DB mati'))
+    await expect(createRoleAction(form({}))).rejects.toThrow('DB mati')
+    authorize.mockResolvedValue({})
+    await expect(createRoleAction(form({ name: 'A', headcount: '1' }))).rejects.toThrow('ok=peran')
+    expect(authorize).toHaveBeenLastCalledWith('schedule.manage', 'b1')
+  })
+})
+
+describe('aksi peran & tim', () => {
+  it('buat peran: audit tanpa nama; isian tak sah; nama kembar', async () => {
+    m.createRole.mockResolvedValue('ok')
+    await expect(createRoleAction(form({ name: 'Singer', headcount: '2' }))).rejects.toThrow(
+      '/admin/penatalayanan?ok=peran',
+    )
+    expect(m.createRole).toHaveBeenCalledWith('b1', { name: 'Singer', headcount: 2 })
+    expect(recordAudit).toHaveBeenCalledWith({
+      actorUserId: 'u1',
+      action: 'ministry.role_created',
+      targetType: 'ministry_role',
+      branchId: 'b1',
+      details: { headcount: 2 },
+    })
+    await expect(createRoleAction(form({ name: '', headcount: '2' }))).rejects.toThrow(
+      'galat=isian',
+    )
+    m.createRole.mockResolvedValue('exists')
+    await expect(createRoleAction(form({ name: 'Singer', headcount: '2' }))).rejects.toThrow(
+      'galat=ada',
+    )
+  })
+  it('hapus peran', async () => {
+    m.deleteRole.mockResolvedValue(true)
+    await expect(deleteRoleAction(form({ roleId: R }))).rejects.toThrow('ok=peran_dihapus')
+    expect(recordAudit).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'ministry.role_deleted', targetId: R }),
+    )
+    await expect(deleteRoleAction(form({ roleId: 'x' }))).rejects.toThrow('galat=isian')
+    m.deleteRole.mockResolvedValue(false)
+    await expect(deleteRoleAction(form({ roleId: R }))).rejects.toThrow('galat=isian')
+  })
+  it('tambah ke tim: anggota aktif cabang ini saja', async () => {
+    m.addToPool.mockResolvedValue('ok')
+    await expect(addToPoolAction(form({ roleId: R, memberId: P }))).rejects.toThrow('ok=tim')
+    expect(m.addToPool).toHaveBeenCalledWith('b1', R, P)
+    expect(recordAudit).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'ministry.pool_added' }),
+    )
+    getMember.mockResolvedValue(null)
+    await expect(addToPoolAction(form({ roleId: R, memberId: P }))).rejects.toThrow('galat=isian')
+    getMember.mockResolvedValue({ archive: { on: 'x', reason: 'pindah' }, anonymizedAt: null })
+    await expect(addToPoolAction(form({ roleId: R, memberId: P }))).rejects.toThrow('galat=isian')
+    getMember.mockResolvedValue({ archive: null, anonymizedAt: '2026-01-01' })
+    await expect(addToPoolAction(form({ roleId: R, memberId: P }))).rejects.toThrow('galat=isian')
+    getMember.mockResolvedValue({ archive: null, anonymizedAt: null })
+    await expect(addToPoolAction(form({ roleId: 'x', memberId: P }))).rejects.toThrow('galat=isian')
+    m.addToPool.mockResolvedValue('already')
+    await expect(addToPoolAction(form({ roleId: R, memberId: P }))).rejects.toThrow('galat=ada')
+    m.addToPool.mockResolvedValue('not_found')
+    await expect(addToPoolAction(form({ roleId: R, memberId: P }))).rejects.toThrow('galat=isian')
+  })
+  it('keluarkan dari tim memakai tanggal hari ini (WIB)', async () => {
+    m.removeFromPool.mockResolvedValue(true)
+    await expect(removeFromPoolAction(form({ roleId: R, memberId: P }))).rejects.toThrow('ok=tim')
+    expect(m.removeFromPool).toHaveBeenCalledWith(
+      'b1',
+      R,
+      P,
+      expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+    )
+    await expect(removeFromPoolAction(form({ roleId: R, memberId: 'x' }))).rejects.toThrow(
+      'galat=isian',
+    )
+    m.removeFromPool.mockResolvedValue(false)
+    await expect(removeFromPoolAction(form({ roleId: R, memberId: P }))).rejects.toThrow(
+      'galat=isian',
+    )
+  })
+})
+
+describe('aksi jadwal', () => {
+  const ok = { roleId: R, memberId: P, date: '2026-12-20' }
+  it('tugaskan: kembali ke tanggal yang sama; audit hanya tanggal; hasil ditolak → pesan', async () => {
+    m.assign.mockResolvedValue('ok')
+    await expect(assignAction(form(ok))).rejects.toThrow(
+      'REDIRECT:/admin/penatalayanan/jadwal?tanggal=2026-12-20',
+    )
+    expect(m.assign).toHaveBeenCalledWith('b1', R, P, '2026-12-20')
+    expect(recordAudit).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'ministry.assigned', details: { date: '2026-12-20' } }),
+    )
+    for (const [r, galat] of [
+      ['not_in_pool', 'bukan_tim'],
+      ['already', 'sudah'],
+      ['full', 'penuh'],
+      ['not_found', 'isian'],
+    ] as const) {
+      m.assign.mockResolvedValue(r)
+      await expect(assignAction(form(ok))).rejects.toThrow(`tanggal=2026-12-20&galat=${galat}`)
+    }
+    await expect(assignAction(form({ ...ok, memberId: 'x' }))).rejects.toThrow('galat=isian')
+    await expect(assignAction(form({ ...ok, date: '2026-02-30' }))).rejects.toThrow(
+      'REDIRECT:/admin/penatalayanan/jadwal?galat=isian',
+    )
+  })
+  it('batalkan tugas', async () => {
+    m.unassign.mockResolvedValue(true)
+    await expect(unassignAction(form({ id: A, date: '2026-12-20' }))).rejects.toThrow(
+      'tanggal=2026-12-20',
+    )
+    expect(recordAudit).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'ministry.unassigned', targetId: A }),
+    )
+    await expect(unassignAction(form({ id: 'x', date: '2026-12-20' }))).rejects.toThrow(
+      'galat=isian',
+    )
+    m.unassign.mockResolvedValue(false)
+    await expect(unassignAction(form({ id: A, date: '2026-12-20' }))).rejects.toThrow('galat=isian')
+  })
+})
+
+describe('halaman peran & tim', () => {
+  it('kosong menawarkan contoh; daftar menampilkan tim dengan nama dan calon yang belum masuk', async () => {
+    expect(await peran()).toContain('Belum ada peran')
+    m.listRoles.mockResolvedValue([{ id: R, name: 'Singer', headcount: 2 }])
+    m.listPool.mockResolvedValue({ [R]: [P, 'tidak-aktif'] })
+    const html = await peran({ ok: 'tim', galat: 'ada' })
+    expect(html).toContain('Singer')
+    expect(html).toContain('2 orang per ibadah')
+    expect(html).toContain('Budi Santoso')
+    expect(html).toContain('Anggota (tidak aktif)')
+    expect(html).toContain('Tim diperbarui.')
+    expect(html).toContain('Sudah ada')
+    expect(html).toContain('<option value="p2">Ani Wijaya</option>')
+    expect(html).not.toContain(`<option value="${P}">`)
+    m.listPool.mockResolvedValue({})
+    expect(await peran()).toContain('Tim belum diisi')
+  })
+  it('tanpa izin/sesi', async () => {
+    getGrants.mockResolvedValue([{ role: 'treasurer', branchId: 'b1' }])
+    expect(await peran()).toContain('belum diizinkan')
+    getSession.mockResolvedValue(null)
+    await expect(peran()).rejects.toThrow('REDIRECT:/admin/masuk')
+  })
+})
+
+describe('halaman jadwal', () => {
+  it('tanggal bawaan Minggu terdekat; slot, status, pilihan hanya anggota tim yang belum bertugas', async () => {
+    m.listRoles.mockResolvedValue([{ id: R, name: 'Singer', headcount: 2 }])
+    m.listPool.mockResolvedValue({ [R]: [P, 'p2'] })
+    m.listAssignments.mockResolvedValue([
+      { id: A, roleId: R, memberId: P, serviceDate: '2026-12-20', status: 'declined' },
+    ])
+    const html = await jadwal({ tanggal: '2026-12-20', galat: 'penuh' })
+    expect(html).toContain('Minggu, 20 Desember 2026')
+    expect(html).toContain('(1/2)')
+    expect(html).toContain('Budi Santoso · Berhalangan')
+    expect(html).toContain('<option value="p2">Ani Wijaya</option>')
+    expect(html).not.toContain(`<option value="${P}">`)
+    expect(html).toContain('tanggal=2026-12-13')
+    expect(html).toContain('tanggal=2026-12-27')
+    expect(html).toContain('Peran ini sudah penuh')
+    expect(m.listAssignments).toHaveBeenCalledWith('b1', '2026-12-20')
+    await jadwal({ tanggal: 'ngawur' })
+    expect(m.listAssignments).toHaveBeenLastCalledWith(
+      'b1',
+      expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+    )
+  })
+  it('penuh tanpa formulir; tim kosong → petunjuk; tanpa peran → petunjuk', async () => {
+    expect(await jadwal()).toContain('Belum ada peran')
+    m.listRoles.mockResolvedValue([{ id: R, name: 'Kolektan', headcount: 1 }])
+    m.listPool.mockResolvedValue({})
+    expect(await jadwal({ tanggal: '2026-12-20' })).toContain('Tidak ada anggota tim yang tersedia')
+    m.listPool.mockResolvedValue({ [R]: [P] })
+    m.listAssignments.mockResolvedValue([
+      { id: A, roleId: R, memberId: P, serviceDate: '2026-12-20', status: 'pending' },
+    ])
+    const full = await jadwal({ tanggal: '2026-12-20' })
+    expect(full).toContain('Belum konfirmasi')
+    expect(full).not.toContain('Tugaskan')
+  })
+  it('tanpa izin/sesi', async () => {
+    getGrants.mockResolvedValue([{ role: 'treasurer', branchId: 'b1' }])
+    expect(await jadwal()).toContain('belum diizinkan')
+    getSession.mockResolvedValue(null)
+    await expect(jadwal()).rejects.toThrow('REDIRECT:/admin/masuk')
+  })
+})
