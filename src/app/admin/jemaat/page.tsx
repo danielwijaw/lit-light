@@ -47,14 +47,34 @@ export default async function DaftarJemaat({
           {GALAT[q.galat] ?? 'Terjadi kesalahan.'}
         </p>
       )}
-      {can(user, 'member.write', branchId) && (
-        <Link
-          className="inline-flex min-h-12 items-center self-start rounded-xl bg-primary px-8 text-on-primary"
-          href="/admin/jemaat/baru"
-        >
-          Tambah jemaat
-        </Link>
-      )}
+      <div className="flex flex-wrap gap-3">
+        {can(user, 'member.write', branchId) && (
+          <>
+            <Link
+              className="inline-flex min-h-12 items-center rounded-xl bg-primary px-8 text-on-primary"
+              href="/admin/jemaat/baru"
+            >
+              Tambah jemaat
+            </Link>
+            <Link
+              className="inline-flex min-h-12 items-center rounded-xl border border-primary px-6"
+              href="/admin/jemaat/impor"
+            >
+              Impor CSV
+            </Link>
+          </>
+        )}
+        {can(user, 'member.export', branchId) && (
+          // berkas unduhan (bukan halaman), jadi memakai <a> biasa
+          // eslint-disable-next-line @next/next/no-html-link-for-pages
+          <a
+            className="inline-flex min-h-12 items-center rounded-xl border border-primary px-6"
+            href="/admin/jemaat/ekspor"
+          >
+            Ekspor CSV
+          </a>
+        )}
+      </div>
       <MemberSearch />
       <section aria-labelledby="daftar" className="flex flex-col gap-3">
         <h2 id="daftar" className="text-xl font-semibold">

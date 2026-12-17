@@ -367,3 +367,21 @@ export async function updateMember(
   )
   return r.rows[0] ? { ok: true, id } : { ok: false, reason: 'not_found' }
 }
+
+/** Seluruh jemaat cabang (maks. 5000) untuk ekspor dan deteksi duplikat impor. Pemanggil wajib memeriksa izinnya. */
+export const ALL_LIMIT = 5000
+export async function listAllMembers(branchId: string): Promise<MemberRow[]> {
+  if (getEnv().USE_MOCK_DATA) {
+    seedMock(branchId)
+    return members
+      .filter((m) => m.branchId === branchId)
+      .sort(byName)
+      .slice(0, ALL_LIMIT)
+      .map((m) => ({ ...m }))
+  }
+  const r = await getPool().query(
+    `${SELECT} ORDER BY lower(m.full_name), m.id LIMIT ${ALL_LIMIT}`,
+    [branchId],
+  )
+  return r.rows.map(toRow)
+}
