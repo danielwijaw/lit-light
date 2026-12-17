@@ -133,6 +133,10 @@ export default async function AdminHome() {
           Pengumuman
         </Link>
         {' · '}
+        <Link className="underline" href="/admin/khotbah">
+          Khotbah
+        </Link>
+        {' · '}
         <Link className="underline" href="/admin/doa">
           Doa
         </Link>

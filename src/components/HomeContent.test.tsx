@@ -24,9 +24,10 @@ describe('HomeContent', () => {
     expect(html).toContain('Terang yang tidak padam')
     expect(html).toContain('Renungan terbaru')
     expect(html).toContain('Bersih-bersih gereja')
+    expect(html).toContain('Khotbah terbaru')
     expect(html).toContain('Cukup untuk hari ini')
     const { cacheTag } = await import('next/cache')
-    expect(cacheTag).toHaveBeenCalledWith('home', 'menu', 'devotionals', 'announcements')
+    expect(cacheTag).toHaveBeenCalledWith('home', 'menu', 'devotionals', 'announcements', 'sermons')
     expect(cacheTag).toHaveBeenCalledWith(expect.stringMatching(/^week:/))
   })
 

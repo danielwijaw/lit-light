@@ -20,6 +20,7 @@ export function MingguIni(props: {
   routine: ServiceTime[]
   menu?: MenuItem[]
   devotional?: { id: string; title: string; verseRef: string } | null
+  sermon?: { id: string; title: string } | null
   announcements?: { id: string; kind: string; title: string }[]
 }) {
   const {
@@ -31,6 +32,7 @@ export function MingguIni(props: {
     menu = [],
     devotional = null,
     announcements = [],
+    sermon = null,
   } = props
 
   return (
@@ -133,6 +135,17 @@ export function MingguIni(props: {
               Semua pengumuman
             </Link>
           </section>
+        )}
+
+        {sermon && (
+          <Link
+            href="/khotbah"
+            className="flex min-h-12 flex-col justify-center rounded-2xl bg-card px-5 py-3"
+          >
+            <span className="text-sm font-semibold text-primary">Khotbah terbaru</span>
+            <span className="text-lg font-semibold">{sermon.title}</span>
+            <span>Tonton ulang dan baca ringkasannya</span>
+          </Link>
         )}
 
         {devotional && (

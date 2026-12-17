@@ -2,6 +2,7 @@ import { cacheLife, cacheTag } from 'next/cache'
 import { connection } from 'next/server'
 import { MingguIni } from './MingguIni'
 import { getChurchProfile } from '@/lib/data/church'
+import { listPublishedSermons } from '@/lib/data/sermons'
 import { listActiveAnnouncements } from '@/lib/data/announcements'
 import { listPublishedDevotionals } from '@/lib/data/devotionals'
 import { listMenu } from '@/lib/data/pages'
@@ -15,7 +16,7 @@ import { jakartaDate, weekStart } from '@/lib/weeks/content'
 export async function getHomeData(startsOn: string, today = jakartaDate(new Date())) {
   'use cache'
   cacheLife('days')
-  cacheTag('home', 'menu', 'devotionals', 'announcements')
+  cacheTag('home', 'menu', 'devotionals', 'announcements', 'sermons')
   const [church, branchId, menu] = await Promise.all([
     getChurchProfile(),
     getPrimaryBranchId(),
@@ -24,11 +25,13 @@ export async function getHomeData(startsOn: string, today = jakartaDate(new Date
   if (branchId) cacheTag(`week:${branchId}`)
   const published = branchId ? await getPublishedWeek(branchId, startsOn) : null
   const [latest] = await listPublishedDevotionals(branchId, today, 1)
+  const [sermon] = await listPublishedSermons(branchId, 1)
   const active = await listActiveAnnouncements(branchId, today, 3)
   return {
     church,
     week: published?.content ?? null,
     menu,
+    sermon: sermon ? { id: sermon.id, title: sermon.title } : null,
     announcements: active.map((a) => ({ id: a.id, kind: a.kind, title: a.title })),
     devotional: latest ? { id: latest.id, title: latest.title, verseRef: latest.verseRef } : null,
   }
@@ -38,7 +41,7 @@ export async function HomeContent() {
   // Dirender saat diminta (bukan saat build): data bergantung pada database/mock dan tanggal hari ini.
   await connection()
   const startsOn = weekStart(new Date())
-  const { church, week, menu, devotional, announcements } = await getHomeData(
+  const { church, week, menu, devotional, announcements, sermon } = await getHomeData(
     startsOn,
     jakartaDate(new Date()),
   )
@@ -61,6 +64,7 @@ export async function HomeContent() {
       menu={menu}
       devotional={devotional}
       announcements={announcements}
+      sermon={sermon}
     />
   )
 }
