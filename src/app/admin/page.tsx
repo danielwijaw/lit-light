@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import { isAllBranches, managedBranchId } from '@/lib/auth/branch'
 import { can, ROLE_LABELS } from '@/lib/auth/permissions'
 import { getSession } from '@/lib/auth/session'
+import { countPending } from '@/lib/data/giving'
 import { countNewRequests } from '@/lib/data/services'
 import { listAudit } from '@/lib/data/audit'
 import { listBranches } from '@/lib/data/branches'
@@ -37,6 +38,8 @@ export default async function AdminHome() {
   const canReadAudit = can(user, 'audit.read', null)
   const newRequests =
     branchId && can(user, 'service_request.manage', branchId) ? await countNewRequests(branchId) : 0
+  const pendingGiving =
+    branchId && can(user, 'giving.approve', branchId) ? await countPending(branchId) : 0
   const audit = canReadAudit ? await listAudit(10) : []
   const mock = getEnv().USE_MOCK_DATA
 
@@ -149,7 +152,7 @@ export default async function AdminHome() {
         </Link>
         {' · '}
         <Link className="underline" href="/admin/keuangan">
-          Keuangan
+          Keuangan{pendingGiving > 0 ? ` (${pendingGiving} usulan rekening)` : ''}
         </Link>
         {' · '}
         <Link className="underline" href="/admin/pengajuan">

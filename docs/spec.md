@@ -57,13 +57,13 @@ Peran dan izin ditetapkan di kode (`src/lib/auth/permissions.ts`), bukan tabel: 
 | `giving.edit` (ajukan perubahan QRIS/rekening) | ✔ | | ✔ | |
 | `giving.approve` (admin kedua, maker-checker) | ✔ | | | |
 | `finance.read` / `finance.write` | ✔ | | ✔ | |
+| `finance.publish` (terbitkan ringkasan keuangan publik) | ✔ | | ✔ | |
 | `user.manage`, `audit.read` | ✔ | | | |
 
 Bendahara tidak melihat data jemaat (data minimum). Peran dan matriks ini usulan awal; ubah di `permissions.ts` beserta tesnya.
 
 `week.publish` (terbitkan Minggu Ini; Admin Gereja, Sekretaris) sudah ada di kode; menyimpan draf memakai `announcement.write`.
 
-**Izin tambahan yang direncanakan** (ditambahkan ke `permissions.ts` + tes saat fase terkait, belum ada di kode): `finance.publish` (terbitkan ringkasan keuangan publik; Admin Gereja, Bendahara).
 
 ---
 

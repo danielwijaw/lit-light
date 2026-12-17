@@ -18,6 +18,8 @@ vi.mock('@/lib/data/branches', () => ({
   ],
 }))
 const countNewRequests = vi.fn()
+const countPending = vi.fn()
+vi.mock('@/lib/data/giving', () => ({ countPending: (...a: unknown[]) => countPending(...a) }))
 vi.mock('@/lib/data/services', () => ({
   countNewRequests: (...a: unknown[]) => countNewRequests(...a),
 }))
@@ -39,6 +41,7 @@ beforeEach(() => {
   getGrants.mockReset().mockResolvedValue([{ role: 'church_admin', branchId: null }])
   listAudit.mockReset().mockResolvedValue([])
   countNewRequests.mockReset().mockResolvedValue(0)
+  countPending.mockReset().mockResolvedValue(0)
 })
 
 describe('/admin/masuk', () => {
@@ -67,6 +70,13 @@ describe('/admin', () => {
     expect(renderToStaticMarkup(await AdminHome())).toContain('Pengajuan layanan<')
     countNewRequests.mockResolvedValue(3)
     expect(renderToStaticMarkup(await AdminHome())).toContain('Pengajuan layanan (3 baru)')
+  })
+
+  it('menandai usulan rekening yang menunggu persetujuan', async () => {
+    getSession.mockResolvedValue({ user: { name: 'Budi' } })
+    getChurchProfile.mockResolvedValue({ name: 'G', tagline: '', serviceTimes: [] })
+    countPending.mockResolvedValue(2)
+    expect(renderToStaticMarkup(await AdminHome())).toContain('(2 usulan rekening)')
   })
 
   it('tanpa sesi → ke halaman masuk', async () => {

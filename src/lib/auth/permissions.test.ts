@@ -43,6 +43,10 @@ describe('can()', () => {
     expect(can(bendahara, 'finance.write', PUSAT)).toBe(true)
     expect(can(bendahara, 'member.read', PUSAT)).toBe(false)
     expect(can(bendahara, 'giving.approve', PUSAT)).toBe(false)
+    expect(can(bendahara, 'finance.publish', PUSAT)).toBe(true)
+    expect(can(subject({ role: 'secretary', branchId: PUSAT }), 'finance.publish', PUSAT)).toBe(
+      false,
+    )
   })
 
   it('beberapa grant digabung per cabang', () => {
