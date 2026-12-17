@@ -53,6 +53,7 @@ Peran dan izin ditetapkan di kode (`src/lib/auth/permissions.ts`), bukan tabel: 
 | `service_request.manage` | ✔ | ✔ | | ✔ |
 | `schedule.manage` | ✔ | ✔ | | |
 | `guest.manage` (tindak lanjut kartu tamu) | ✔ | ✔ | | ✔ |
+| `prayer.read` (baca & tindak lanjut permohonan doa) | ✔ | | | ✔ |
 | `giving.edit` (ajukan perubahan QRIS/rekening) | ✔ | | ✔ | |
 | `giving.approve` (admin kedua, maker-checker) | ✔ | | | |
 | `finance.read` / `finance.write` | ✔ | | ✔ | |
@@ -62,7 +63,7 @@ Bendahara tidak melihat data jemaat (data minimum). Peran dan matriks ini usulan
 
 `week.publish` (terbitkan Minggu Ini; Admin Gereja, Sekretaris) sudah ada di kode; menyimpan draf memakai `announcement.write`.
 
-**Izin tambahan yang direncanakan** (ditambahkan ke `permissions.ts` + tes saat fase terkait, belum ada di kode): `prayer.read` (baca permohonan doa; Admin Gereja, Gembala — Sekretaris tidak, kecuali gereja menambahkan peran tim doa), `finance.publish` (terbitkan ringkasan keuangan publik; Admin Gereja, Bendahara).
+**Izin tambahan yang direncanakan** (ditambahkan ke `permissions.ts` + tes saat fase terkait, belum ada di kode): `finance.publish` (terbitkan ringkasan keuangan publik; Admin Gereja, Bendahara).
 
 ---
 
@@ -189,7 +190,7 @@ Web Push + VAPID; jam tenang 21.00–05.00; pengiriman terjadwal via cron. **Tid
 
 ### 4.12 Minta didoakan
 - Form publik tanpa login: isi doa (dibatasi panjangnya), nama (opsional/anonim), no. WA (opsional, bila ingin dihubungi), pilihan "boleh dimasukkan pokok doa warta tanpa detail pribadi".
-- Hanya pemegang `prayer.read` yang membaca; tidak pernah publik tanpa izin; tidak ada prayer wall publik. Retensi pendek (`security.md` §4).
+- Hanya pemegang `prayer.read` (Admin Gereja, Gembala — Sekretaris tidak, kecuali gereja menambahkan peran tim doa) yang membaca; tidak pernah publik tanpa izin; tidak ada prayer wall publik. Retensi pendek (`security.md` §4).
 
 ### 4.13 Ikut dari rumah
 - Tautan siaran langsung (YouTube/lainnya) per ibadah di papan Minggu Ini; arsip "Khotbah minggu lalu" = tautan video + ringkasan 3–5 kalimat dari tim media. Tidak meng-hosting video sendiri.

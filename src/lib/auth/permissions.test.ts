@@ -69,6 +69,11 @@ describe('matriks peran', () => {
     }
   })
 
+  it('permohonan doa hanya Admin Gereja dan Gembala (Sekretaris tidak)', () => {
+    const holders = ROLES.filter((r) => ROLE_PERMISSIONS[r].includes('prayer.read'))
+    expect(holders).toEqual(['church_admin', 'pastor'])
+  })
+
   it('izin sensitif hanya Admin Gereja', () => {
     const onlyAdmin: Permission[] = [
       'audit.read',

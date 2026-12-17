@@ -16,6 +16,7 @@ export const PERMISSIONS = [
   'schedule.manage',
   'week.publish',
   'guest.manage',
+  'prayer.read',
   'giving.edit',
   'giving.approve',
   'finance.read',
@@ -52,6 +53,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'page.edit',
     'announcement.write',
     'guest.manage',
+    'prayer.read',
   ],
 }
 
