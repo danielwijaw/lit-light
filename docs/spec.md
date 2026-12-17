@@ -97,7 +97,7 @@ Satu "minggu" (`weeks`, per cabang, Senin–Minggu) adalah sumber tunggal untuk 
 **Katalog blok v1 (halaman tambahan)**
 | Kelompok | Blok |
 |---|---|
-| Teks & media | Teks · Gambar + teks · Galeri (foto anak hanya dengan izin, `security.md` §4) · Video YouTube · Kutipan ayat (referensi + kutipan pendek + atribusi) |
+| Teks & media | Teks · Gambar + teks · Galeri (foto anak hanya dengan izin, `security.md` §4) · Video YouTube (v1: tautan) · Kutipan ayat (referensi + kutipan pendek + atribusi) |
 | Ajakan | Tombol WhatsApp · Form pengajuan layanan · Kartu tamu |
 | Lainnya | Pelayan/gembala · Tanya-jawab · Kontak & jam kantor |
 
@@ -258,7 +258,7 @@ church_settings.giving_visibility (publik/tautan/sembunyi), church_settings.deno
 giving_channels (qris/bank, payload, merchant_name, nmid, status), giving_channel_approvals
 finance_categories, finance_transactions, finance_periods
 users (Better Auth), user_roles (branch_id; peran & izin di kode, §2a), branches, audit_log (append-only)
-pages, page_versions (blocks jsonb), menus, media
+pages (branch_id?, slug unik, title, template, draft jsonb, published jsonb, show_in_menu, menu_order) — snapshot terbit, riwayat versi menyusul (D-32), media
 ```
 
 ---
