@@ -1,11 +1,13 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { managedBranchId } from '@/lib/auth/branch'
+import { isAllBranches, managedBranchId } from '@/lib/auth/branch'
 import { can } from '@/lib/auth/permissions'
 import { getSession } from '@/lib/auth/session'
+import { listBranches } from '@/lib/data/branches'
 import { getGrants } from '@/lib/data/grants'
 import { listArchived } from '@/lib/data/members'
 import { ARCHIVE_REASON_LABELS } from '@/lib/members/schema'
+import { BranchBar } from '../../BranchBar'
 
 // Memuat data pribadi jemaat: dirender per permintaan, tanpa cache bersama.
 export const instant = false
@@ -24,12 +26,19 @@ export default async function ArsipJemaat() {
     )
   }
   const items = await listArchived(branchId)
+  const branches = isAllBranches(user.grants) ? await listBranches() : []
   return (
     <main className="mx-auto flex max-w-2xl flex-col gap-6 px-6 py-12">
       <Link className="underline" href="/admin/jemaat">
         Kembali ke daftar
       </Link>
       <h1 className="text-2xl font-semibold text-primary">Arsip jemaat</h1>
+      <BranchBar
+        grants={user.grants}
+        branches={branches}
+        current={branchId}
+        back="/admin/jemaat/arsip"
+      />
       {items.length === 0 ? (
         <p>Belum ada jemaat yang diarsipkan.</p>
       ) : (

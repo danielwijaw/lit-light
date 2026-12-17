@@ -1,14 +1,16 @@
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
-import { managedBranchId } from '@/lib/auth/branch'
+import { isAllBranches, managedBranchId } from '@/lib/auth/branch'
 import { can } from '@/lib/auth/permissions'
 import { getSession } from '@/lib/auth/session'
 import { getGrants } from '@/lib/data/grants'
 import { getFamily, listConsents, listLinkOptions } from '@/lib/data/family'
-import { getMember, listHouseholds } from '@/lib/data/members'
+import { listBranches } from '@/lib/data/branches'
+import { getMember, listHouseholds, memberBranches } from '@/lib/data/members'
 import { ageOf, birthLabel, isChild } from '@/lib/members/schema'
 import { ConsentSection, FamilySection } from '../FamilySections'
 import { ArchiveSection } from '../ArchiveSection'
+import { CrossBranch } from '../CrossBranch'
 import { DataRights } from '../DataRights'
 import { MemberForm } from '../MemberForm'
 
@@ -21,13 +23,13 @@ const GALAT: Record<string, string> = {
   rumah: 'Rumah tangga yang dipilih tidak ditemukan di cabang ini.',
   lingkaran: 'Hubungan itu tidak mungkin (seseorang tidak bisa menjadi leluhur dirinya sendiri).',
   ganda: 'Hubungan itu sudah tercatat.',
+  tujuan: 'Cabang tujuan tidak sah.',
+  ada: 'Jemaat ini sudah aktif di cabang itu.',
   sudah: 'Persetujuan untuk tujuan itu sudah aktif.',
   wali: 'Persetujuan anak harus dari orang tua atau wali yang sudah tertaut di Keluarga.',
   konfirmasi: 'Konfirmasi belum lengkap: centang pernyataan atau ketik HAPUS.',
   anonim: 'Jemaat ini sudah dianonimkan.',
   arsip: 'Status arsip jemaat ini sudah berubah. Muat ulang halaman.',
-  cabang:
-    'Jemaat ini juga terdaftar di cabang lain, jadi tidak bisa dihapus dari satu cabang saja.',
 }
 const OK: Record<string, string> = {
   dibuat: 'Jemaat ditambahkan.',
@@ -38,6 +40,7 @@ const OK: Record<string, string> = {
   ditarik: 'Persetujuan ditarik.',
   anonim: 'Jemaat dianonimkan. Data pribadinya sudah dihapus.',
   diarsipkan: 'Jemaat diarsipkan.',
+  cabang: 'Jemaat didaftarkan juga di cabang itu.',
   dipulihkan: 'Jemaat dipulihkan ke daftar aktif.',
 }
 
@@ -72,6 +75,15 @@ export default async function DetailJemaat({
   const canWrite = mayWrite && !member.anonymizedAt && !member.archive
   const canErase = can(user, 'member.erase', branchId)
   const age = ageOf(member)
+  // Keanggotaan di cabang lain hanya terlihat oleh Admin Gereja (lintas cabang).
+  const branches = isAllBranches(user.grants) ? await listBranches() : []
+  const memberships = branches.length > 1 ? await memberBranches(member.id) : []
+  const targets = branches.filter(
+    (b) =>
+      b.id !== branchId &&
+      can(user, 'member.write', b.id) &&
+      !memberships.some((m) => m.branchId === b.id && !m.archived),
+  )
   const child = isChild(member)
   const [family, options, consents] = await Promise.all([
     getFamily(branchId, member.id),
@@ -129,6 +141,15 @@ export default async function DetailJemaat({
         guardians={family.parents}
         canWrite={canWrite}
       />
+      {memberships.length > 0 && (
+        <CrossBranch
+          memberId={member.id}
+          branches={branches}
+          memberships={memberships}
+          targets={member.archive ? [] : targets}
+          today={todayWib()}
+        />
+      )}
       {mayWrite && (
         <ArchiveSection memberId={member.id} archive={member.archive} today={todayWib()} />
       )}

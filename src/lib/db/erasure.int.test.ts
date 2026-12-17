@@ -168,21 +168,30 @@ describe('anonimkan & hapus di Postgres sungguhan', () => {
     expect(await m.getMember(PUSAT, anak)).toMatchObject({ fullName: 'Anak' })
     expect(await e.eraseSubject(PUSAT, ayah)).toBe('not_found')
   })
-  it('batas cabang: cabang lain not_found; anggota dua cabang ditolak (multi_cabang)', async () => {
+  it('batas cabang: cabang lain not_found; anggota dua cabang dianonimkan/dihapus di semua cabang', async () => {
     const { m, e, make } = await setup()
-    const a = await make({ fullName: 'Dua Cabang' })
+    const a = await make({ fullName: 'Dua Cabang', birthYear: '1985' })
+    const b = await make({ fullName: 'Dua Cabang Lagi' })
     expect(await e.anonymizeSubject(TIMUR, a)).toBe('not_found')
     expect(await e.eraseSubject(TIMUR, a)).toBe('not_found')
-    await db.pool.query(
-      `INSERT INTO member_branches (member_id, branch_id, status) VALUES ($1, $2, 'simpatisan')`,
-      [a, TIMUR],
-    )
-    expect(await e.anonymizeSubject(PUSAT, a)).toBe('multi_cabang')
-    expect(await e.eraseSubject(PUSAT, a)).toBe('multi_cabang')
-    expect(await m.getMember(PUSAT, a)).toMatchObject({
-      fullName: 'Dua Cabang',
-      anonymizedAt: null,
-      archive: null,
+    for (const id of [a, b])
+      await db.pool.query(
+        `INSERT INTO member_branches (member_id, branch_id, status) VALUES ($1, $2, 'simpatisan')`,
+        [id, TIMUR],
+      )
+    expect(await e.anonymizeSubject(PUSAT, a)).toBe('ok')
+    expect(await m.getMember(TIMUR, a)).toMatchObject({
+      fullName: 'Anggota anonim',
+      birthYear: 1985,
     })
+    expect(await e.eraseSubject(PUSAT, b)).toBe('ok')
+    expect(await m.getMember(TIMUR, b)).toBeNull()
+    expect(
+      (
+        await db.pool.query('SELECT count(*)::int AS n FROM member_branches WHERE member_id = $1', [
+          b,
+        ])
+      ).rows[0].n,
+    ).toBe(0)
   })
 })

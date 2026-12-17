@@ -9,7 +9,7 @@ import { guard } from './guard'
 const LIST = '/admin/jemaat'
 const ERASE_WORD = 'HAPUS'
 
-const RESULT_ERRORS = { not_found: 'isian', already: 'anonim', multi_cabang: 'cabang' } as const
+const RESULT_ERRORS = { not_found: 'isian', already: 'anonim' } as const
 
 /** Anonimkan: butuh member.erase dan centang "mengerti". Tidak bisa dibatalkan. Audit hanya id. */
 export async function anonymizeMemberAction(formData: FormData) {

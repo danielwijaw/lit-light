@@ -12,6 +12,7 @@ const members = {
   listHouseholds: vi.fn(),
   createMember: vi.fn(),
   updateMember: vi.fn(),
+  memberBranches: vi.fn(),
 }
 vi.mock('@/lib/auth/session', () => ({ getSession: () => getSession() }))
 vi.mock('@/lib/data/grants', () => ({ getGrants: () => getGrants() }))
@@ -24,6 +25,7 @@ vi.mock('@/lib/data/members', () => ({
   listHouseholds: (...a: unknown[]) => members.listHouseholds(...a),
   createMember: (...a: unknown[]) => members.createMember(...a),
   updateMember: (...a: unknown[]) => members.updateMember(...a),
+  memberBranches: (...a: unknown[]) => members.memberBranches(...a),
 }))
 const family = {
   getFamily: vi.fn(),
@@ -107,6 +109,7 @@ beforeEach(() => {
     ...Object.values(family),
   ])
     m.mockReset()
+  members.memberBranches.mockResolvedValue([])
   family.getFamily.mockResolvedValue({
     parents: [],
     children: [],
@@ -381,7 +384,6 @@ describe('/admin/jemaat/[id] hak data', () => {
     expect(html).toContain('Jemaat dianonimkan')
     expect(html).toContain('ketik HAPUS')
     expect(await detail(ID, { galat: 'anonim' })).toContain('sudah dianonimkan')
-    expect(await detail(ID, { galat: 'cabang' })).toContain('cabang lain')
   })
   it('daftar menampilkan pesan setelah hapus', async () => {
     expect(await list({ ok: 'dihapus' })).toContain('dihapus permanen')
@@ -405,5 +407,31 @@ describe('/admin/jemaat/[id] arsip', () => {
     expect(html).toContain('Jemaat diarsipkan.')
     expect(html).toContain('Status arsip jemaat ini sudah berubah')
     expect(await detail(ID, { ok: 'dipulihkan' })).toContain('dipulihkan ke daftar aktif')
+  })
+})
+
+describe('/admin/jemaat/[id] lintas cabang', () => {
+  it('Admin Gereja melihat keanggotaan dan pilihan cabang tujuan; Sekretaris tidak', async () => {
+    members.memberBranches.mockResolvedValue([{ branchId: 'b1', status: 'tetap', archived: false }])
+    const html = await detail()
+    expect(html).toContain('Cabang Pusat — Jemaat tetap')
+    expect(html).toContain('Pindahkan ke cabang lain')
+    expect(html).toContain('Cabang Timur')
+    getGrants.mockResolvedValue([{ role: 'secretary', branchId: 'b1' }])
+    expect(await detail()).not.toContain('Pindahkan ke cabang lain')
+  })
+  it('tanpa tujuan bila sudah aktif di cabang lain atau diarsipkan; daftar menampilkan pesan pindah', async () => {
+    members.memberBranches.mockResolvedValue([
+      { branchId: 'b1', status: 'tetap', archived: false },
+      { branchId: 'b2', status: 'tetap', archived: false },
+    ])
+    expect(await detail()).not.toContain('Pindahkan ke cabang lain')
+    members.memberBranches.mockResolvedValue([{ branchId: 'b1', status: 'tetap', archived: false }])
+    members.getMember.mockResolvedValue(row({ archive: { on: '2026-11-01', reason: 'pindah' } }))
+    expect(await detail()).not.toContain('Pindahkan ke cabang lain')
+    expect(await detail(ID, { galat: 'tujuan' })).toContain('Cabang tujuan tidak sah')
+    expect(await detail(ID, { galat: 'ada' })).toContain('sudah aktif di cabang itu')
+    expect(await detail(ID, { ok: 'cabang' })).toContain('didaftarkan juga')
+    expect(await list({ ok: 'dipindah' })).toContain('dipindahkan ke cabang tujuan')
   })
 })

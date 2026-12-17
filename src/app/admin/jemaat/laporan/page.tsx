@@ -1,10 +1,11 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { managedBranchId } from '@/lib/auth/branch'
+import { isAllBranches, managedBranchId } from '@/lib/auth/branch'
 import { can } from '@/lib/auth/permissions'
 import { getSession } from '@/lib/auth/session'
+import { listBranches } from '@/lib/data/branches'
 import { getGrants } from '@/lib/data/grants'
-import { listAllMembers } from '@/lib/data/members'
+import { listAllMembers, listCombinedMembers } from '@/lib/data/members'
 import {
   ADULT_AGE,
   buildReport,
@@ -14,6 +15,7 @@ import {
   SIDI_AGE_MIN,
 } from '@/lib/members/report'
 import { BRANCH_STATUS_LABELS, type BranchStatus } from '@/lib/members/schema'
+import { BranchBar } from '../../BranchBar'
 
 // Memuat data pribadi jemaat: dirender per permintaan, tanpa cache bersama.
 export const instant = false
@@ -71,7 +73,11 @@ function Section({
   )
 }
 
-export default async function LaporanJemaat() {
+export default async function LaporanJemaat({
+  searchParams,
+}: {
+  searchParams: Promise<{ cabang?: string }>
+}) {
   const session = await getSession()
   if (!session) redirect('/admin/masuk')
 
@@ -87,15 +93,41 @@ export default async function LaporanJemaat() {
   }
 
   const now = todayWib()
-  const r = buildReport(await listAllMembers(branchId, 'all'), now)
+  // Gabungan semua cabang hanya untuk Admin Gereja; tiap orang dihitung sekali.
+  const combined = (await searchParams).cabang === 'semua' && isAllBranches(user.grants)
+  const r = buildReport(
+    combined ? await listCombinedMembers() : await listAllMembers(branchId, 'all'),
+    now,
+  )
   const month = MONTHS[now.getUTCMonth()]
 
+  const branches = isAllBranches(user.grants) ? await listBranches() : []
   return (
     <main className="mx-auto flex max-w-2xl flex-col gap-8 px-6 py-12">
       <Link className="underline" href="/admin/jemaat">
         Kembali ke daftar
       </Link>
-      <h1 className="text-2xl font-semibold text-primary">Laporan jemaat</h1>
+      <h1 className="text-2xl font-semibold text-primary">
+        Laporan jemaat{combined && ' — semua cabang'}
+      </h1>
+      {isAllBranches(user.grants) &&
+        (combined ? (
+          <Link className="underline" href="/admin/jemaat/laporan">
+            Lihat satu cabang saja
+          </Link>
+        ) : (
+          <>
+            <BranchBar
+              grants={user.grants}
+              branches={branches}
+              current={branchId}
+              back="/admin/jemaat/laporan"
+            />
+            <Link className="underline" href="/admin/jemaat/laporan?cabang=semua">
+              Lihat gabungan semua cabang
+            </Link>
+          </>
+        ))}
 
       <Section id="ringkas" title="Ringkasan">
         <dl className="grid grid-cols-2 gap-2">

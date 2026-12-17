@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { getPool } from '@/lib/db/client'
 import { getEnv } from '@/lib/env'
+import { DEMO_BRANCHES } from '@/lib/mock/fixtures'
 import {
   type ArchiveInput,
   type ArchiveReason,
@@ -136,6 +137,12 @@ const SELECT = `
     FROM members m
     JOIN member_branches mb ON mb.member_id = m.id AND mb.branch_id = $1
     LEFT JOIN households h ON h.id = m.household_id`
+
+// Tanpa filter cabang: satu baris per orang (DISTINCT ON), dipilih pemanggil lewat ORDER BY.
+const SELECT_ANY = SELECT.replace('SELECT m.id', 'SELECT DISTINCT ON (m.id) m.id').replace(
+  ' AND mb.branch_id = $1',
+  '',
+)
 
 const num = (v: unknown) => (v === null || v === undefined ? null : Number(v))
 const toRow = (x: Record<string, unknown>): MemberRow => ({
@@ -348,7 +355,7 @@ export async function updateMember(
     if (!m || m.anonymizedAt || m.archive) return { ok: false, reason: 'not_found' }
     const household = mockHousehold(branchId, input.household)
     if (household === 'bad') return { ok: false, reason: 'household' }
-    Object.assign(m, {
+    const person = {
       fullName: input.fullName,
       nickname: input.nickname,
       sex: input.sex,
@@ -360,6 +367,10 @@ export async function updateMember(
       baptizedOn: input.baptizedOn,
       sidiOn: input.sidiOn,
       marriedOn: input.marriedOn,
+    }
+    // Satu orang, satu data: baris di cabang lain (mode mock menyimpan satu baris per cabang) ikut berubah.
+    for (const x of members.filter((r) => r.id === id)) Object.assign(x, person)
+    Object.assign(m, {
       branchStatus: input.branchStatus,
       // `none` pada pengubahan = "tidak diubah"? Tidak: formulir selalu mengirim pilihan lengkap, jadi `none` melepas.
       household,
@@ -422,17 +433,8 @@ export async function listAllMembers(
   return r.rows.map(toRow)
 }
 
-export type EraseResult = 'ok' | 'not_found' | 'already' | 'multi_cabang'
+export type EraseResult = 'ok' | 'not_found' | 'already'
 export const ANON_NAME = 'Anggota anonim'
-
-/** Anggota yang juga terdaftar di cabang lain tidak boleh dihapus/dianonimkan dari satu cabang saja. */
-async function inOtherBranch(branchId: string, id: string): Promise<boolean> {
-  const r = await getPool().query(
-    `SELECT 1 FROM member_branches WHERE member_id = $1 AND branch_id <> $2 LIMIT 1`,
-    [id, branchId],
-  )
-  return r.rows.length > 0
-}
 
 const dropEmptyMockHousehold = (householdId: string | undefined) => {
   if (householdId && !members.some((m) => m.household?.id === householdId)) {
@@ -456,24 +458,24 @@ export async function anonymizeMember(
   if (found.anonymizedAt) return 'already'
 
   if (getEnv().USE_MOCK_DATA) {
-    const m = members.find((x) => x.id === id)!
-    const oldHousehold = m.household?.id
-    Object.assign(m, {
-      fullName: ANON_NAME,
-      nickname: '',
-      wa: '',
-      birthDay: null,
-      birthMonth: null,
-      baptizedOn: null,
-      sidiOn: null,
-      marriedOn: null,
-      household: null,
-      anonymizedAt: now.toISOString(),
-    })
+    const oldHousehold = members.find((x) => x.id === id)!.household?.id
+    // Data pribadi satu orang dihapus di semua cabang tempat ia terdaftar.
+    for (const m of members.filter((x) => x.id === id))
+      Object.assign(m, {
+        fullName: ANON_NAME,
+        nickname: '',
+        wa: '',
+        birthDay: null,
+        birthMonth: null,
+        baptizedOn: null,
+        sidiOn: null,
+        marriedOn: null,
+        household: null,
+        anonymizedAt: now.toISOString(),
+      })
     dropEmptyMockHousehold(oldHousehold)
     return 'ok'
   }
-  if (await inOtherBranch(branchId, id)) return 'multi_cabang'
   const r = await getPool().query(
     `WITH old AS (SELECT household_id FROM members WHERE id = $1 AND anonymized_at IS NULL),
           m AS (
@@ -499,13 +501,11 @@ export async function deleteMember(branchId: string, id: string): Promise<EraseR
   if (!found) return 'not_found'
 
   if (getEnv().USE_MOCK_DATA) {
-    const i = members.findIndex((x) => x.id === id)
-    const oldHousehold = members[i].household?.id
-    members.splice(i, 1)
+    const oldHousehold = members.find((x) => x.id === id)!.household?.id
+    for (let i = members.length - 1; i >= 0; i--) if (members[i].id === id) members.splice(i, 1)
     dropEmptyMockHousehold(oldHousehold)
     return 'ok'
   }
-  if (await inOtherBranch(branchId, id)) return 'multi_cabang'
   const r = await getPool().query(
     `WITH old AS (SELECT household_id FROM members WHERE id = $1),
           del AS (DELETE FROM members WHERE id = $1 RETURNING id),
@@ -593,4 +593,120 @@ export async function listArchived(branchId: string): Promise<ArchivedItem[]> {
     [branchId],
   )
   return r.rows.map((x) => toItem(toRow(x)))
+}
+
+// ── Lintas cabang ────────────────────────────────────────────────────────────
+
+export type BranchMembership = { branchId: string; status: BranchStatus; archived: boolean }
+export type CrossResult = 'ok' | 'not_found' | 'already' | 'exists'
+
+/** Keanggotaan satu orang di semua cabang (id cabang + status). Pemanggil wajib membatasi siapa yang boleh melihatnya. */
+export async function memberBranches(id: string): Promise<BranchMembership[]> {
+  if (getEnv().USE_MOCK_DATA) {
+    return members
+      .filter((m) => m.id === id)
+      .map((m) => ({ branchId: m.branchId, status: m.branchStatus, archived: Boolean(m.archive) }))
+  }
+  const r = await getPool().query(
+    `SELECT mb.branch_id, mb.status, mb.left_on FROM member_branches mb
+       JOIN branches b ON b.id = mb.branch_id WHERE mb.member_id = $1 ORDER BY b.created_at, b.id`,
+    [id],
+  )
+  return r.rows.map((x) => ({
+    branchId: String(x.branch_id),
+    status: x.status as BranchStatus,
+    archived: Boolean(x.left_on),
+  }))
+}
+
+/**
+ * Daftarkan juga di cabang lain (tetap aktif di cabang asal). Bila di sana pernah diarsipkan, diaktifkan kembali.
+ * Pemanggil wajib sudah memeriksa `member.write` di KEDUA cabang dan bahwa cabang tujuan nyata.
+ */
+export async function joinBranch(
+  fromBranch: string,
+  id: string,
+  toBranch: string,
+  status: BranchStatus,
+): Promise<CrossResult> {
+  const found = await getMember(fromBranch, id)
+  if (!found) return 'not_found'
+  if (getEnv().USE_MOCK_DATA) {
+    const there = members.find((m) => m.id === id && m.branchId === toBranch)
+    if (there && !there.archive) return 'exists'
+    if (there) Object.assign(there, { archive: null, branchStatus: status })
+    else members.push({ ...found, branchId: toBranch, branchStatus: status, archive: null })
+    return 'ok'
+  }
+  const r = await getPool().query(
+    `INSERT INTO member_branches (member_id, branch_id, status, is_primary, joined_on)
+     SELECT $1, $3, $4, false, current_date
+      WHERE EXISTS (SELECT 1 FROM member_branches WHERE member_id = $1 AND branch_id = $2)
+     ON CONFLICT (member_id, branch_id) DO UPDATE
+        SET status = $4, left_on = NULL, left_reason = NULL, joined_on = current_date
+      WHERE member_branches.left_on IS NOT NULL
+     RETURNING member_id`,
+    [id, fromBranch, toBranch, status],
+  )
+  return r.rows.length ? 'ok' : 'exists'
+}
+
+/**
+ * Pindahkan ke cabang lain: diarsipkan di cabang asal (alasan "pindah") dan aktif di cabang tujuan sebagai
+ * "pindahan"; cabang utama ikut berpindah. Satu pernyataan, jadi atomik. Izin seperti `joinBranch`.
+ */
+export async function transferMember(
+  fromBranch: string,
+  id: string,
+  toBranch: string,
+  on: string,
+): Promise<CrossResult> {
+  const found = await getMember(fromBranch, id)
+  if (!found) return 'not_found'
+  if (found.archive) return 'already'
+  if (getEnv().USE_MOCK_DATA) {
+    const there = members.find((m) => m.id === id && m.branchId === toBranch)
+    if (there && !there.archive) return 'exists'
+    const here = members.find((m) => m.id === id && m.branchId === fromBranch)!
+    here.archive = { on, reason: 'pindah' }
+    if (there) Object.assign(there, { archive: null, branchStatus: 'pindahan' })
+    else members.push({ ...here, branchId: toBranch, branchStatus: 'pindahan', archive: null })
+    return 'ok'
+  }
+  const r = await getPool().query(
+    `WITH was AS (
+       SELECT is_primary FROM member_branches WHERE member_id = $1 AND branch_id = $2 AND left_on IS NULL
+     ), src AS (
+       UPDATE member_branches SET left_on = $4, left_reason = 'pindah', is_primary = false
+        WHERE member_id = $1 AND branch_id = $2 AND left_on IS NULL
+          AND NOT EXISTS (SELECT 1 FROM member_branches t WHERE t.member_id = $1 AND t.branch_id = $3 AND t.left_on IS NULL)
+        RETURNING member_id
+     ), dst AS (
+       INSERT INTO member_branches (member_id, branch_id, status, is_primary, joined_on)
+       SELECT member_id, $3, 'pindahan', COALESCE((SELECT is_primary FROM was), false), $4 FROM src
+       ON CONFLICT (member_id, branch_id) DO UPDATE
+          SET status = 'pindahan', left_on = NULL, left_reason = NULL, is_primary = EXCLUDED.is_primary, joined_on = EXCLUDED.joined_on
+       RETURNING member_id
+     )
+     SELECT member_id FROM dst`,
+    [id, fromBranch, toBranch, on],
+  )
+  return r.rows.length ? 'ok' : 'exists'
+}
+
+/** Seluruh jemaat gereja, tiap orang sekali (laporan gabungan). Memilih keanggotaan yang masih aktif, lalu yang utama. */
+export async function listCombinedMembers(): Promise<MemberRow[]> {
+  if (getEnv().USE_MOCK_DATA) {
+    for (const b of DEMO_BRANCHES) seedMock(b.id)
+    const best = new Map<string, MockMember>()
+    for (const m of members) {
+      const cur = best.get(m.id)
+      if (!cur || (cur.archive && !m.archive)) best.set(m.id, m)
+    }
+    return [...best.values()].slice(0, ALL_LIMIT).map((m) => ({ ...m }))
+  }
+  const r = await getPool().query(
+    `${SELECT_ANY} ORDER BY m.id, (mb.left_on IS NULL) DESC, mb.is_primary DESC LIMIT ${ALL_LIMIT}`,
+  )
+  return r.rows.map(toRow)
 }

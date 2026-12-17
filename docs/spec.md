@@ -73,6 +73,7 @@ Bendahara tidak melihat data jemaat (data minimum). Peran dan matriks ini usulan
 - Konten (halaman, jadwal, warta, pengumuman, kalender, keuangan, petugas) punya `branch_id`; `NULL` = berlaku untuk semua cabang.
 - Role pengurus dibatasi per cabang (`user_roles.branch_id`); Admin Gereja = semua cabang.
 - Laporan per cabang atau gabungan; jemaat di dua cabang dihitung sekali di laporan gabungan.
+- Admin Gereja memilih cabang yang dikelola (cookie berisi id cabang saja); jemaat bisa didaftarkan di cabang lain atau dipindahkan, dengan izin tulis di kedua cabang (progress D-41).
 
 ---
 

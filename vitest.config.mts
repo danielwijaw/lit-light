@@ -5,6 +5,7 @@ export default defineConfig({
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   test: {
     environment: 'node',
+    setupFiles: ['tests/setup.ts'],
     // Tes integrasi menyalakan Postgres WASM (PGlite) paralel; di mesin sibuk (coverage) 5–10 dtk default terlalu mepet.
     testTimeout: 20_000,
     hookTimeout: 60_000,

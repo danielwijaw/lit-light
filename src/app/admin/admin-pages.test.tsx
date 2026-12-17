@@ -10,6 +10,13 @@ vi.mock('@/lib/auth/session', () => ({ getSession: () => getSession() }))
 vi.mock('@/lib/data/grants', () => ({ getGrants: () => getGrants() }))
 vi.mock('@/lib/data/audit', () => ({ listAudit: () => listAudit() }))
 vi.mock('@/lib/data/church', () => ({ getChurchProfile: () => getChurchProfile() }))
+vi.mock('@/lib/data/weeks', () => ({ getPrimaryBranchId: async () => 'b1' }))
+vi.mock('@/lib/data/branches', () => ({
+  listBranches: async () => [
+    { id: 'b1', name: 'Pusat' },
+    { id: 'b2', name: 'Timur' },
+  ],
+}))
 vi.mock('@/lib/env', () => ({ getEnv: () => ({ USE_MOCK_DATA: mock }) }))
 vi.mock('./masuk/actions', () => ({ signInAction: vi.fn(), signOutAction: vi.fn() }))
 vi.mock('next/navigation', () => ({

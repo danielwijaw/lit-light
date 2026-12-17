@@ -1,11 +1,13 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { managedBranchId } from '@/lib/auth/branch'
+import { isAllBranches, managedBranchId } from '@/lib/auth/branch'
 import { can } from '@/lib/auth/permissions'
 import { getSession } from '@/lib/auth/session'
+import { listBranches } from '@/lib/data/branches'
 import { getGrants } from '@/lib/data/grants'
 import { listMembers } from '@/lib/data/members'
 import { BRANCH_STATUS_LABELS } from '@/lib/members/schema'
+import { BranchBar } from '../BranchBar'
 import { MemberSearch } from './MemberSearch'
 
 // Memuat data pribadi jemaat: dirender per permintaan, tanpa cache bersama.
@@ -15,7 +17,10 @@ const GALAT: Record<string, string> = {
   izin: 'Peran Anda belum diizinkan melakukan itu.',
   isian: 'Data tidak dapat diproses.',
 }
-const OK: Record<string, string> = { dihapus: 'Data jemaat dihapus permanen.' }
+const OK: Record<string, string> = {
+  dihapus: 'Data jemaat dihapus permanen.',
+  dipindah: 'Jemaat dipindahkan ke cabang tujuan.',
+}
 
 export default async function DaftarJemaat({
   searchParams,
@@ -40,9 +45,11 @@ export default async function DaftarJemaat({
   const after = q.setelah && /^[0-9a-f-]{36}$/i.test(q.setelah) ? q.setelah : undefined
   const { items, next } = await listMembers(branchId, after)
 
+  const branches = isAllBranches(user.grants) ? await listBranches() : []
   return (
     <main className="mx-auto flex max-w-2xl flex-col gap-8 px-6 py-12">
       <h1 className="text-2xl font-semibold text-primary">Jemaat</h1>
+      <BranchBar grants={user.grants} branches={branches} current={branchId} back="/admin/jemaat" />
       {q.galat && (
         <p role="alert" className="rounded-xl bg-red-100 p-4 text-red-900">
           {GALAT[q.galat] ?? 'Terjadi kesalahan.'}

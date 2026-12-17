@@ -101,7 +101,6 @@ describe('anonymizeMemberAction', () => {
     expect(erasure.anonymizeSubject).not.toHaveBeenCalled()
     for (const [r, galat] of [
       ['already', 'anonim'],
-      ['multi_cabang', 'cabang'],
       ['not_found', 'isian'],
     ] as const) {
       erasure.anonymizeSubject.mockResolvedValue(r)
@@ -135,8 +134,6 @@ describe('eraseMemberAction', () => {
     )
   })
   it('gagal → kembali ke halaman jemaat dengan galat; tanpa izin ditolak', async () => {
-    erasure.eraseSubject.mockResolvedValue('multi_cabang')
-    await expect(eraseMemberAction(ok())).rejects.toThrow('galat=cabang')
     erasure.eraseSubject.mockResolvedValue('not_found')
     await expect(eraseMemberAction(ok())).rejects.toThrow('galat=isian')
     expect(recordAudit).not.toHaveBeenCalled()

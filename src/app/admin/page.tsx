@@ -1,11 +1,14 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
+import { isAllBranches, managedBranchId } from '@/lib/auth/branch'
 import { can, ROLE_LABELS } from '@/lib/auth/permissions'
 import { getSession } from '@/lib/auth/session'
 import { listAudit } from '@/lib/data/audit'
+import { listBranches } from '@/lib/data/branches'
 import { getChurchProfile } from '@/lib/data/church'
 import { getGrants } from '@/lib/data/grants'
 import { getEnv } from '@/lib/env'
+import { BranchBar } from './BranchBar'
 import { signOutAction } from './masuk/actions'
 
 // Area pengurus sengaja memblokir & dirender per permintaan: nonce CSP tidak kompatibel dengan shell statis.
@@ -29,10 +32,12 @@ export default async function AdminHome() {
 
   const user = { id: session.user.id, grants: await getGrants(session.user.id) }
   const church = await getChurchProfile()
+  const branchId = await managedBranchId(user.grants)
   const canReadAudit = can(user, 'audit.read', null)
   const audit = canReadAudit ? await listAudit(10) : []
   const mock = getEnv().USE_MOCK_DATA
 
+  const branches = isAllBranches(user.grants) ? await listBranches() : []
   return (
     <main className="mx-auto flex max-w-2xl flex-col gap-6 px-6 py-16">
       {mock && (
@@ -41,6 +46,9 @@ export default async function AdminHome() {
         </p>
       )}
       <h1 className="text-2xl font-semibold text-primary">Shalom, {session.user.name}</h1>
+      {branchId && (
+        <BranchBar grants={user.grants} branches={branches} current={branchId} back="/admin" />
+      )}
 
       <section aria-labelledby="peran" className="flex flex-col gap-1">
         <h2 id="peran" className="text-xl font-semibold">
