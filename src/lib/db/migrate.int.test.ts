@@ -28,6 +28,7 @@ describe('migrasi pada Postgres sungguhan (PGlite)', () => {
       '003_rbac_audit.sql',
       '004_weeks.sql',
       '005_guests.sql',
+      '006_events.sql',
     ])
     expect(await tables()).toEqual(
       expect.arrayContaining([

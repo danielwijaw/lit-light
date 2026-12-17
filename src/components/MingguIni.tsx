@@ -96,6 +96,10 @@ export function MingguIni(props: {
           <span>Pakaian, lama ibadah, anak-anak, parkir. Semua terjawab di sini.</span>
         </Link>
 
+        <Link href="/kalender" className="inline-flex min-h-12 items-center self-start underline">
+          Lihat kalender acara
+        </Link>
+
         {week && week.announcements.length > 0 && (
           <section aria-labelledby="kabar" className="flex flex-col gap-3">
             <h2 id="kabar" className="text-xl font-semibold">
