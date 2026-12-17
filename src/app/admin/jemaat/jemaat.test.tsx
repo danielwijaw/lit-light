@@ -1,0 +1,293 @@
+import { renderToStaticMarkup } from 'react-dom/server'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+const getSession = vi.fn()
+const getGrants = vi.fn()
+const authorize = vi.fn()
+const recordAudit = vi.fn()
+const members = {
+  listMembers: vi.fn(),
+  searchMembers: vi.fn(),
+  getMember: vi.fn(),
+  listHouseholds: vi.fn(),
+  createMember: vi.fn(),
+  updateMember: vi.fn(),
+}
+vi.mock('@/lib/auth/session', () => ({ getSession: () => getSession() }))
+vi.mock('@/lib/data/grants', () => ({ getGrants: () => getGrants() }))
+vi.mock('@/lib/data/audit', () => ({ recordAudit: (e: unknown) => recordAudit(e) }))
+vi.mock('@/lib/data/weeks', () => ({ getPrimaryBranchId: async () => 'b1' }))
+vi.mock('@/lib/data/members', () => ({
+  listMembers: (...a: unknown[]) => members.listMembers(...a),
+  searchMembers: (...a: unknown[]) => members.searchMembers(...a),
+  getMember: (...a: unknown[]) => members.getMember(...a),
+  listHouseholds: (...a: unknown[]) => members.listHouseholds(...a),
+  createMember: (...a: unknown[]) => members.createMember(...a),
+  updateMember: (...a: unknown[]) => members.updateMember(...a),
+}))
+vi.mock('@/lib/auth/authorize', async (orig) => ({
+  ...(await orig<typeof import('@/lib/auth/authorize')>()),
+  authorize: (...a: unknown[]) => authorize(...a),
+}))
+vi.mock('next/navigation', () => ({
+  redirect: (url: string) => {
+    throw new Error(`REDIRECT:${url}`)
+  },
+  notFound: () => {
+    throw new Error('NOT_FOUND')
+  },
+}))
+
+import { ForbiddenError } from '@/lib/auth/authorize'
+import { searchMembersAction, saveMemberAction } from './actions'
+import DaftarJemaat from './page'
+import JemaatBaru from './baru/page'
+import DetailJemaat from './[id]/page'
+
+const ID = '11111111-1111-4111-8111-111111111111'
+const form = (o: Record<string, string>) => {
+  const f = new FormData()
+  for (const [k, v] of Object.entries(o)) f.set(k, v)
+  return f
+}
+const row = (o = {}) => ({
+  id: ID,
+  fullName: 'Andi Contoh',
+  nickname: '',
+  sex: 'L',
+  birthDay: 3,
+  birthMonth: 5,
+  birthYear: 1978,
+  wa: '',
+  lifeStatus: 'hidup',
+  baptizedOn: null,
+  sidiOn: null,
+  marriedOn: null,
+  branchStatus: 'tetap',
+  household: { id: ID, name: 'Keluarga Contoh', address: 'Jl. Fiktif 1' },
+  ...o,
+})
+const item = (o = {}) => ({
+  id: ID,
+  fullName: 'Andi Contoh',
+  nickname: '',
+  lifeStatus: 'hidup',
+  branchStatus: 'tetap',
+  householdName: 'Keluarga Contoh',
+  ...o,
+})
+const list = async (q = {}) =>
+  renderToStaticMarkup(await DaftarJemaat({ searchParams: Promise.resolve(q) }))
+const baru = async (q = {}) =>
+  renderToStaticMarkup(await JemaatBaru({ searchParams: Promise.resolve(q) }))
+const detail = async (id = ID, q = {}) =>
+  renderToStaticMarkup(
+    await DetailJemaat({ params: Promise.resolve({ id }), searchParams: Promise.resolve(q) }),
+  )
+
+beforeEach(() => {
+  for (const m of [getSession, getGrants, authorize, recordAudit, ...Object.values(members)])
+    m.mockReset()
+  getSession.mockResolvedValue({ user: { id: 'u1' } })
+  getGrants.mockResolvedValue([{ role: 'church_admin', branchId: null }])
+  authorize.mockResolvedValue({})
+  members.listMembers.mockResolvedValue({ items: [item()], next: null })
+  members.listHouseholds.mockResolvedValue([{ id: ID, name: 'Keluarga Contoh' }])
+  members.getMember.mockResolvedValue(row())
+})
+
+describe('/admin/jemaat (daftar)', () => {
+  it('tanpa sesi → masuk; bendahara tanpa member.read → pesan', async () => {
+    getSession.mockResolvedValue(null)
+    await expect(list()).rejects.toThrow('REDIRECT:/admin/masuk')
+    getSession.mockResolvedValue({ user: { id: 'u1' } })
+    getGrants.mockResolvedValue([{ role: 'treasurer', branchId: 'b1' }])
+    expect(await list()).toContain('belum diizinkan melihat data jemaat')
+    expect(members.listMembers).not.toHaveBeenCalled()
+  })
+  it('daftar, tombol tambah (member.write), pencarian, dan tautan halaman berikutnya', async () => {
+    members.listMembers.mockResolvedValue({
+      items: [
+        item(),
+        item({
+          id: '22222222-2222-4222-8222-222222222222',
+          fullName: 'Bapak',
+          householdName: '',
+          lifeStatus: 'meninggal',
+          branchStatus: 'simpatisan',
+        }),
+      ],
+      next: ID,
+    })
+    const html = await list({ galat: 'izin' })
+    expect(html).toContain('Andi Contoh')
+    expect(html).toContain('Keluarga Contoh')
+    expect(html).toContain('(Simpatisan)')
+    expect(html).toContain('almarhum/ah')
+    expect(html).toContain('Tambah jemaat')
+    expect(html).toContain('role="search"')
+    expect(html).toContain(`href="/admin/jemaat?setelah=${ID}"`)
+    expect(html).toContain('belum diizinkan melakukan itu')
+  })
+  it('Gembala dapat melihat tetapi tidak menambah; kursor tidak sah diabaikan; kosong', async () => {
+    getGrants.mockResolvedValue([{ role: 'pastor', branchId: 'b1' }])
+    members.listMembers.mockResolvedValue({ items: [], next: null })
+    const html = await list({ setelah: "x'; DROP TABLE members" })
+    expect(html).not.toContain('Tambah jemaat')
+    expect(html).toContain('Belum ada jemaat tercatat')
+    expect(members.listMembers).toHaveBeenCalledWith('b1', undefined)
+    await list({ setelah: ID })
+    expect(members.listMembers).toHaveBeenLastCalledWith('b1', ID)
+  })
+  it('pesan galat tak dikenal', async () => {
+    expect(await list({ galat: 'aneh' })).toContain('Terjadi kesalahan')
+  })
+})
+
+describe('/admin/jemaat/baru dan /[id]', () => {
+  it('form tambah: tanpa kolom NIK/KK/KTP; galat ditampilkan; tanpa izin → pesan', async () => {
+    const html = await baru({ galat: 'rumah' })
+    expect(html).toContain('name="fullName"')
+    expect(html).toContain('Tambah jemaat')
+    expect(html).toContain('Keluarga Contoh')
+    expect(html).toContain('tidak ditemukan di cabang ini')
+    expect(html.toLowerCase()).not.toMatch(/\bnik\b|\bktp\b|kartu keluarga/)
+    expect(await baru({ galat: 'x' })).toContain('Terjadi kesalahan')
+    getSession.mockResolvedValue(null)
+    await expect(baru()).rejects.toThrow('REDIRECT:/admin/masuk')
+    getSession.mockResolvedValue({ user: { id: 'u1' } })
+    getGrants.mockResolvedValue([{ role: 'pastor', branchId: 'b1' }])
+    expect(await baru()).toContain('belum diizinkan menambah')
+  })
+  it('detail: ringkasan, usia, form terisi, status', async () => {
+    const html = await detail(ID, { ok: 'dibuat' })
+    expect(html).toContain('Andi Contoh')
+    expect(html).toContain('3 Mei 1978')
+    expect(html).toContain('tahun)')
+    expect(html).toContain('Jemaat ditambahkan.')
+    expect(html).toContain('value="Andi Contoh"')
+    expect(html).toContain('Simpan perubahan')
+    expect(html).toContain('Jl. Fiktif 1')
+    expect(await detail(ID, { ok: 'diubah', galat: 'isian' })).toContain('Perubahan tersimpan.')
+  })
+  it('detail anak: catatan persetujuan; tanpa tanggal lahir/rumah tangga; galat tak dikenal', async () => {
+    const year = new Date().getUTCFullYear() - 5
+    expect(await detail(ID, {})).not.toContain('Anak di bawah 18')
+    members.getMember.mockResolvedValue(row({ birthYear: year }))
+    expect(await detail()).toContain('Anak di bawah 18 tahun')
+    members.getMember.mockResolvedValue(
+      row({ birthDay: null, birthMonth: null, birthYear: null, household: null }),
+    )
+    const html = await detail(ID, { galat: 'zzz' })
+    expect(html).not.toContain('Lahir')
+    expect(html).not.toContain('Rumah tangga</dt>')
+    expect(html).toContain('Terjadi kesalahan')
+  })
+  it('detail: Gembala hanya melihat; tidak ditemukan / id tak sah → 404; tanpa izin', async () => {
+    getGrants.mockResolvedValue([{ role: 'pastor', branchId: 'b1' }])
+    expect(await detail()).toContain('hanya dapat melihat')
+    members.getMember.mockResolvedValue(null)
+    await expect(detail()).rejects.toThrow('NOT_FOUND')
+    members.getMember.mockClear()
+    await expect(detail('bukan-id')).rejects.toThrow('NOT_FOUND')
+    expect(members.getMember).not.toHaveBeenCalled()
+    getGrants.mockResolvedValue([{ role: 'treasurer', branchId: 'b1' }])
+    expect(await detail()).toContain('belum diizinkan melihat')
+    getSession.mockResolvedValue(null)
+    await expect(detail()).rejects.toThrow('REDIRECT:/admin/masuk')
+  })
+})
+
+describe('saveMemberAction', () => {
+  const valid = (o: Record<string, string> = {}) => form({ fullName: 'Budi', ...o })
+  it('tambah: authz member.write → simpan → audit tanpa data pribadi → ke detail', async () => {
+    members.createMember.mockResolvedValue({ ok: true, id: ID })
+    await expect(saveMemberAction(valid({ wa: '0812-3456-7890' }))).rejects.toThrow(
+      `REDIRECT:/admin/jemaat/${ID}?ok=dibuat`,
+    )
+    expect(authorize).toHaveBeenCalledWith('member.write', 'b1')
+    expect(members.createMember).toHaveBeenCalledWith(
+      'b1',
+      expect.objectContaining({ fullName: 'Budi', wa: '6281234567890' }),
+    )
+    const audit = recordAudit.mock.calls[0][0]
+    expect(audit).toMatchObject({
+      action: 'member.created',
+      targetType: 'member',
+      targetId: ID,
+      branchId: 'b1',
+    })
+    expect(JSON.stringify(audit)).not.toContain('Budi')
+    expect(JSON.stringify(audit)).not.toContain('6281234567890')
+  })
+  it('ubah: memanggil updateMember dengan id', async () => {
+    members.updateMember.mockResolvedValue({ ok: true, id: ID })
+    await expect(saveMemberAction(valid({ id: ID }))).rejects.toThrow(`?ok=diubah`)
+    expect(members.updateMember).toHaveBeenCalledWith('b1', ID, expect.anything())
+    expect(recordAudit).toHaveBeenCalledWith(expect.objectContaining({ action: 'member.updated' }))
+  })
+  it('isian salah → kembali dengan galat, tidak menyimpan', async () => {
+    await expect(saveMemberAction(form({ fullName: '' }))).rejects.toThrow(
+      'REDIRECT:/admin/jemaat/baru?galat=isian',
+    )
+    await expect(saveMemberAction(valid({ id: ID, wa: '12' }))).rejects.toThrow(
+      `/admin/jemaat/${ID}?galat=isian`,
+    )
+    await expect(saveMemberAction(valid({ id: 'bukan-uuid' }))).rejects.toThrow(
+      'REDIRECT:/admin/jemaat?galat=isian',
+    )
+    expect(members.createMember).not.toHaveBeenCalled()
+    expect(members.updateMember).not.toHaveBeenCalled()
+  })
+  it('rumah tangga tidak sah / jemaat tidak ditemukan', async () => {
+    members.createMember.mockResolvedValue({ ok: false, reason: 'household' })
+    await expect(saveMemberAction(valid())).rejects.toThrow('/admin/jemaat/baru?galat=rumah')
+    members.updateMember.mockResolvedValue({ ok: false, reason: 'not_found' })
+    await expect(saveMemberAction(valid({ id: ID }))).rejects.toThrow(
+      `/admin/jemaat/${ID}?galat=isian`,
+    )
+    expect(recordAudit).not.toHaveBeenCalled()
+  })
+  it('tanpa sesi, tanpa cabang, tanpa izin, galat tak terduga', async () => {
+    getSession.mockResolvedValue(null)
+    await expect(saveMemberAction(valid())).rejects.toThrow('REDIRECT:/admin/masuk')
+    getSession.mockResolvedValue({ user: { id: 'u1' } })
+    getGrants.mockResolvedValue([])
+    await expect(saveMemberAction(valid())).rejects.toThrow('/admin/jemaat/baru?galat=izin')
+    getGrants.mockResolvedValue([{ role: 'church_admin', branchId: null }])
+    authorize.mockRejectedValue(new ForbiddenError('member.write'))
+    await expect(saveMemberAction(valid())).rejects.toThrow('galat=izin')
+    authorize.mockRejectedValue(new Error('DB mati'))
+    await expect(saveMemberAction(valid())).rejects.toThrow('DB mati')
+    expect(members.createMember).not.toHaveBeenCalled()
+  })
+})
+
+describe('searchMembersAction', () => {
+  const prev = { searched: false, items: [] }
+  it('mencari dengan authz member.read dan memangkas spasi', async () => {
+    members.searchMembers.mockResolvedValue([item()])
+    expect(await searchMembersAction(prev, form({ q: '  andi ' }))).toEqual({
+      searched: true,
+      items: [item()],
+    })
+    expect(authorize).toHaveBeenCalledWith('member.read', 'b1')
+    expect(members.searchMembers).toHaveBeenCalledWith('b1', 'andi')
+  })
+  it('kata kosong / terlalu panjang → isian; tanpa izin / cabang → izin; tanpa sesi → masuk', async () => {
+    expect((await searchMembersAction(prev, form({ q: ' ' }))).error).toBe('isian')
+    expect((await searchMembersAction(prev, form({ q: 'x'.repeat(81) }))).error).toBe('isian')
+    expect(members.searchMembers).not.toHaveBeenCalled()
+    authorize.mockRejectedValue(new ForbiddenError('member.read'))
+    expect((await searchMembersAction(prev, form({ q: 'a' }))).error).toBe('izin')
+    getGrants.mockResolvedValue([])
+    expect((await searchMembersAction(prev, form({ q: 'a' }))).error).toBe('izin')
+    getGrants.mockResolvedValue([{ role: 'church_admin', branchId: null }])
+    authorize.mockRejectedValue(new Error('DB mati'))
+    await expect(searchMembersAction(prev, form({ q: 'a' }))).rejects.toThrow('DB mati')
+    getSession.mockResolvedValue(null)
+    await expect(searchMembersAction(prev, form({ q: 'a' }))).rejects.toThrow(
+      'REDIRECT:/admin/masuk',
+    )
+  })
+})
