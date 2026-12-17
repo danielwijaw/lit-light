@@ -15,6 +15,9 @@ import {
 } from '@/lib/data/announcements'
 import { recordAudit } from '@/lib/data/audit'
 import { getGrants } from '@/lib/data/grants'
+import { getPrimaryBranchId } from '@/lib/data/weeks'
+import { notifyTopic } from '@/lib/push/send'
+import { jakartaDate } from '@/lib/weeks/content'
 
 const BACK = '/admin/pengumuman'
 const PERMISSION = 'announcement.write' as const
@@ -72,7 +75,32 @@ export async function saveAnnouncementAction(formData: FormData) {
     branchId,
     details: { status: parsed.data.status, kind: parsed.data.kind },
   })
-  redirect(`${BACK}?ok=${id?.success ? 'diubah' : 'dibuat'}`)
+  const push =
+    formData.get('notify') === 'on' ? await pushAnnouncement(parsed.data, savedId, branchId) : ''
+  redirect(`${BACK}?ok=${id?.success ? 'diubah' : 'dibuat'}${push}`)
+}
+
+/**
+ * Notifikasi opsional: hanya pengumuman umum yang terbit dan sedang tampil (kabar duka/suka tidak pernah di-push).
+ * Hasil dikembalikan sebagai potongan query untuk pesan di halaman.
+ */
+async function pushAnnouncement(
+  a: { kind: string; status: string; title: string; startsOn: string; endsOn: string },
+  id: string,
+  branchId: string | null,
+): Promise<string> {
+  const today = jakartaDate(new Date())
+  if (a.kind !== 'umum' || a.status !== 'terbit' || a.startsOn > today || a.endsOn < today)
+    return '&push=belum'
+  const target = branchId ?? (await getPrimaryBranchId())
+  if (!target) return '&push=kosong'
+  const r = await notifyTopic({
+    branchId: target,
+    topic: 'pengumuman',
+    ref: id,
+    payload: { title: 'Pengumuman', body: a.title, url: '/pengumuman', tag: 'pengumuman' },
+  })
+  return `&push=${r.status}`
 }
 
 export async function deleteAnnouncementAction(formData: FormData) {

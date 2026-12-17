@@ -11,9 +11,19 @@ const envSchema = z
     // Login Google opsional; keduanya harus diisi bersama.
     GOOGLE_CLIENT_ID: z.string().min(1).optional(),
     GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
+    // Web Push (opsional; tanpa ini fitur notifikasi mati). Kunci: `pnpm exec web-push generate-vapid-keys`.
+    NEXT_PUBLIC_VAPID_PUBLIC_KEY: z.string().min(1).optional(),
+    VAPID_PRIVATE_KEY: z.string().min(1).optional(),
+    // Kontak untuk push service: `mailto:` atau https. Bawaan: NEXT_PUBLIC_APP_URL.
+    VAPID_SUBJECT: z.string().min(1).optional(),
+    // Rahasia pemanggil cron (header Authorization: Bearer ...).
+    CRON_SECRET: z.string().min(32).optional(),
   })
   .refine((e) => Boolean(e.GOOGLE_CLIENT_ID) === Boolean(e.GOOGLE_CLIENT_SECRET), {
     path: ['GOOGLE_CLIENT_ID'],
+  })
+  .refine((e) => Boolean(e.NEXT_PUBLIC_VAPID_PUBLIC_KEY) === Boolean(e.VAPID_PRIVATE_KEY), {
+    path: ['VAPID_PRIVATE_KEY'],
   })
   .refine((e) => e.USE_MOCK_DATA || Boolean(e.DATABASE_URL), { path: ['DATABASE_URL'] })
 

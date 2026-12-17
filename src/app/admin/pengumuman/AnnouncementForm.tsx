@@ -82,6 +82,13 @@ export function AnnouncementForm({
           diterbitkan).
         </span>
       </label>
+      <label className="flex min-h-12 items-start gap-3">
+        <input type="checkbox" name="notify" className="mt-1 size-6" />
+        <span>
+          Kirim notifikasi ke yang berlangganan (hanya pengumuman umum yang sedang tampil; tidak
+          dikirim pukul 21.00–05.00; sekali per pengumuman).
+        </span>
+      </label>
       <label className="flex flex-col gap-1">
         <span className="font-semibold">Status</span>
         <select name="status" defaultValue={a?.status ?? 'draf'} className={inputClass}>

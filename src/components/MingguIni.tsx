@@ -162,6 +162,9 @@ export function MingguIni(props: {
         <Link href="/kalender" className="inline-flex min-h-12 items-center self-start underline">
           Lihat kalender acara
         </Link>
+        <Link href="/notifikasi" className="inline-flex min-h-12 items-center self-start underline">
+          Notifikasi & pasang aplikasi
+        </Link>
 
         {week && week.announcements.length > 0 && (
           <section aria-labelledby="kabar" className="flex flex-col gap-3">

@@ -22,12 +22,21 @@ const OK: Record<string, string> = {
   diubah: 'Perubahan tersimpan.',
   dihapus: 'Pengumuman dihapus.',
 }
+const PUSH: Record<string, string> = {
+  sent: 'Notifikasi terkirim.',
+  quiet: 'Notifikasi tidak dikirim: sedang jam tenang (21.00–05.00).',
+  duplicate: 'Notifikasi untuk pengumuman ini sudah pernah dikirim.',
+  disabled: 'Notifikasi belum diaktifkan di server.',
+  empty: 'Belum ada yang berlangganan.',
+  belum: 'Notifikasi tidak dikirim: hanya untuk pengumuman umum yang terbit dan sedang tampil.',
+  kosong: 'Belum ada yang berlangganan.',
+}
 const todayWib = () => jakartaDate(new Date())
 
 export default async function KelolaPengumuman({
   searchParams,
 }: {
-  searchParams: Promise<{ ok?: string; galat?: string }>
+  searchParams: Promise<{ ok?: string; galat?: string; push?: string }>
 }) {
   const session = await getSession()
   if (!session) redirect('/admin/masuk')
@@ -52,6 +61,11 @@ export default async function KelolaPengumuman({
       {q.ok && (
         <p role="status" className="rounded-xl bg-accent/20 p-4">
           {OK[q.ok] ?? 'Tersimpan.'}
+        </p>
+      )}
+      {q.push && PUSH[q.push] && (
+        <p role="status" className="rounded-xl bg-card p-4">
+          {PUSH[q.push]}
         </p>
       )}
       {q.galat && (

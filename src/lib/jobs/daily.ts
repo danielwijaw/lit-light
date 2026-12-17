@@ -1,0 +1,47 @@
+import { listPublishedDevotionals } from '@/lib/data/devotionals'
+import { purgeExpiredGuests } from '@/lib/data/guests'
+import { purgeExpiredPrayer } from '@/lib/data/prayer'
+import { getPrimaryBranchId } from '@/lib/data/weeks'
+import { notifyTopic } from '@/lib/push/send'
+import { jakartaDate } from '@/lib/weeks/content'
+
+export type DailyResult = {
+  guestsPurged: number
+  prayerPurged: number
+  devotionalPush: string
+}
+
+/**
+ * Pekerjaan harian, dipanggil cron sekitar 05.00 WIB: hapus data yang lewat masa simpan, lalu kirim renungan pagi.
+ * Hasil hanya angka/status (tanpa data pribadi). Aman dipanggil ulang: push renungan hanya sekali per renungan.
+ */
+export async function runDaily(now = new Date()): Promise<DailyResult> {
+  const [guestsPurged, prayerPurged] = [
+    await purgeExpiredGuests(now),
+    await purgeExpiredPrayer(now),
+  ]
+  let devotionalPush = 'none'
+  const branchId = await getPrimaryBranchId()
+  if (branchId) {
+    const today = jakartaDate(now)
+    const todays = (await listPublishedDevotionals(branchId, today, 5)).find(
+      (d) => d.publishOn === today,
+    )
+    if (todays) {
+      const r = await notifyTopic({
+        branchId,
+        topic: 'renungan',
+        ref: todays.id,
+        now,
+        payload: {
+          title: 'Renungan hari ini',
+          body: todays.verseRef ? `${todays.title} · ${todays.verseRef}` : todays.title,
+          url: `/renungan/${todays.id}`,
+          tag: 'renungan',
+        },
+      })
+      devotionalPush = r.status
+    }
+  }
+  return { guestsPurged, prayerPurged, devotionalPush }
+}

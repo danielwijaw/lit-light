@@ -6,6 +6,7 @@ import './globals.css'
 export const metadata: Metadata = {
   title: 'Lit Light',
   description: 'Pelita kecil untuk gereja kecil.',
+  icons: { apple: '/apple-touch-icon.png' },
 }
 
 // Tema per gereja/cabang menyusul lewat church_settings.theme; sementara preset bawaan.

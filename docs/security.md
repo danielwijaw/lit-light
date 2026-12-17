@@ -67,6 +67,8 @@ Setiap gereja yang memasang Lit Light adalah **pengendali data**; proyek open so
 
 **Push:** kunci VAPID private di server saja; endpoint langganan divalidasi (https, host push service yang dikenal); token perangkat disimpan sebagai hash dan bisa dicabut.
 
+**Push v1 (publik, D-46):** langganan hanya endpoint + kunci + topik (tanpa nama/akun); endpoint https ke FCM/Mozilla/Windows/Apple saja (cegah SSRF lewat endpoint buatan); throttle per cabang tanpa menyimpan IP; topik dibatasi `renungan`/`pengumuman` (DB + zod), tidak ada topik persembahan; jam tenang 21.00–05.00 WIB; satu kiriman per item (`push_dispatches`); isi notifikasi & endpoint tidak di-log. Service worker tidak menyimpan halaman (data jemaat di `/admin` tidak boleh ke cache perangkat). Cron `/api/cron/harian` hanya dengan `Authorization: Bearer CRON_SECRET` (perbandingan waktu-konstan; tanpa rahasia = 503). Dependensi baru `web-push@4` (enkripsi pesan + VAPID); tanpa skrip install; CSP tidak dilonggarkan.
+
 **Persembahan:** decode QR saat upload → tampilkan nama merchant + NMID; perubahan perlu admin kedua; notifikasi semua admin; audit. Tidak ada push/pengingat persembahan; ringkasan keuangan publik hanya agregat (tanpa data per orang), diterbitkan dengan `finance.publish` dan dicatat audit.
 
 **Backup:** instant restore Neon Free hanya **6 jam**, jadi bukan satu-satunya backup. Wajib: ekspor berkala terenkripsi (`pg_dump`/ekspor aplikasi, minimal mingguan) disimpan di luar Neon + panduan restore. Cache publik tidak pernah memuat data pribadi (T3).

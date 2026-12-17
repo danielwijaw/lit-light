@@ -12,6 +12,19 @@ const withoutDb = () =>
 
 afterEach(() => vi.unstubAllEnvs())
 
+describe('parseEnv: push', () => {
+  it('kunci VAPID harus berpasangan; CRON_SECRET minimal 32 karakter', () => {
+    const pub = { NEXT_PUBLIC_VAPID_PUBLIC_KEY: 'pub', VAPID_PRIVATE_KEY: 'priv' }
+    expect(parseEnv({ ...valid, ...pub }).VAPID_PRIVATE_KEY).toBe('priv')
+    expect(() => parseEnv({ ...valid, NEXT_PUBLIC_VAPID_PUBLIC_KEY: 'pub' })).toThrow(
+      'VAPID_PRIVATE_KEY',
+    )
+    expect(() => parseEnv({ ...valid, VAPID_PRIVATE_KEY: 'priv' })).toThrow('VAPID_PRIVATE_KEY')
+    expect(() => parseEnv({ ...valid, CRON_SECRET: 'pendek' })).toThrow('CRON_SECRET')
+    expect(parseEnv({ ...valid, CRON_SECRET: 'c'.repeat(32) }).CRON_SECRET).toHaveLength(32)
+  })
+})
+
 describe('parseEnv', () => {
   it('menerima konfigurasi valid', () => {
     expect(parseEnv(valid).NEXT_PUBLIC_APP_URL).toBe('http://localhost:3000')

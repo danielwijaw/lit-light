@@ -18,6 +18,8 @@ vi.mock('@/lib/auth/session', () => ({ getSession: () => getSession() }))
 vi.mock('@/lib/data/grants', () => ({ getGrants: () => getGrants() }))
 vi.mock('@/lib/data/audit', () => ({ recordAudit: (e: unknown) => recordAudit(e) }))
 vi.mock('@/lib/data/weeks', () => ({ getPrimaryBranchId: async () => 'b1' }))
+const notifyTopic = vi.fn()
+vi.mock('@/lib/push/send', () => ({ notifyTopic: (...a: unknown[]) => notifyTopic(...a) }))
 vi.mock('@/lib/data/announcements', () => ({
   listAnnouncements: (...a: unknown[]) => data.listAnnouncements(...a),
   getAnnouncement: (...a: unknown[]) => data.getAnnouncement(...a),
@@ -93,6 +95,7 @@ beforeEach(() => {
   getGrants.mockResolvedValue([{ role: 'secretary', branchId: 'b1' }])
   authorize.mockResolvedValue({})
   data.listAnnouncements.mockResolvedValue([])
+  notifyTopic.mockReset().mockResolvedValue({ status: 'sent', sent: 1, removed: 0, failed: 0 })
 })
 
 describe('saveAnnouncementAction', () => {
@@ -166,6 +169,53 @@ describe('saveAnnouncementAction', () => {
     getSession.mockResolvedValue({ user: { id: 'u1' } })
     getGrants.mockResolvedValue([{ role: 'secretary', branchId: 'b1' }])
     await expect(saveAnnouncementAction(valid())).rejects.toThrow('DB mati')
+  })
+})
+
+describe('notifikasi opsional', () => {
+  const today = new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10)
+  const active = { startsOn: today, endsOn: '2999-01-01', notify: 'on' }
+  it('tanpa centang tidak mengirim', async () => {
+    data.createAnnouncement.mockResolvedValue(ID)
+    await expect(
+      saveAnnouncementAction(valid({ startsOn: today, endsOn: '2999-01-01' })),
+    ).rejects.toThrow('ok=dibuat')
+    expect(notifyTopic).not.toHaveBeenCalled()
+  })
+  it('umum + terbit + sedang tampil → kirim topik pengumuman; hasil jadi pesan', async () => {
+    data.createAnnouncement.mockResolvedValue(ID)
+    await expect(saveAnnouncementAction(valid(active))).rejects.toThrow('ok=dibuat&push=sent')
+    expect(notifyTopic).toHaveBeenCalledWith({
+      branchId: 'b1',
+      topic: 'pengumuman',
+      ref: ID,
+      payload: { title: 'Pengumuman', body: 'Judul', url: '/pengumuman', tag: 'pengumuman' },
+    })
+    notifyTopic.mockResolvedValue({ status: 'quiet' })
+    await expect(saveAnnouncementAction(valid(active))).rejects.toThrow('push=quiet')
+  })
+  it('seluruh gereja → cabang utama; tanpa cabang utama → kosong', async () => {
+    data.createAnnouncement.mockResolvedValue(ID)
+    await expect(saveAnnouncementAction(valid({ ...active, scope: 'church' }))).rejects.toThrow(
+      'push=sent',
+    )
+    expect(notifyTopic).toHaveBeenCalledWith(expect.objectContaining({ branchId: 'b1' }))
+  })
+  it('bukan umum, draf, belum mulai, atau sudah lewat → tidak dikirim', async () => {
+    data.createAnnouncement.mockResolvedValue(ID)
+    const variants: Record<string, string>[] = [
+      { kind: 'sukacita', familyConsent: 'on' },
+      { status: 'draf' },
+      { startsOn: '2999-01-01', endsOn: '2999-01-02' },
+      { startsOn: '2000-01-01', endsOn: '2000-01-02' },
+    ]
+    for (const o of variants)
+      await expect(saveAnnouncementAction(valid({ ...active, ...o }))).rejects.toThrow('push=belum')
+    expect(notifyTopic).not.toHaveBeenCalled()
+  })
+  it('halaman daftar menampilkan pesan hasil push', async () => {
+    expect(await list({ push: 'quiet' })).toContain('jam tenang')
+    expect(await list({ push: 'zzz' })).not.toContain('jam tenang')
   })
 })
 
