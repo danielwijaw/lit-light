@@ -3,8 +3,18 @@
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import { recordAudit } from '@/lib/data/audit'
-import { assign, unassign } from '@/lib/data/ministry'
-import { ymd } from '@/lib/ministry/schema'
+import { blockedInRange } from '@/lib/data/devices'
+import {
+  assign,
+  lastServedBefore,
+  listAssignmentsRange,
+  listPool,
+  listRoles,
+  unassign,
+} from '@/lib/data/ministry'
+import { generateRoster } from '@/lib/ministry/generate'
+import { generateInputSchema, sundaysOf, ymd } from '@/lib/ministry/schema'
+import { jakartaDate } from '@/lib/weeks/content'
 import { gate } from '../gate'
 
 const BACK = '/admin/penatalayanan/jadwal'
@@ -59,4 +69,52 @@ export async function unassignAction(formData: FormData) {
     branchId,
   })
   redirect(to)
+}
+
+/**
+ * Susun otomatis satu bulan: hanya mengisi slot kosong pada Minggu yang belum lewat; jadwal yang sudah ada tidak
+ * diubah. Hasilnya tetap bisa diubah manual.
+ */
+export async function generateAction(formData: FormData) {
+  const { userId, branchId } = await gate(BACK)
+  const parsed = generateInputSchema.safeParse({
+    month: formData.get('month'),
+    max: formData.get('max'),
+  })
+  if (!parsed.success) redirect(withQuery(BACK, 'galat=isian'))
+  const today = jakartaDate(new Date())
+  const dates = sundaysOf(parsed.data.month).filter((d) => d >= today)
+  if (dates.length === 0) redirect(withQuery(BACK, 'galat=lewat'))
+  const [roles, pool, existing] = await Promise.all([
+    listRoles(branchId),
+    listPool(branchId),
+    listAssignmentsRange(branchId, dates[0], dates[dates.length - 1]),
+  ])
+  const members = [...new Set(Object.values(pool).flat())]
+  const [blocked, lastServed] = await Promise.all([
+    blockedInRange(members, dates[0], dates[dates.length - 1]),
+    lastServedBefore(branchId, dates[0]),
+  ])
+  const result = generateRoster({
+    dates,
+    roles,
+    pool,
+    existing,
+    blocked,
+    lastServed,
+    maxPerMonth: parsed.data.max,
+  })
+  let filled = 0
+  for (const p of result.picks)
+    if ((await assign(branchId, p.roleId, p.memberId, p.serviceDate)) === 'ok') filled++
+  const missing =
+    result.unfilled.reduce((n, u) => n + u.missing, 0) + (result.picks.length - filled)
+  await recordAudit({
+    actorUserId: userId,
+    action: 'ministry.generated',
+    targetType: 'ministry_role',
+    branchId,
+    details: { month: parsed.data.month, filled, missing },
+  })
+  redirect(`${BACK}?tanggal=${dates[0]}&ok=susun&isi=${filled}&kurang=${missing}`)
 }

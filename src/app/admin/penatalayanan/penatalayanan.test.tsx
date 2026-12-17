@@ -17,7 +17,10 @@ const m = vi.hoisted(() => ({
   listAssignments: vi.fn(),
   assign: vi.fn(),
   unassign: vi.fn(),
+  listAssignmentsRange: vi.fn(),
+  lastServedBefore: vi.fn(),
 }))
+const dev = vi.hoisted(() => ({ blockedOn: vi.fn(), blockedInRange: vi.fn() }))
 vi.mock('@/lib/auth/session', () => ({ getSession: () => getSession() }))
 vi.mock('@/lib/data/grants', () => ({ getGrants: () => getGrants() }))
 vi.mock('@/lib/data/audit', () => ({ recordAudit: (e: unknown) => recordAudit(e) }))
@@ -25,6 +28,9 @@ vi.mock('@/lib/data/members', () => ({
   getMember: (...a: unknown[]) => getMember(...a),
   listAllMembers: (...a: unknown[]) => listAllMembers(...a),
 }))
+vi.mock('@/lib/data/devices', () =>
+  Object.fromEntries(Object.entries(dev).map(([k, f]) => [k, (...a: unknown[]) => f(...a)])),
+)
 vi.mock('@/lib/data/ministry', () =>
   Object.fromEntries(Object.entries(m).map(([k, f]) => [k, (...a: unknown[]) => f(...a)])),
 )
@@ -40,7 +46,7 @@ vi.mock('next/navigation', () => ({
 }))
 
 import { ForbiddenError } from '@/lib/auth/authorize'
-import { assignAction, unassignAction } from './jadwal/actions'
+import { assignAction, generateAction, unassignAction } from './jadwal/actions'
 import JadwalPelayan from './jadwal/page'
 import {
   addToPoolAction,
@@ -85,6 +91,10 @@ beforeEach(() => {
   m.listRoles.mockResolvedValue([])
   m.listPool.mockResolvedValue({})
   m.listAssignments.mockResolvedValue([])
+  m.listAssignmentsRange.mockResolvedValue([])
+  m.lastServedBefore.mockResolvedValue({})
+  dev.blockedOn.mockResolvedValue(new Set())
+  dev.blockedInRange.mockResolvedValue({})
 })
 
 describe('gerbang', () => {
@@ -283,5 +293,71 @@ describe('halaman jadwal', () => {
     expect(await jadwal()).toContain('belum diizinkan')
     getSession.mockResolvedValue(null)
     await expect(jadwal()).rejects.toThrow('REDIRECT:/admin/masuk')
+  })
+})
+
+describe('susun otomatis', () => {
+  const roles = [{ id: R, name: 'Singer', headcount: 1 }]
+  it('mengisi slot kosong Minggu yang belum lewat, menghormati berhalangan, audit hanya angka', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-12-17T03:00:00Z'))
+    try {
+      m.listRoles.mockResolvedValue(roles)
+      m.listPool.mockResolvedValue({ [R]: [P, 'p2'] })
+      dev.blockedInRange.mockResolvedValue({ '2026-12-20': [P] })
+      m.assign.mockResolvedValue('ok')
+      await expect(generateAction(form({ month: '2026-12', max: '2' }))).rejects.toThrow(
+        'REDIRECT:/admin/penatalayanan/jadwal?tanggal=2026-12-20&ok=susun&isi=2&kurang=0',
+      )
+      expect(m.listAssignmentsRange).toHaveBeenCalledWith('b1', '2026-12-20', '2026-12-27')
+      expect(dev.blockedInRange).toHaveBeenCalledWith([P, 'p2'], '2026-12-20', '2026-12-27')
+      expect(m.lastServedBefore).toHaveBeenCalledWith('b1', '2026-12-20')
+      expect(m.assign.mock.calls.map((c) => c.slice(1))).toEqual([
+        [R, 'p2', '2026-12-20'],
+        [R, P, '2026-12-27'],
+      ])
+      expect(recordAudit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: 'ministry.generated',
+          details: { month: '2026-12', filled: 2, missing: 0 },
+        }),
+      )
+      // satu gagal di basis data (mis. balapan) dan satu slot tak terisi dihitung kurang
+      m.assign.mockReset()
+      m.assign.mockResolvedValueOnce('full').mockResolvedValue('ok')
+      m.listPool.mockResolvedValue({ [R]: [P] })
+      await expect(generateAction(form({ month: '2026-12', max: '1' }))).rejects.toThrow(
+        'isi=0&kurang=2',
+      )
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+  it('isian tak sah, bulan yang sudah lewat, tanpa izin', async () => {
+    await expect(generateAction(form({ month: '2026-13', max: '2' }))).rejects.toThrow(
+      'galat=isian',
+    )
+    await expect(generateAction(form({ month: '2020-01', max: '2' }))).rejects.toThrow(
+      'galat=lewat',
+    )
+    getGrants.mockResolvedValue([])
+    await expect(generateAction(form({ month: '2030-01', max: '2' }))).rejects.toThrow('galat=izin')
+  })
+  it('halaman: formulir hanya bila ada peran; pesan hasil; peringatan berhalangan', async () => {
+    expect(await jadwal()).not.toContain('Susun otomatis')
+    m.listRoles.mockResolvedValue([{ id: R, name: 'Singer', headcount: 2 }])
+    m.listPool.mockResolvedValue({ [R]: [P, 'p2'] })
+    m.listAssignments.mockResolvedValue([
+      { id: A, roleId: R, memberId: P, serviceDate: '2026-12-20', status: 'pending' },
+    ])
+    dev.blockedOn.mockResolvedValue(new Set([P, 'p2']))
+    const html = await jadwal({ tanggal: '2026-12-20', ok: 'susun', isi: '5', kurang: '2' })
+    expect(html).toContain('Susun otomatis sebulan')
+    expect(html).toContain('value="2026-12"')
+    expect(html).toContain('5 penugasan ditambahkan, 2 slot belum terisi')
+    expect(html).toContain('menandai berhalangan di tanggal ini')
+    expect(html).toContain('Ani Wijaya (berhalangan)')
+    const ok = await jadwal({ tanggal: '2026-12-20', ok: 'susun', isi: 'x', kurang: '0' })
+    expect(ok).toContain('0 penugasan ditambahkan.')
   })
 })

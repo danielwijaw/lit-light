@@ -47,3 +47,23 @@ export function shiftDays(date: string, days: number): string {
   d.setUTCDate(d.getUTCDate() + days)
   return d.toISOString().slice(0, 10)
 }
+
+/** Semua hari Minggu pada bulan `YYYY-MM`. */
+export function sundaysOf(month: string): string[] {
+  const out: string[] = []
+  const d = new Date(`${month}-01T00:00:00Z`)
+  d.setUTCDate(1 + ((7 - d.getUTCDay()) % 7))
+  while (d.toISOString().slice(0, 7) === month) {
+    out.push(d.toISOString().slice(0, 10))
+    d.setUTCDate(d.getUTCDate() + 7)
+  }
+  return out
+}
+
+export const generateInputSchema = z.object({
+  month: z
+    .string()
+    .regex(/^\d{4}-\d{2}$/)
+    .refine((m) => ymd.safeParse(`${m}-01`).success, 'bulan tidak ada'),
+  max: z.coerce.number().int().min(1).max(8),
+})

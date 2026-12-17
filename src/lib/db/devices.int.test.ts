@@ -134,4 +134,38 @@ describe('perangkat jemaat di Postgres sungguhan', () => {
     await db.pool.query(`UPDATE ministry_assignments SET status = 'swapped' WHERE id = $1`, [a.id])
     expect(await d.respondAssignment(member, a.id, 'declined', '2026-12-17')).toBe(false)
   })
+  it('rentang: jadwal, terakhir bertugas, berhalangan; susun bulan penuh di basis data', async () => {
+    const d = await import('@/lib/data/devices')
+    const m = await import('@/lib/data/ministry')
+    const { generateRoster } = await import('@/lib/ministry/generate')
+    await m.createRole(PUSAT, { name: 'Singer', headcount: 1 })
+    const [r] = await m.listRoles(PUSAT)
+    await m.addToPool(PUSAT, r.id, member)
+    await m.assign(PUSAT, r.id, member, '2026-11-29')
+    await m.assign(PUSAT, r.id, member, '2026-12-27')
+    await d.addBlockout(member, '2026-12-20')
+    await d.addBlockout(member, '2027-01-03')
+    expect(
+      (await m.listAssignmentsRange(PUSAT, '2026-12-01', '2026-12-31')).map((a) => a.serviceDate),
+    ).toEqual(['2026-12-27'])
+    expect(await m.lastServedBefore(PUSAT, '2026-12-01')).toEqual({ [member]: '2026-11-29' })
+    expect(await d.blockedInRange([member], '2026-12-01', '2026-12-31')).toEqual({
+      '2026-12-20': [member],
+    })
+    const res = generateRoster({
+      dates: ['2026-12-06', '2026-12-13', '2026-12-20', '2026-12-27'],
+      roles: await m.listRoles(PUSAT),
+      pool: await m.listPool(PUSAT),
+      existing: await m.listAssignmentsRange(PUSAT, '2026-12-01', '2026-12-31'),
+      blocked: await d.blockedInRange([member], '2026-12-01', '2026-12-31'),
+      lastServed: await m.lastServedBefore(PUSAT, '2026-12-01'),
+      maxPerMonth: 3,
+    })
+    for (const p of res.picks)
+      expect(await m.assign(PUSAT, p.roleId, p.memberId, p.serviceDate)).toBe('ok')
+    expect(
+      (await m.listAssignmentsRange(PUSAT, '2026-12-01', '2026-12-31')).map((a) => a.serviceDate),
+    ).toEqual(['2026-12-06', '2026-12-13', '2026-12-27'])
+    expect(res.unfilled).toEqual([{ roleId: r.id, serviceDate: '2026-12-20', missing: 1 }])
+  })
 })

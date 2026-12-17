@@ -93,4 +93,20 @@ describe('penatalayanan (mode mock)', () => {
     expect(await d.respondAssignment(M1, a.id, 'declined', '2026-12-17')).toBe(true)
     expect((await d.listMemberAssignments(M1, '2026-12-17'))[0].status).toBe('declined')
   })
+  it('rentang tanggal & terakhir bertugas', async () => {
+    const d = await load()
+    await d.createRole('b1', { name: 'Singer', headcount: 3 })
+    const [r] = await d.listRoles('b1')
+    await d.addToPool('b1', r.id, M1)
+    await d.addToPool('b1', r.id, M2)
+    for (const date of ['2026-11-22', '2026-11-29', DATE, '2026-12-27'])
+      await d.assign('b1', r.id, M1, date)
+    await d.assign('b1', r.id, M2, '2026-11-15')
+    expect(
+      (await d.listAssignmentsRange('b1', DATE, '2026-12-27')).map((a) => a.serviceDate),
+    ).toEqual([DATE, '2026-12-27'])
+    expect(await d.listAssignmentsRange('b2', DATE, '2026-12-27')).toEqual([])
+    expect(await d.lastServedBefore('b1', DATE)).toEqual({ [M1]: '2026-11-29', [M2]: '2026-11-15' })
+    expect(await d.lastServedBefore('b2', DATE)).toEqual({})
+  })
 })

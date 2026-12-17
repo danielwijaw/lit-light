@@ -252,3 +252,26 @@ export async function blockedOn(memberIds: string[], date: string): Promise<Set<
   )
   return new Set(r.rows.map((x) => String(x.member_id)))
 }
+
+/** Tanggal → anggota (dari `memberIds`) yang berhalangan dalam rentang itu. */
+export async function blockedInRange(
+  memberIds: string[],
+  from: string,
+  to: string,
+): Promise<Record<string, string[]>> {
+  const out: Record<string, string[]> = {}
+  if (memberIds.length === 0) return out
+  const rows = isMock()
+    ? blockouts
+        .filter((b) => memberIds.includes(b.memberId) && b.date >= from && b.date <= to)
+        .map((b) => ({ date: b.date, memberId: b.memberId }))
+    : (
+        await getPool().query(
+          `SELECT on_date::text AS d, member_id FROM blockouts
+            WHERE member_id = ANY ($1::uuid[]) AND on_date BETWEEN $2 AND $3`,
+          [memberIds, from, to],
+        )
+      ).rows.map((x) => ({ date: String(x.d), memberId: String(x.member_id) }))
+  for (const r of rows) (out[r.date] ??= []).push(r.memberId)
+  return out
+}

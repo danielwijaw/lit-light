@@ -308,3 +308,52 @@ export async function respondAssignment(
   )
   return r.rows.length > 0
 }
+
+/** Jadwal cabang pada rentang tanggal (termasuk ujung). */
+export async function listAssignmentsRange(
+  branchId: string,
+  from: string,
+  to: string,
+): Promise<Assignment[]> {
+  if (isMock())
+    return assignments
+      .filter((a) => a.branchId === branchId && a.serviceDate >= from && a.serviceDate <= to)
+      .map((a) => ({
+        id: a.id,
+        roleId: a.roleId,
+        memberId: a.memberId,
+        serviceDate: a.serviceDate,
+        status: a.status,
+      }))
+  const r = await getPool().query(
+    `SELECT id, role_id, member_id, service_date::text AS service_date, status
+       FROM ministry_assignments WHERE branch_id = $1 AND service_date BETWEEN $2 AND $3
+      ORDER BY service_date, created_at, id`,
+    [branchId, from, to],
+  )
+  return r.rows.map(toAssignment)
+}
+
+/** Tanggal terakhir tiap orang bertugas sebelum `before` (untuk rotasi adil). */
+export async function lastServedBefore(
+  branchId: string,
+  before: string,
+): Promise<Record<string, string>> {
+  if (isMock()) {
+    const out: Record<string, string> = {}
+    for (const a of assignments)
+      if (
+        a.branchId === branchId &&
+        a.serviceDate < before &&
+        (out[a.memberId] ?? '') < a.serviceDate
+      )
+        out[a.memberId] = a.serviceDate
+    return out
+  }
+  const r = await getPool().query(
+    `SELECT member_id, max(service_date)::text AS d FROM ministry_assignments
+      WHERE branch_id = $1 AND service_date < $2 GROUP BY member_id`,
+    [branchId, before],
+  )
+  return Object.fromEntries(r.rows.map((x) => [String(x.member_id), String(x.d)]))
+}

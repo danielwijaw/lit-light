@@ -83,4 +83,16 @@ describe('perangkat jemaat (mode mock)', () => {
     expect(await d.removeBlockout(M, '2026-12-20')).toBe(true)
     expect(await d.removeBlockout(M, '2026-12-20')).toBe(false)
   })
+  it('blockedInRange: per tanggal, hanya anggota yang diminta dan dalam rentang', async () => {
+    const d = await load()
+    await d.addBlockout(M, '2026-12-20')
+    await d.addBlockout(M, '2026-12-27')
+    await d.addBlockout(M, '2027-01-03')
+    await d.addBlockout('lain', '2026-12-20')
+    expect(await d.blockedInRange([M], '2026-12-20', '2026-12-31')).toEqual({
+      '2026-12-20': [M],
+      '2026-12-27': [M],
+    })
+    expect(await d.blockedInRange([], '2026-12-20', '2026-12-31')).toEqual({})
+  })
 })

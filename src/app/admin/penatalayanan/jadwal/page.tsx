@@ -4,11 +4,12 @@ import { managedBranchId } from '@/lib/auth/branch'
 import { can } from '@/lib/auth/permissions'
 import { getSession } from '@/lib/auth/session'
 import { getGrants } from '@/lib/data/grants'
+import { blockedOn } from '@/lib/data/devices'
 import { listAllMembers } from '@/lib/data/members'
 import { listAssignments, listPool, listRoles } from '@/lib/data/ministry'
 import { ASSIGNMENT_LABELS, nextSunday, shiftDays, ymd } from '@/lib/ministry/schema'
 import { jakartaDate } from '@/lib/weeks/content'
-import { assignAction, unassignAction } from './actions'
+import { assignAction, generateAction, unassignAction } from './actions'
 
 // Memuat nama jemaat: dirender per permintaan, tanpa cache bersama.
 export const instant = false
@@ -19,6 +20,7 @@ const GALAT: Record<string, string> = {
   bukan_tim: 'Orang itu belum masuk tim peran ini.',
   sudah: 'Orang itu sudah bertugas di peran ini pada tanggal itu.',
   penuh: 'Peran ini sudah penuh pada tanggal itu.',
+  lewat: 'Semua Minggu pada bulan itu sudah lewat.',
 }
 const TANGGAL = new Intl.DateTimeFormat('id-ID', {
   timeZone: 'UTC',
@@ -32,7 +34,13 @@ const input = 'min-h-12 w-full rounded-xl border border-primary/40 bg-card px-4'
 export default async function JadwalPelayan({
   searchParams,
 }: {
-  searchParams: Promise<{ tanggal?: string; galat?: string }>
+  searchParams: Promise<{
+    tanggal?: string
+    galat?: string
+    ok?: string
+    isi?: string
+    kurang?: string
+  }>
 }) {
   const session = await getSession()
   if (!session) redirect('/admin/masuk')
@@ -57,6 +65,11 @@ export default async function JadwalPelayan({
     listAllMembers(branchId),
   ])
   const name = new Map(members.map((m) => [m.id, m.fullName]))
+  const off = await blockedOn(
+    [...new Set([...Object.values(pool).flat(), ...assignments.map((a) => a.memberId)])],
+    date,
+  )
+  const count = (v?: string) => (/^\d{1,3}$/.test(v ?? '') ? Number(v) : 0)
 
   return (
     <main className="mx-auto flex max-w-2xl flex-col gap-6 px-6 py-12">
@@ -91,10 +104,59 @@ export default async function JadwalPelayan({
           </button>
         </form>
       </nav>
+      {q.ok === 'susun' && (
+        <p role="status" className="rounded-xl bg-accent/20 p-4">
+          Jadwal disusun: {count(q.isi)} penugasan ditambahkan
+          {count(q.kurang) > 0 &&
+            `, ${count(q.kurang)} slot belum terisi (tim kurang, berhalangan, atau batas bulanan)`}
+          . Periksa dan ubah bila perlu.
+        </p>
+      )}
       {q.galat && (
         <p role="alert" className="rounded-xl bg-red-100 p-4 text-red-900">
           {GALAT[q.galat] ?? 'Terjadi kesalahan.'}
         </p>
+      )}
+      {roles.length > 0 && (
+        <section
+          aria-labelledby="susun"
+          className="flex flex-col gap-3 rounded-2xl border border-primary/30 p-4"
+        >
+          <h2 id="susun" className="text-xl font-semibold">
+            Susun otomatis sebulan
+          </h2>
+          <p>
+            Mengisi slot kosong pada setiap Minggu secara bergiliran, menghormati tanggal
+            berhalangan, satu orang satu peran per hari. Jadwal yang sudah ada tidak diubah.
+          </p>
+          <form action={generateAction} className="flex flex-wrap items-end gap-2">
+            <label className="flex flex-col gap-1">
+              <span className="font-semibold">Bulan</span>
+              <input
+                type="month"
+                name="month"
+                required
+                defaultValue={date.slice(0, 7)}
+                className={input}
+              />
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className="font-semibold">Maksimal per orang</span>
+              <input
+                type="number"
+                name="max"
+                min={1}
+                max={8}
+                defaultValue={2}
+                required
+                className={input}
+              />
+            </label>
+            <button type="submit" className="min-h-12 rounded-xl bg-primary px-6 text-on-primary">
+              Susun
+            </button>
+          </form>
+        </section>
       )}
       {roles.length === 0 && <p>Belum ada peran. Tambahkan dulu di halaman peran & tim.</p>}
       <ul className="flex flex-col gap-4">
@@ -117,6 +179,7 @@ export default async function JadwalPelayan({
                     <span>
                       {name.get(a.memberId) ?? 'Anggota (tidak aktif)'} ·{' '}
                       {ASSIGNMENT_LABELS[a.status]}
+                      {off.has(a.memberId) && ' · menandai berhalangan di tanggal ini'}
                     </span>
                     <form action={unassignAction}>
                       <input type="hidden" name="id" value={a.id} />
@@ -142,6 +205,7 @@ export default async function JadwalPelayan({
                         {options.map((id) => (
                           <option key={id} value={id}>
                             {name.get(id) ?? 'Anggota (tidak aktif)'}
+                            {off.has(id) ? ' (berhalangan)' : ''}
                           </option>
                         ))}
                       </select>
