@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { jam, sundayLabel, type WeekContent } from '@/lib/weeks/content'
 
 type ServiceTime = { dayOfWeek: number; startTime: string; label: string }
@@ -86,6 +87,14 @@ export function MingguIni(props: {
             </div>
           )}
         </section>
+
+        <Link
+          href="/pertama-kali"
+          className="flex min-h-12 flex-col justify-center rounded-2xl border-2 border-primary px-5 py-3"
+        >
+          <span className="text-lg font-semibold text-primary">Baru pertama kali?</span>
+          <span>Pakaian, lama ibadah, anak-anak, parkir. Semua terjawab di sini.</span>
+        </Link>
 
         {week && week.announcements.length > 0 && (
           <section aria-labelledby="kabar" className="flex flex-col gap-3">

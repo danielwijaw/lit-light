@@ -70,3 +70,6 @@ export const DEMO_WEEK = {
     { kind: 'sukacita' as const, text: 'Selamat atas kelahiran putra keluarga Contoh.' },
   ],
 }
+
+// Nomor FIKTIF (bukan nomor nyata) untuk memperlihatkan tombol WA penyambut di mode demo.
+export const DEMO_WELCOME = { waContact: '628100000000' }

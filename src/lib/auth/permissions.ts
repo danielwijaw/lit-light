@@ -14,6 +14,7 @@ export const PERMISSIONS = [
   'service_request.manage',
   'schedule.manage',
   'week.publish',
+  'guest.manage',
   'giving.edit',
   'giving.approve',
   'finance.read',
@@ -41,9 +42,16 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'service_request.manage',
     'schedule.manage',
     'week.publish',
+    'guest.manage',
   ],
   treasurer: ['finance.read', 'finance.write', 'giving.edit'],
-  pastor: ['member.read', 'service_request.manage', 'page.edit', 'announcement.write'],
+  pastor: [
+    'member.read',
+    'service_request.manage',
+    'page.edit',
+    'announcement.write',
+    'guest.manage',
+  ],
 }
 
 /** `branchId: null` = berlaku untuk semua cabang; hanya Admin Gereja yang boleh begitu. */
