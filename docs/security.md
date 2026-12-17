@@ -107,7 +107,7 @@ Setiap gereja yang memasang Lit Light adalah **pengendali data**; proyek open so
 
 ## 7. Checklist PDP (fitur yang harus ada sebelum v1.0)
 
-- [ ] Halaman Kebijakan Privasi (template ID, nama gereja otomatis)
+- [x] Halaman Kebijakan Privasi `/privasi` (template ID, nama gereja otomatis, masa simpan dari konstanta kode, tautan di footer semua halaman)
 - [x] Catatan persetujuan per tujuan + penarikan (D-35; pemakaian sebagai filter publik menyusul)
 - [x] Persetujuan orang tua/wali untuk data anak (D-35: wali harus tertaut di family tree)
 - [x] Ekspor & hapus/anonimkan data satu jemaat (D-37)

@@ -143,6 +143,10 @@
   - [x] 7c QRIS statis dari teks QR, verifikasi CRC, maker-checker (D-59): migrasi `025_giving_qris`
   - [x] 7d Konsolidasi keuangan antar cabang, hanya baca + CSV (D-60)
 - [ ] **Fase 8** — Hardening PDP (checklist `security.md` §7), panduan instalasi non-teknis, data demo fiktif, rilis v1.0
+  - [x] 8a Kebijakan Privasi `/privasi` + tautan footer
+  - [ ] 8b MFA (TOTP) enroll + pengingat/lencana role sensitif
+  - [ ] 8c Audit log: tinjau cakupan; retensi dapat diatur
+  - [ ] 8d Panduan backup/restore, template insiden, panduan pasang + PSE, data demo, v1.0
 
 ## 3. Pertanyaan terbuka
 
@@ -183,6 +187,7 @@
 - 2026-12-17 — Kalender + .ics (D-31): `/kalender`, `/kalender/ics`, `/admin/kalender`, migrasi 006, tes unit + PGlite; 227 tes, coverage 98%.
 - 2026-12-17 — Halaman tambahan v1 (D-32): blok, template, `/[slug]`, menu, editor admin, migrasi 007; 280+ tes, diuji di browser (tambah blok, terbit tertahan bila belum lengkap, terbit memperbarui halaman publik).
 - 2026-12-18 — Keuangan 7d (D-60): laporan gabungan lintas cabang + CSV; 831 tes, coverage 96.7%. Fase 7 selesai.
+- 2026-12-18 — Fase 8a: Kebijakan Privasi `/privasi` (template, nama gereja otomatis) + tautan footer; verify hijau.
 - 2026-12-18 — Keuangan 7c (D-59): QRIS via teks QR + CRC + maker-checker, QR digambar server; 823 tes, coverage 96.7%.
 - 2026-12-17 — Keuangan 7b (D-58): halaman publik /keuangan, ringkasan terbit, rekening maker-checker; 809 tes, coverage 96.6%.
 - 2026-12-17 — Keuangan 7a (D-57): kas sederhana + laporan + CSV + tutup buku; 781 tes, coverage 96.5%, dicoba di browser (CSV di mode demo kosong karena modul terpisah, terbukti di tes).
