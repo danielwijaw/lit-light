@@ -247,6 +247,8 @@ describe('halaman keuangan', () => {
     expect(html).toContain('/admin/keuangan/csv?bulan=2027-01')
     expect(html).toContain('(nonaktif)')
     expect(html).not.toContain('Buka kembali')
+    expect(html).toContain('/admin/keuangan/publik')
+    expect(html).not.toContain('Semua cabang')
   })
   it('bulan ditutup: tanpa formulir/hapus; admin bisa buka kembali bulan terakhir saja', async () => {
     f.isClosed.mockResolvedValue(true)
@@ -257,6 +259,7 @@ describe('halaman keuangan', () => {
     getGrants.mockResolvedValue([{ role: 'church_admin', branchId: 'b1' }])
     const html = await render({ bulan: '2027-01' })
     expect(html).toContain('· ditutup')
+    expect(html).not.toContain('Semua cabang')
     expect(html).not.toContain('Catat transaksi')
     expect(html).not.toContain('>Hapus<')
     expect(html).toContain('Buka kembali bulan ini')

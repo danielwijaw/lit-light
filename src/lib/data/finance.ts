@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { getPool } from '@/lib/db/client'
 import { getEnv } from '@/lib/env'
-import type { Cat, Txn } from '@/lib/finance/report'
+import { monthReport, type Cat, type MonthReport, type Txn } from '@/lib/finance/report'
 import {
   monthOf,
   shiftMonth,
@@ -333,4 +333,21 @@ export async function reopenMonth(
     month,
   ])
   return 'ok'
+}
+
+/** Laporan satu cabang untuk satu bulan (dipakai tampilan gabungan lintas cabang; hanya baca). */
+export async function branchMonthReport(
+  branchId: string,
+  month: string,
+): Promise<{ closed: boolean; report: MonthReport }> {
+  const [cats, txns, before, settings, closed] = await Promise.all([
+    listCategories(branchId),
+    listTransactions(branchId, month),
+    netBefore(branchId, month),
+    getSettings(branchId),
+    isClosed(branchId, month),
+  ])
+  // Sebelum bulan awal pencatatan cabang itu, saldo awalnya belum berlaku.
+  if (month < settings.openingMonth) return { closed, report: monthReport(0, 0, [], cats) }
+  return { closed, report: monthReport(settings.openingBalance, before, txns, cats) }
 }

@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { managedBranchId } from '@/lib/auth/branch'
+import { isAllBranches, managedBranchId } from '@/lib/auth/branch'
 import { can } from '@/lib/auth/permissions'
 import { getSession } from '@/lib/auth/session'
 import {
@@ -102,6 +102,20 @@ export default async function Keuangan({
           Bulan ditutup. Catatannya kini terkunci.
         </p>
       )}
+
+      <p className="flex flex-wrap gap-4">
+        <Link className="inline-flex min-h-12 items-center underline" href="/admin/keuangan/publik">
+          Halaman publik &amp; rekening
+        </Link>
+        {isAllBranches(user.grants) && (
+          <Link
+            className="inline-flex min-h-12 items-center underline"
+            href={`/admin/keuangan/gabungan?bulan=${month}`}
+          >
+            Semua cabang
+          </Link>
+        )}
+      </p>
 
       <nav aria-label="Bulan" className="flex flex-wrap items-center gap-4">
         <Link

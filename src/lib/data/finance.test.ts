@@ -100,3 +100,25 @@ describe('tutup buku (mock)', () => {
     expect(await d.hasClosedPeriod('b2')).toBe(false)
   })
 })
+
+describe('laporan cabang untuk gabungan (mock)', () => {
+  it('saldo bergulir; sebelum bulan awal kosong; status tutup', async () => {
+    const { d, masuk, add } = await load()
+    await d.saveOpening('b1', 1000, '2027-01')
+    await add(masuk, '2027-01-05', 500)
+    const jan = await d.branchMonthReport('b1', '2027-01')
+    expect(jan).toMatchObject({
+      closed: false,
+      report: { opening: 1000, masuk: 500, closing: 1500 },
+    })
+    expect((await d.branchMonthReport('b1', '2027-02')).report.opening).toBe(1500)
+    expect((await d.branchMonthReport('b1', '2026-12')).report).toMatchObject({
+      opening: 0,
+      masuk: 0,
+      closing: 0,
+    })
+    await d.closeMonth('b1', '2027-01', 'u1', '2027-03')
+    expect((await d.branchMonthReport('b1', '2027-01')).closed).toBe(true)
+    expect((await d.branchMonthReport('b2', '2027-01')).report.closing).toBe(0)
+  })
+})

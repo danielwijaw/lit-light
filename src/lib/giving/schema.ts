@@ -4,8 +4,8 @@ import { monthSchema } from '@/lib/finance/schema'
 export const VISIBILITIES = ['publik', 'tautan', 'sembunyi'] as const
 export type Visibility = (typeof VISIBILITIES)[number]
 export const VISIBILITY_LABELS: Record<Visibility, string> = {
-  publik: 'Publik (tautan di warta)',
-  tautan: 'Tautan khusus (tak ada di navigasi, hanya lewat warta/teks WA)',
+  publik: 'Publik (siapa pun yang membuka /keuangan)',
+  tautan: 'Tautan khusus (hanya terbuka lewat /keuangan?t=1)',
   sembunyi: 'Disembunyikan',
 }
 

@@ -113,4 +113,28 @@ describe('keuangan di Postgres sungguhan', () => {
       ),
     ).rejects.toThrow()
   })
+  it('laporan cabang untuk gabungan: per cabang, saldo bergulir, sebelum bulan awal kosong', async () => {
+    const { d, masuk, keluar, add } = await setup()
+    await d.saveOpening(PUSAT, 1000, '2027-01')
+    await add(masuk, '2027-01-05', 500)
+    await add(keluar, '2027-01-06', 100)
+    expect((await d.branchMonthReport(PUSAT, '2027-01')).report).toMatchObject({
+      opening: 1000,
+      masuk: 500,
+      keluar: 100,
+      closing: 1400,
+    })
+    expect((await d.branchMonthReport(PUSAT, '2027-02')).report.opening).toBe(1400)
+    expect((await d.branchMonthReport(PUSAT, '2026-12')).report).toMatchObject({
+      opening: 0,
+      closing: 0,
+    })
+    expect((await d.branchMonthReport(LAIN, '2027-01')).report).toMatchObject({
+      opening: 0,
+      masuk: 0,
+      closing: 0,
+    })
+    await d.closeMonth(PUSAT, '2027-01', 'u1', '2027-03')
+    expect((await d.branchMonthReport(PUSAT, '2027-01')).closed).toBe(true)
+  })
 })
