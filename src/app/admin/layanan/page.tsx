@@ -5,6 +5,7 @@ import { can } from '@/lib/auth/permissions'
 import { getSession } from '@/lib/auth/session'
 import { getGrants } from '@/lib/data/grants'
 import { listTypes, type ServiceType } from '@/lib/data/services'
+import { KIND_LABELS, TYPE_KINDS } from '@/lib/services/schema'
 import {
   createTypeAction,
   deleteTypeAction,
@@ -65,6 +66,16 @@ function TypeFields({ t }: { t?: ServiceType }) {
           defaultValue={t?.questions.join('\n')}
           className={field}
         />
+      </label>
+      <label className="flex flex-col gap-1">
+        <span className="text-sm">Saat selesai dan ditautkan ke jemaat</span>
+        <select name="kind" defaultValue={t?.kind ?? 'lainnya'} className={field}>
+          {TYPE_KINDS.map((k) => (
+            <option key={k} value={k}>
+              {KIND_LABELS[k]}
+            </option>
+          ))}
+        </select>
       </label>
     </>
   )

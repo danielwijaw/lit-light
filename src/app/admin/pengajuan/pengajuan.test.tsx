@@ -15,7 +15,11 @@ const sv = {
   setTypeActive: vi.fn(),
   deleteType: vi.fn(),
   seedDefaultTypes: vi.fn(),
+  applyCompletion: vi.fn(),
+  linkRequestMember: vi.fn(),
 }
+const searchMembers = vi.fn()
+const getMember = vi.fn()
 vi.mock('@/lib/auth/session', () => ({ getSession: () => getSession() }))
 vi.mock('@/lib/data/grants', () => ({ getGrants: () => getGrants() }))
 vi.mock('@/lib/data/audit', () => ({ recordAudit: (e: unknown) => recordAudit(e) }))
@@ -29,6 +33,12 @@ vi.mock('@/lib/data/services', () => ({
   setTypeActive: (...a: unknown[]) => sv.setTypeActive(...a),
   deleteType: (...a: unknown[]) => sv.deleteType(...a),
   seedDefaultTypes: (...a: unknown[]) => sv.seedDefaultTypes(...a),
+  applyCompletion: (...a: unknown[]) => sv.applyCompletion(...a),
+  linkRequestMember: (...a: unknown[]) => sv.linkRequestMember(...a),
+}))
+vi.mock('@/lib/data/members', () => ({
+  searchMembers: (...a: unknown[]) => searchMembers(...a),
+  getMember: (...a: unknown[]) => getMember(...a),
 }))
 vi.mock('@/lib/auth/authorize', async (orig) => ({
   ...(await orig<typeof import('@/lib/auth/authorize')>()),
@@ -49,7 +59,7 @@ import {
   updateTypeAction,
 } from '../layanan/actions'
 import JenisLayanan from '../layanan/page'
-import { saveRequestNotesAction, setRequestStatusAction } from './actions'
+import { linkRequestMemberAction, saveRequestNotesAction, setRequestStatusAction } from './actions'
 import AntreanPengajuan from './page'
 
 const ID = '11111111-1111-4111-8111-111111111111'
@@ -58,7 +68,14 @@ const form = (o: Record<string, string | string[]>) => {
   for (const [k, v] of Object.entries(o)) for (const x of Array.isArray(v) ? v : [v]) f.append(k, x)
   return f
 }
-const typeForm = { name: 'Baptis', description: '', leadDays: '14', checklist: 'KK', questions: '' }
+const typeForm = {
+  name: 'Baptis',
+  description: '',
+  leadDays: '14',
+  checklist: 'KK',
+  questions: '',
+  kind: 'baptis',
+}
 const req = (o = {}) => ({
   id: ID,
   typeId: 't',
@@ -73,6 +90,9 @@ const req = (o = {}) => ({
   note: 'catatan',
   checklist: ['KK', 'Surat'],
   checked: [1],
+  kind: 'baptis',
+  leadDays: 30,
+  memberId: null,
   createdAt: '2026-12-17T03:00:00.000Z',
   ...o,
 })
@@ -92,6 +112,10 @@ beforeEach(() => {
   sv.setTypeActive.mockResolvedValue(true)
   sv.deleteType.mockResolvedValue('ok')
   sv.seedDefaultTypes.mockResolvedValue(8)
+  sv.applyCompletion.mockResolvedValue('none')
+  sv.linkRequestMember.mockResolvedValue(true)
+  searchMembers.mockReset().mockResolvedValue([])
+  getMember.mockReset().mockResolvedValue({ id: 'm' })
 })
 
 describe('aksi pengajuan', () => {
@@ -143,6 +167,79 @@ describe('aksi pengajuan', () => {
     )
     sv.saveRequestNotes.mockResolvedValue(false)
     await expect(saveRequestNotesAction(form({ id: ID, note: '' }))).rejects.toThrow('galat=isian')
+  })
+})
+
+describe('selesai → jemaat dan tautan', () => {
+  it('selesai: hasil penerapan tercatat di audit dan dialihkan dengan pesan', async () => {
+    for (const [applied, ok] of [
+      ['filled', 'ok=jemaat'],
+      ['already', 'ok=sudahada'],
+      ['none', 'ok=selesai'],
+    ] as const) {
+      recordAudit.mockReset()
+      sv.applyCompletion.mockResolvedValue(applied)
+      await expect(setRequestStatusAction(form({ id: ID, status: 'selesai' }))).rejects.toThrow(ok)
+      expect(recordAudit).toHaveBeenCalledTimes(applied === 'none' ? 1 : 2)
+      for (const [e] of recordAudit.mock.calls)
+        expect((e as { action: string }).action).toMatch(/^[a-z]+(\.[a-z_]+)+$/)
+    }
+    expect(recordAudit).toHaveBeenLastCalledWith(
+      expect.objectContaining({ action: 'service.request_status_changed' }),
+    )
+  })
+  it('tautan: audit hanya penanda; jemaat harus ada di cabang; lepas dengan kosong', async () => {
+    const M = '22222222-2222-4222-8222-222222222222'
+    await expect(linkRequestMemberAction(form({ id: ID, memberId: M }))).rejects.toThrow(
+      'REDIRECT:/admin/pengajuan',
+    )
+    expect(sv.linkRequestMember).toHaveBeenCalledWith('b1', ID, M)
+    expect(recordAudit).toHaveBeenCalledWith(expect.objectContaining({ details: { linked: true } }))
+    await expect(linkRequestMemberAction(form({ id: ID, memberId: '' }))).rejects.toThrow(
+      'REDIRECT:/admin/pengajuan',
+    )
+    expect(sv.linkRequestMember).toHaveBeenLastCalledWith('b1', ID, null)
+    await expect(linkRequestMemberAction(form({ id: 'x', memberId: M }))).rejects.toThrow(
+      'galat=isian',
+    )
+    await expect(linkRequestMemberAction(form({ id: ID, memberId: 'x' }))).rejects.toThrow(
+      'galat=isian',
+    )
+    getMember.mockResolvedValue(null)
+    await expect(linkRequestMemberAction(form({ id: ID, memberId: M }))).rejects.toThrow(
+      'galat=isian',
+    )
+    getMember.mockResolvedValue({ id: M })
+    sv.linkRequestMember.mockResolvedValue(false)
+    await expect(linkRequestMemberAction(form({ id: ID, memberId: M }))).rejects.toThrow(
+      'galat=isian',
+    )
+  })
+  it('halaman: pesan ok, peringatan lead time, pencarian & tautan, kabari WA', async () => {
+    const render = async (q = {}) =>
+      renderToStaticMarkup(await AntreanPengajuan({ searchParams: Promise.resolve(q) }))
+    sv.listRequests.mockResolvedValue([req({ preferredDate: '2026-12-20' })])
+    searchMembers.mockResolvedValue([
+      { id: 'm1', fullName: 'Siti Contoh', householdName: 'Keluarga A' },
+    ])
+    const html = await render({ ok: 'jemaat', req: ID, cari: 'Siti' })
+    expect(html).toContain('sudah dicatat di data jemaat')
+    expect(html).toContain('kurang dari 30 hari')
+    expect(html).toContain('Tautkan: Siti Contoh (Keluarga A)')
+    expect(html).toContain('mengisi tanggal baptis')
+    expect(html).toContain('Kabari lewat WhatsApp')
+    expect(html).toContain('berstatus%20Diajukan')
+    expect(searchMembers).toHaveBeenCalledWith('b1', 'Siti')
+    expect(await render({ req: ID, cari: 'S' })).not.toContain('Tautkan: ')
+    expect(await render({ ok: 'zzz' })).not.toContain('role="status"')
+    sv.listRequests.mockResolvedValue([
+      req({ memberId: 'm1', status: 'dijadwalkan', scheduledOn: '2027-01-10' }),
+    ])
+    const linked = await render()
+    expect(linked).toContain('Lepas tautan')
+    expect(linked).toContain('(2027-01-10)')
+    sv.listRequests.mockResolvedValue([req({ kind: 'lainnya', preferredDate: null })])
+    expect(await render()).not.toContain('Tautkan ke jemaat')
   })
 })
 

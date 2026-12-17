@@ -17,6 +17,10 @@ vi.mock('@/lib/data/branches', () => ({
     { id: 'b2', name: 'Timur' },
   ],
 }))
+const countNewRequests = vi.fn()
+vi.mock('@/lib/data/services', () => ({
+  countNewRequests: (...a: unknown[]) => countNewRequests(...a),
+}))
 vi.mock('@/lib/env', () => ({ getEnv: () => ({ USE_MOCK_DATA: mock }) }))
 vi.mock('./masuk/actions', () => ({ signInAction: vi.fn(), signOutAction: vi.fn() }))
 vi.mock('next/navigation', () => ({
@@ -34,6 +38,7 @@ beforeEach(() => {
   getChurchProfile.mockReset()
   getGrants.mockReset().mockResolvedValue([{ role: 'church_admin', branchId: null }])
   listAudit.mockReset().mockResolvedValue([])
+  countNewRequests.mockReset().mockResolvedValue(0)
 })
 
 describe('/admin/masuk', () => {
@@ -56,6 +61,14 @@ describe('/admin/masuk', () => {
 })
 
 describe('/admin', () => {
+  it('menandai jumlah pengajuan layanan baru', async () => {
+    getSession.mockResolvedValue({ user: { name: 'Budi' } })
+    getChurchProfile.mockResolvedValue({ name: 'G', tagline: '', serviceTimes: [] })
+    expect(renderToStaticMarkup(await AdminHome())).toContain('Pengajuan layanan<')
+    countNewRequests.mockResolvedValue(3)
+    expect(renderToStaticMarkup(await AdminHome())).toContain('Pengajuan layanan (3 baru)')
+  })
+
   it('tanpa sesi → ke halaman masuk', async () => {
     getSession.mockResolvedValue(null)
     await expect(AdminHome()).rejects.toThrow('REDIRECT:/admin/masuk')

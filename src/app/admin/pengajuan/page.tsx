@@ -4,9 +4,16 @@ import { managedBranchId } from '@/lib/auth/branch'
 import { can } from '@/lib/auth/permissions'
 import { getSession } from '@/lib/auth/session'
 import { getGrants } from '@/lib/data/grants'
+import { searchMembers } from '@/lib/data/members'
 import { listRequests } from '@/lib/data/services'
-import { isClosed, NEXT_STATUS, STATUS_LABELS } from '@/lib/services/schema'
-import { saveRequestNotesAction, setRequestStatusAction } from './actions'
+import {
+  isClosed,
+  KIND_LABELS,
+  leadTimeShort,
+  NEXT_STATUS,
+  STATUS_LABELS,
+} from '@/lib/services/schema'
+import { linkRequestMemberAction, saveRequestNotesAction, setRequestStatusAction } from './actions'
 
 // Memuat data pemohon: per permintaan, tanpa cache bersama.
 export const instant = false
@@ -15,6 +22,11 @@ const GALAT: Record<string, string> = {
   izin: 'Peran Anda belum diizinkan mengelola pengajuan layanan.',
   isian: 'Perubahan tidak dapat diproses.',
   tanggal: 'Status "Dijadwalkan" wajib memakai tanggal.',
+}
+const OK: Record<string, string> = {
+  jemaat: 'Selesai. Tanggalnya sudah dicatat di data jemaat.',
+  sudahada: 'Selesai. Data jemaat sudah punya tanggal itu, jadi tidak diubah.',
+  selesai: 'Selesai.',
 }
 const WAKTU = new Intl.DateTimeFormat('id-ID', {
   timeZone: 'Asia/Jakarta',
@@ -26,7 +38,7 @@ const field = 'min-h-12 rounded-xl border border-primary/40 bg-card px-3'
 export default async function AntreanPengajuan({
   searchParams,
 }: {
-  searchParams: Promise<{ galat?: string }>
+  searchParams: Promise<{ galat?: string; ok?: string; req?: string; cari?: string }>
 }) {
   const session = await getSession()
   if (!session) redirect('/admin/masuk')
@@ -40,8 +52,10 @@ export default async function AntreanPengajuan({
       </main>
     )
   }
-  const { galat } = await searchParams
+  const { galat, ok, req, cari } = await searchParams
   const items = await listRequests(branchId)
+  const found =
+    req && cari && cari.trim().length >= 2 ? await searchMembers(branchId, cari.trim()) : []
 
   return (
     <main className="mx-auto flex max-w-2xl flex-col gap-6 px-6 py-12">
@@ -56,6 +70,11 @@ export default async function AntreanPengajuan({
       {galat && (
         <p role="alert" className="rounded-xl bg-red-100 p-4 text-red-900">
           {GALAT[galat] ?? 'Terjadi kesalahan.'}
+        </p>
+      )}
+      {ok && OK[ok] && (
+        <p role="status" className="rounded-xl bg-accent/20 p-4">
+          {OK[ok]}
         </p>
       )}
       {items.length === 0 ? (
@@ -75,6 +94,11 @@ export default async function AntreanPengajuan({
                 </a>
               </p>
               {r.preferredDate && <p>Diharapkan: {r.preferredDate}</p>}
+              {!isClosed(r.status) && leadTimeShort(r.preferredDate, r.createdAt, r.leadDays) && (
+                <p role="note" className="rounded-xl bg-amber-100 p-3 text-amber-900">
+                  Tanggal harapan kurang dari {r.leadDays} hari sejak diajukan (batas layanan ini).
+                </p>
+              )}
               {r.scheduledOn && <p>Dijadwalkan: {r.scheduledOn}</p>}
               {r.answers.map((a) => (
                 <p key={a.q}>
@@ -84,6 +108,59 @@ export default async function AntreanPengajuan({
                 </p>
               ))}
               {r.details && <p>{r.details}</p>}
+              {r.kind !== 'lainnya' && !isClosed(r.status) && (
+                <div className="flex flex-col gap-2">
+                  <p className="text-sm">
+                    {r.memberId
+                      ? `Tertaut ke jemaat. ${KIND_LABELS[r.kind]} saat selesai.`
+                      : `Tautkan ke jemaat agar saat selesai: ${KIND_LABELS[r.kind].toLowerCase()}.`}
+                  </p>
+                  {r.memberId ? (
+                    <form action={linkRequestMemberAction}>
+                      <input type="hidden" name="id" value={r.id} />
+                      <input type="hidden" name="memberId" value="" />
+                      <button
+                        type="submit"
+                        className="min-h-12 rounded-xl border border-primary px-6"
+                      >
+                        Lepas tautan
+                      </button>
+                    </form>
+                  ) : (
+                    <form method="get" className="flex gap-2">
+                      <input type="hidden" name="req" value={r.id} />
+                      <input
+                        name="cari"
+                        required
+                        minLength={2}
+                        maxLength={60}
+                        placeholder="Cari nama jemaat"
+                        className={field}
+                      />
+                      <button
+                        type="submit"
+                        className="min-h-12 rounded-xl border border-primary px-6"
+                      >
+                        Cari
+                      </button>
+                    </form>
+                  )}
+                  {req === r.id &&
+                    found.slice(0, 8).map((m) => (
+                      <form key={m.id} action={linkRequestMemberAction}>
+                        <input type="hidden" name="id" value={r.id} />
+                        <input type="hidden" name="memberId" value={m.id} />
+                        <button
+                          type="submit"
+                          className="min-h-12 w-full rounded-xl bg-card px-4 text-left underline"
+                        >
+                          Tautkan: {m.fullName}
+                          {m.householdName ? ` (${m.householdName})` : ''}
+                        </button>
+                      </form>
+                    ))}
+                </div>
+              )}
               <form action={saveRequestNotesAction} className="flex flex-col gap-2">
                 <input type="hidden" name="id" value={r.id} />
                 {r.checklist.map((c, i) => (
@@ -140,6 +217,16 @@ export default async function AntreanPengajuan({
                   </button>
                 </form>
               )}
+              <a
+                className="min-h-12 self-start rounded-xl border border-primary px-6 py-3"
+                href={`https://wa.me/${r.wa.replace(/\D/g, '')}?text=${encodeURIComponent(
+                  `Salam, pengajuan ${r.typeName} Anda kini berstatus ${STATUS_LABELS[r.status]}${
+                    r.status === 'dijadwalkan' && r.scheduledOn ? ` (${r.scheduledOn})` : ''
+                  }.`,
+                )}`}
+              >
+                Kabari lewat WhatsApp
+              </a>
             </li>
           ))}
         </ul>

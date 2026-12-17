@@ -25,6 +25,28 @@ export const NEXT_STATUS: Record<RequestStatus, readonly RequestStatus[]> = {
   selesai: [],
   ditolak: [],
 }
+/** Jenis catatan: bila pengajuan selesai dan ditautkan ke jemaat, tanggal ini diisi di data jemaat. */
+export const TYPE_KINDS = ['lainnya', 'baptis', 'sidi', 'nikah'] as const
+export type TypeKind = (typeof TYPE_KINDS)[number]
+export const KIND_LABELS: Record<TypeKind, string> = {
+  lainnya: 'Tidak mengubah data jemaat',
+  baptis: 'Mengisi tanggal baptis',
+  sidi: 'Mengisi tanggal sidi',
+  nikah: 'Mengisi tanggal nikah',
+}
+export const KIND_FIELD = { baptis: 'baptizedOn', sidi: 'sidiOn', nikah: 'marriedOn' } as const
+
+/** Pengajuan yang tanggal harapannya kurang dari lead time sejak diajukan. */
+export function leadTimeShort(
+  preferred: string | null,
+  createdAt: string,
+  leadDays: number,
+): boolean {
+  if (!preferred || leadDays <= 0) return false
+  const earliest = Date.parse(createdAt.slice(0, 10)) + leadDays * 86_400_000
+  return Date.parse(preferred) < earliest
+}
+
 export const isClosed = (s: RequestStatus) => s === 'selesai' || s === 'ditolak'
 
 /** Retensi (docs/security.md §4): 90 hari setelah ditutup; yang tak pernah ditutup, 12 bulan sejak masuk. */
@@ -60,6 +82,7 @@ export const typeInputSchema = z.object({
   leadDays: z.coerce.number().int().min(0).max(365),
   checklist: lines(12, 120),
   questions: lines(6, 120),
+  kind: z.enum(TYPE_KINDS),
 })
 export type TypeInput = z.infer<typeof typeInputSchema>
 
@@ -70,6 +93,7 @@ export const typeFromForm = (fd: FormData) =>
     leadDays: fd.get('leadDays') ?? '',
     checklist: fd.get('checklist') ?? '',
     questions: fd.get('questions') ?? '',
+    kind: fd.get('kind') ?? 'lainnya',
   })
 
 export type RequestInput = {
@@ -128,12 +152,10 @@ export const statusInputSchema = z.object({
 })
 
 /** Contoh jenis layanan (spec §4.4) yang bisa ditambahkan dengan satu tombol. */
-export const DEFAULT_TYPES: (Omit<TypeInput, 'checklist' | 'questions'> & {
-  checklist: string[]
-  questions: string[]
-})[] = [
+export const DEFAULT_TYPES: TypeInput[] = [
   {
     name: 'Penyerahan Anak',
+    kind: 'lainnya',
     description: 'Mempersembahkan anak kepada Tuhan di hadapan jemaat.',
     leadDays: 14,
     checklist: ['Orang tua jemaat/simpatisan', 'Akta kelahiran anak (dilihat, tidak diunggah)'],
@@ -141,6 +163,7 @@ export const DEFAULT_TYPES: (Omit<TypeInput, 'checklist' | 'questions'> & {
   },
   {
     name: 'Baptis Anak',
+    kind: 'baptis',
     description: 'Baptisan bagi anak dari keluarga jemaat.',
     leadDays: 30,
     checklist: [
@@ -152,6 +175,7 @@ export const DEFAULT_TYPES: (Omit<TypeInput, 'checklist' | 'questions'> & {
   },
   {
     name: 'Baptis Dewasa',
+    kind: 'baptis',
     description: 'Baptisan bagi yang percaya dan siap dibaptis.',
     leadDays: 30,
     checklist: ['Mengikuti pembinaan baptisan', 'Surat pengakuan iman'],
@@ -159,6 +183,7 @@ export const DEFAULT_TYPES: (Omit<TypeInput, 'checklist' | 'questions'> & {
   },
   {
     name: 'Sidi / Katekisasi',
+    kind: 'sidi',
     description: 'Pendaftaran katekisasi dan pengakuan percaya (sidi).',
     leadDays: 30,
     checklist: ['Sudah dibaptis', 'Mengikuti katekisasi sampai selesai'],
@@ -166,6 +191,7 @@ export const DEFAULT_TYPES: (Omit<TypeInput, 'checklist' | 'questions'> & {
   },
   {
     name: 'Pemberkatan Nikah',
+    kind: 'nikah',
     description: 'Pemberkatan pernikahan di gereja.',
     leadDays: 90,
     checklist: [
@@ -179,6 +205,7 @@ export const DEFAULT_TYPES: (Omit<TypeInput, 'checklist' | 'questions'> & {
   },
   {
     name: 'Atestasi (Pindah Gereja)',
+    kind: 'lainnya',
     description: 'Surat keterangan keanggotaan untuk pindah gereja.',
     leadDays: 7,
     checklist: ['Data keanggotaan sudah dicek pengurus'],
@@ -186,6 +213,7 @@ export const DEFAULT_TYPES: (Omit<TypeInput, 'checklist' | 'questions'> & {
   },
   {
     name: 'Kunjungan / Doa',
+    kind: 'lainnya',
     description: 'Permintaan kunjungan atau doa dari pengurus.',
     leadDays: 2,
     checklist: [],
@@ -193,6 +221,7 @@ export const DEFAULT_TYPES: (Omit<TypeInput, 'checklist' | 'questions'> & {
   },
   {
     name: 'Kedukaan',
+    kind: 'lainnya',
     description: 'Pendampingan ibadah penghiburan dan pemakaman.',
     leadDays: 0,
     checklist: ['Keluarga dihubungi gembala'],

@@ -2,9 +2,11 @@ import { randomUUID } from 'node:crypto'
 import { getPool } from '@/lib/db/client'
 import { hashToken, newToken } from '@/lib/devices/token'
 import { getEnv } from '@/lib/env'
+import { setMemberMilestone } from '@/lib/data/members'
 import {
   DEFAULT_TYPES,
   isClosed,
+  KIND_FIELD,
   NEXT_STATUS,
   REQUEST_CLOSED_RETENTION_DAYS,
   REQUEST_OPEN_RETENTION_MONTHS,
@@ -12,6 +14,7 @@ import {
   type RequestInput,
   type RequestStatus,
   type TypeInput,
+  type TypeKind,
 } from '@/lib/services/schema'
 
 export type ServiceType = {
@@ -21,6 +24,7 @@ export type ServiceType = {
   leadDays: number
   checklist: string[]
   questions: string[]
+  kind: TypeKind
   active: boolean
 }
 export type RequestRow = {
@@ -37,6 +41,9 @@ export type RequestRow = {
   note: string
   checklist: string[]
   checked: number[]
+  kind: TypeKind
+  leadDays: number
+  memberId: string | null
   createdAt: string
 }
 export type PublicStatus = {
@@ -74,9 +81,10 @@ const toType = (x: Record<string, unknown>): ServiceType => ({
   leadDays: Number(x.lead_days),
   checklist: x.checklist as string[],
   questions: x.questions as string[],
+  kind: String(x.kind) as TypeKind,
   active: x.active === true,
 })
-const TYPE_COLS = 'id, name, description, lead_days, checklist, questions, active'
+const TYPE_COLS = 'id, name, description, lead_days, checklist, questions, kind, active'
 const toRequest = (x: Record<string, unknown>): RequestRow => ({
   id: String(x.id),
   typeId: String(x.type_id),
@@ -91,10 +99,13 @@ const toRequest = (x: Record<string, unknown>): RequestRow => ({
   note: String(x.note),
   checklist: x.checklist as string[],
   checked: x.checked as number[],
+  kind: String(x.kind) as TypeKind,
+  leadDays: Number(x.lead_days),
+  memberId: x.member_id ? String(x.member_id) : null,
   createdAt: iso(x.created_at),
 })
 const REQ_COLS = `id, type_id, type_name, applicant_name, wa, details, answers, preferred_date::text AS preferred_date,
-  status, scheduled_on::text AS scheduled_on, note, checklist, checked, created_at`
+  status, scheduled_on::text AS scheduled_on, note, checklist, checked, kind, lead_days, member_id, created_at`
 const strip = (r: MockRequest): RequestRow => ({
   id: r.id,
   typeId: r.typeId,
@@ -109,6 +120,9 @@ const strip = (r: MockRequest): RequestRow => ({
   note: r.note,
   checklist: r.checklist,
   checked: r.checked,
+  kind: r.kind,
+  leadDays: r.leadDays,
+  memberId: r.memberId,
   createdAt: r.createdAt,
 })
 const plainType = (t: MockType): ServiceType => ({
@@ -118,6 +132,7 @@ const plainType = (t: MockType): ServiceType => ({
   leadDays: t.leadDays,
   checklist: t.checklist,
   questions: t.questions,
+  kind: t.kind,
   active: t.active,
 })
 
@@ -159,9 +174,17 @@ export async function createType(branchId: string, input: TypeInput): Promise<'o
     return 'ok'
   }
   const r = await getPool().query(
-    `INSERT INTO service_types (branch_id, name, description, lead_days, checklist, questions)
-     VALUES ($1, $2, $3, $4, $5::text[], $6::text[]) ON CONFLICT DO NOTHING RETURNING id`,
-    [branchId, input.name, input.description, input.leadDays, input.checklist, input.questions],
+    `INSERT INTO service_types (branch_id, name, description, lead_days, checklist, questions, kind)
+     VALUES ($1, $2, $3, $4, $5::text[], $6::text[], $7) ON CONFLICT DO NOTHING RETURNING id`,
+    [
+      branchId,
+      input.name,
+      input.description,
+      input.leadDays,
+      input.checklist,
+      input.questions,
+      input.kind,
+    ],
   )
   return r.rows.length > 0 ? 'ok' : 'exists'
 }
@@ -289,6 +312,9 @@ export async function createRequest(
       note: '',
       checklist: type.checklist,
       checked: [],
+      kind: type.kind,
+      leadDays: type.leadDays,
+      memberId: null,
       createdAt: now.toISOString(),
       tokenHash,
       purgeAfter: purgeAfter.getTime(),
@@ -303,8 +329,8 @@ export async function createRequest(
   if (Number(recent.rows[0].n) >= REQUEST_THROTTLE_PER_MINUTE) return { status: 'throttled' }
   await pg.query(
     `INSERT INTO service_requests (branch_id, type_id, type_name, applicant_name, wa, details, answers, preferred_date,
-       checklist, token_hash, consent_at, created_at, updated_at, purge_after)
-     VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9::text[], $10, $11, $11, $11, $12)`,
+       checklist, token_hash, consent_at, created_at, updated_at, purge_after, kind, lead_days)
+     VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9::text[], $10, $11, $11, $11, $12, $13, $14)`,
     [
       branchId,
       typeId,
@@ -318,6 +344,8 @@ export async function createRequest(
       tokenHash,
       now.toISOString(),
       purgeAfter.toISOString(),
+      type.kind,
+      type.leadDays,
     ],
   )
   return { status: 'ok', token }
@@ -386,6 +414,8 @@ export async function getStatusByToken(token: string): Promise<PublicStatus | nu
 }
 
 export type StatusResult = 'ok' | 'not_found' | 'bad_transition' | 'need_date'
+/** Hasil penyelesaian: apakah tanggal di data jemaat terisi, sudah ada sebelumnya, atau tidak berlaku. */
+export type Applied = 'filled' | 'already' | 'none'
 
 /** Ubah status mengikuti alur; "dijadwalkan" wajib bertanggal. Menutup mempercepat penghapusan menjadi 90 hari. */
 export async function setRequestStatus(
@@ -418,6 +448,22 @@ export async function setRequestStatus(
     [id, branchId, status, scheduledOn, closing, now.toISOString(), purge.toISOString()],
   )
   return 'ok'
+}
+
+/**
+ * Setelah pengajuan selesai: bila ditautkan ke jemaat dan jenisnya baptis/sidi/nikah, isi tanggalnya di data
+ * jemaat (tanggal jadwal, atau hari ini bila tak ada). Tidak menimpa tanggal yang sudah ada.
+ */
+export async function applyCompletion(
+  branchId: string,
+  id: string,
+  now = new Date(),
+): Promise<Applied> {
+  const r = await getRequest(branchId, id)
+  if (!r || r.status !== 'selesai' || !r.memberId || r.kind === 'lainnya') return 'none'
+  const date = r.scheduledOn ?? now.toISOString().slice(0, 10)
+  const res = await setMemberMilestone(branchId, r.memberId, KIND_FIELD[r.kind], date)
+  return res === 'ok' ? 'filled' : res === 'already' ? 'already' : 'none'
 }
 
 /** Catatan internal + centang syarat (indeks sah saja). */
@@ -461,4 +507,33 @@ export async function purgeExpiredRequests(now = new Date()): Promise<number> {
     [now.toISOString()],
   )
   return r.rows.length
+}
+
+/** Tautkan pengajuan ke satu jemaat (atau lepas dengan `null`). Pemanggil sudah memastikan jemaat ada di cabang. */
+export async function linkRequestMember(
+  branchId: string,
+  id: string,
+  memberId: string | null,
+): Promise<boolean> {
+  if (!(await getRequest(branchId, id))) return false
+  if (isMock()) {
+    requests.find((x) => x.id === id)!.memberId = memberId
+    return true
+  }
+  await getPool().query(
+    'UPDATE service_requests SET member_id = $3, updated_at = now() WHERE id = $1 AND branch_id = $2',
+    [id, branchId, memberId],
+  )
+  return true
+}
+
+/** Jumlah pengajuan baru yang belum disentuh (untuk penanda di dasbor). */
+export async function countNewRequests(branchId: string): Promise<number> {
+  if (isMock())
+    return requests.filter((r) => r.branchId === branchId && r.status === 'diajukan').length
+  const r = await getPool().query(
+    `SELECT count(*)::int AS n FROM service_requests WHERE branch_id = $1 AND status = 'diajukan'`,
+    [branchId],
+  )
+  return Number(r.rows[0].n)
 }

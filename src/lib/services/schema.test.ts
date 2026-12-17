@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   DEFAULT_TYPES,
+  KIND_FIELD,
+  leadTimeShort,
   hasLongNumber,
   isClosed,
   NEXT_STATUS,
@@ -114,5 +116,19 @@ describe('requestFromForm', () => {
     )
     expect(requestFromForm(form({ ...ok, a0: '3201123456789012' }), qs).success).toBe(false)
     expect(requestFromForm(form({ ...ok, preferredDate: 'kemarin' }), qs).success).toBe(false)
+  })
+})
+
+describe('lead time dan jenis catatan', () => {
+  it('tanggal harapan sebelum batas lead time ditandai', () => {
+    expect(leadTimeShort('2027-01-05', '2026-12-17T03:00:00Z', 30)).toBe(true)
+    expect(leadTimeShort('2027-02-01', '2026-12-17T03:00:00Z', 30)).toBe(false)
+    expect(leadTimeShort(null, '2026-12-17T03:00:00Z', 30)).toBe(false)
+    expect(leadTimeShort('2026-12-18', '2026-12-17T03:00:00Z', 0)).toBe(false)
+  })
+  it('jenis catatan memetakan ke kolom jemaat; contoh bernilai benar', () => {
+    expect(KIND_FIELD).toEqual({ baptis: 'baptizedOn', sidi: 'sidiOn', nikah: 'marriedOn' })
+    expect(DEFAULT_TYPES.find((t) => t.name === 'Pemberkatan Nikah')?.kind).toBe('nikah')
+    expect(DEFAULT_TYPES.find((t) => t.name === 'Kedukaan')?.kind).toBe('lainnya')
   })
 })

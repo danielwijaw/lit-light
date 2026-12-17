@@ -7,7 +7,13 @@ import { managedBranchId } from '@/lib/auth/branch'
 import { getSession } from '@/lib/auth/session'
 import { recordAudit } from '@/lib/data/audit'
 import { getGrants } from '@/lib/data/grants'
-import { saveRequestNotes, setRequestStatus } from '@/lib/data/services'
+import { getMember } from '@/lib/data/members'
+import {
+  applyCompletion,
+  linkRequestMember,
+  saveRequestNotes,
+  setRequestStatus,
+} from '@/lib/data/services'
 import { statusInputSchema } from '@/lib/services/schema'
 
 const BACK = '/admin/pengajuan'
@@ -45,6 +51,43 @@ export async function setRequestStatusAction(formData: FormData) {
     targetId: id.data,
     branchId,
     details: { status: parsed.data.status },
+  })
+  if (parsed.data.status === 'selesai') {
+    const applied = await applyCompletion(branchId, id.data)
+    if (applied !== 'none') {
+      await recordAudit({
+        actorUserId: userId,
+        action: 'service.request_applied',
+        targetType: 'service_request',
+        targetId: id.data,
+        branchId,
+        details: { result: applied },
+      })
+    }
+    redirect(
+      `${BACK}?ok=${applied === 'filled' ? 'jemaat' : applied === 'already' ? 'sudahada' : 'selesai'}`,
+    )
+  }
+  redirect(BACK)
+}
+
+/** Tautkan pengajuan ke jemaat cabang ini (atau lepas). Audit hanya id. */
+export async function linkRequestMemberAction(formData: FormData) {
+  const { userId, branchId } = await gate()
+  const id = z.uuid().safeParse(formData.get('id'))
+  const raw = formData.get('memberId')
+  const member = raw === '' || raw === null ? null : z.uuid().safeParse(raw)
+  if (!id.success || (member && !member.success)) redirect(`${BACK}?galat=isian`)
+  const memberId = member?.success ? member.data : null
+  if (memberId && !(await getMember(branchId, memberId))) redirect(`${BACK}?galat=isian`)
+  if (!(await linkRequestMember(branchId, id.data, memberId))) redirect(`${BACK}?galat=isian`)
+  await recordAudit({
+    actorUserId: userId,
+    action: 'service.request_linked',
+    targetType: 'service_request',
+    targetId: id.data,
+    branchId,
+    details: { linked: memberId !== null },
   })
   redirect(BACK)
 }

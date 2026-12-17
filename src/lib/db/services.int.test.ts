@@ -33,6 +33,7 @@ const type = {
   leadDays: 7,
   checklist: ['KK', 'Surat'],
   questions: ['Nama anak'],
+  kind: 'baptis' as const,
 }
 const input = {
   applicantName: 'Budi',
@@ -148,5 +149,55 @@ describe('pengajuan layanan di Postgres sungguhan', () => {
     await d.createRequest(PUSAT, t.id, input, T0)
     expect(await d.purgeExpiredRequests(new Date('2027-11-01T00:00:00Z'))).toBe(0)
     expect(await d.purgeExpiredRequests(new Date('2027-12-18T00:00:00Z'))).toBe(1)
+  })
+})
+
+describe('selesai → data jemaat di Postgres sungguhan', () => {
+  it('mengisi tanggal baptis hanya bila kosong; cabang lain & arsip tidak tersentuh; jemaat dihapus melepas tautan', async () => {
+    const d = await import('@/lib/data/services')
+    const members = await import('@/lib/data/members')
+    const { memberFromForm } = await import('@/lib/members/schema')
+    const make = async (name: string) => {
+      const fd = new FormData()
+      fd.set('fullName', name)
+      const r = memberFromForm(fd)
+      if (!r.success) throw new Error('tidak sah')
+      const c = await members.createMember(PUSAT, r.data)
+      if (!c.ok) throw new Error('gagal')
+      return c.id
+    }
+    const [a, b] = [await make('Ani Satu'), await make('Budi Dua')]
+    await d.createType(PUSAT, type)
+    const [t] = await d.listTypes(PUSAT)
+    expect(t.kind).toBe('baptis')
+    const run = async (memberId: string, date: string) => {
+      await d.createRequest(PUSAT, t.id, input, new Date(T0.getTime() + Math.random() * 1000))
+      const row = (await d.listRequests(PUSAT)).find((r) => r.status === 'diajukan' && !r.memberId)!
+      expect(row).toMatchObject({ kind: 'baptis', leadDays: 7 })
+      await d.linkRequestMember(PUSAT, row.id, memberId)
+      await d.setRequestStatus(PUSAT, row.id, 'diverifikasi', null, T0)
+      await d.setRequestStatus(PUSAT, row.id, 'dijadwalkan', date, T0)
+      await d.setRequestStatus(PUSAT, row.id, 'selesai', null, T0)
+      return { id: row.id, applied: await d.applyCompletion(PUSAT, row.id, T0) }
+    }
+    const first = await run(a, '2027-01-10')
+    expect(first.applied).toBe('filled')
+    expect((await members.getMember(PUSAT, a))?.baptizedOn).toBe('2027-01-10')
+    expect((await run(a, '2027-02-14')).applied).toBe('already')
+    expect((await members.getMember(PUSAT, a))?.baptizedOn).toBe('2027-01-10')
+    expect(await d.countNewRequests(PUSAT)).toBe(0)
+
+    // jemaat diarsipkan di cabang itu tidak bisa diisi
+    await members.archiveMember(PUSAT, b, { on: '2026-12-01', reason: 'pindah' })
+    expect((await run(b, '2027-03-01')).applied).toBe('none')
+    expect(await members.setMemberMilestone(LAIN, a, 'sidiOn', '2027-01-01')).toBe('not_found')
+
+    // jemaat dihapus → tautan terlepas (ON DELETE SET NULL), pengajuan tetap
+    await d.createRequest(PUSAT, t.id, input, new Date(T0.getTime() + 5000))
+    expect(await d.countNewRequests(PUSAT)).toBe(1)
+    const open = (await d.listRequests(PUSAT)).find((r) => r.status === 'diajukan')!
+    await d.linkRequestMember(PUSAT, open.id, a)
+    await members.deleteMember(PUSAT, a)
+    expect((await d.getRequest(PUSAT, open.id))?.memberId).toBeNull()
   })
 })

@@ -20,6 +20,7 @@ const type = {
   leadDays: 7,
   checklist: ['KK', 'Surat'],
   questions: ['Nama anak'],
+  kind: 'baptis' as const,
 }
 const input = {
   applicantName: 'Budi',
@@ -113,5 +114,62 @@ describe('pengajuan (mock)', () => {
     expect(names.at(-1)).toBe('P0')
     expect(names[0]).toBe('P1')
     expect(await d.purgeExpiredRequests(new Date(T0.getTime() + 13 * 31 * 86_400_000))).toBe(11)
+  })
+})
+
+describe('selesai → data jemaat, tautan, lead time (mock)', () => {
+  async function setup(kind: 'baptis' | 'sidi' | 'nikah' | 'lainnya') {
+    const d = await load()
+    const members = await import('./members')
+    const andi = (await members.searchMembers('b1', 'Siti'))[0].id
+    await d.createType('b1', { ...type, kind })
+    const [t] = await d.listTypes('b1')
+    const made = await d.createRequest('b1', t.id, input, T0)
+    if (made.status !== 'ok') throw new Error('gagal')
+    const [row] = await d.listRequests('b1')
+    expect(row).toMatchObject({ kind, leadDays: 7, memberId: null })
+    return { d, members, andi, row }
+  }
+  const finish = async (d: Awaited<ReturnType<typeof load>>, id: string, date: string | null) => {
+    await d.setRequestStatus('b1', id, 'diverifikasi', null, T0)
+    await d.setRequestStatus('b1', id, 'dijadwalkan', date ?? '2027-01-10', T0)
+    if (!date) return d.setRequestStatus('b1', id, 'selesai', null, T0)
+    return d.setRequestStatus('b1', id, 'selesai', null, T0)
+  }
+  it('baptis: tanggal jadwal masuk ke data jemaat; tidak menimpa yang sudah ada', async () => {
+    const { d, members, andi, row } = await setup('baptis')
+    expect(await d.linkRequestMember('b1', row.id, andi)).toBe(true)
+    expect(await d.linkRequestMember('b2', row.id, andi)).toBe(false)
+    expect(await d.applyCompletion('b1', row.id)).toBe('none')
+    await finish(d, row.id, null)
+    expect(await d.applyCompletion('b1', row.id, T0)).toBe('filled')
+    expect((await members.getMember('b1', andi))?.baptizedOn).toBe('2027-01-10')
+    expect(await d.applyCompletion('b1', row.id, T0)).toBe('already')
+    expect((await members.getMember('b1', andi))?.baptizedOn).toBe('2027-01-10')
+  })
+  it('tanpa tautan atau jenis lainnya: tidak mengubah apa pun; lepas tautan', async () => {
+    const a = await setup('nikah')
+    await finish(a.d, a.row.id, null)
+    expect(await a.d.applyCompletion('b1', a.row.id)).toBe('none')
+    const b = await setup('lainnya')
+    await b.d.linkRequestMember('b1', b.row.id, b.andi)
+    await finish(b.d, b.row.id, null)
+    expect(await b.d.applyCompletion('b1', b.row.id)).toBe('none')
+    await b.d.linkRequestMember('b1', b.row.id, null)
+    expect((await b.d.getRequest('b1', b.row.id))?.memberId).toBeNull()
+    expect(await b.d.applyCompletion('b1', 'tak-ada')).toBe('none')
+  })
+  it('sidi/nikah mengisi kolomnya; jemaat tak ditemukan → none; hitung pengajuan baru', async () => {
+    const s = await setup('sidi')
+    expect(await s.d.countNewRequests('b1')).toBe(1)
+    await s.d.linkRequestMember('b1', s.row.id, s.andi)
+    await finish(s.d, s.row.id, null)
+    expect(await s.d.applyCompletion('b1', s.row.id)).toBe('filled')
+    expect((await s.members.getMember('b1', s.andi))?.sidiOn).toBe('2027-01-10')
+    expect(await s.d.countNewRequests('b1')).toBe(0)
+    const n = await setup('nikah')
+    await n.d.linkRequestMember('b1', n.row.id, '99999999-9999-4999-8999-999999999999')
+    await finish(n.d, n.row.id, null)
+    expect(await n.d.applyCompletion('b1', n.row.id)).toBe('none')
   })
 })

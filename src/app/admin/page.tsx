@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import { isAllBranches, managedBranchId } from '@/lib/auth/branch'
 import { can, ROLE_LABELS } from '@/lib/auth/permissions'
 import { getSession } from '@/lib/auth/session'
+import { countNewRequests } from '@/lib/data/services'
 import { listAudit } from '@/lib/data/audit'
 import { listBranches } from '@/lib/data/branches'
 import { getChurchProfile } from '@/lib/data/church'
@@ -34,6 +35,8 @@ export default async function AdminHome() {
   const church = await getChurchProfile()
   const branchId = await managedBranchId(user.grants)
   const canReadAudit = can(user, 'audit.read', null)
+  const newRequests =
+    branchId && can(user, 'service_request.manage', branchId) ? await countNewRequests(branchId) : 0
   const audit = canReadAudit ? await listAudit(10) : []
   const mock = getEnv().USE_MOCK_DATA
 
@@ -146,7 +149,7 @@ export default async function AdminHome() {
         </Link>
         {' · '}
         <Link className="underline" href="/admin/pengajuan">
-          Pengajuan layanan
+          Pengajuan layanan{newRequests > 0 ? ` (${newRequests} baru)` : ''}
         </Link>
       </p>
 

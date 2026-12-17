@@ -413,6 +413,42 @@ export async function updateMember(
   return r.rows[0] ? { ok: true, id } : { ok: false, reason: 'not_found' }
 }
 
+export type MilestoneField = 'baptizedOn' | 'sidiOn' | 'marriedOn'
+const MILESTONE_COLUMN = {
+  baptizedOn: 'baptized_on',
+  sidiOn: 'sidi_on',
+  marriedOn: 'married_on',
+} as const
+
+/** Isi satu tanggal tonggak (baptis/sidi/nikah) hanya bila masih kosong; tidak menimpa catatan yang sudah ada. */
+export async function setMemberMilestone(
+  branchId: string,
+  id: string,
+  field: MilestoneField,
+  date: string,
+): Promise<'ok' | 'not_found' | 'already'> {
+  if (getEnv().USE_MOCK_DATA) {
+    seedMock(branchId)
+    const m = members.find((x) => x.id === id && x.branchId === branchId)
+    if (!m || m.anonymizedAt || m.archive) return 'not_found'
+    if (m[field]) return 'already'
+    for (const x of members.filter((r) => r.id === id)) x[field] = date
+    return 'ok'
+  }
+  const col = MILESTONE_COLUMN[field]
+  const pg = getPool()
+  const r = await pg.query(
+    `UPDATE members SET ${col} = $3::date, updated_at = now()
+      WHERE id = $2 AND ${col} IS NULL AND anonymized_at IS NULL
+        AND EXISTS (SELECT 1 FROM member_branches mb WHERE mb.member_id = members.id AND mb.branch_id = $1 AND mb.left_on IS NULL)
+      RETURNING id`,
+    [branchId, id, date],
+  )
+  if (r.rows.length > 0) return 'ok'
+  const m = await getMember(branchId, id)
+  return m && !m.archive && !m.anonymizedAt ? 'already' : 'not_found'
+}
+
 /** Jemaat cabang (maks. 5000), aktif saja atau termasuk arsip (`all`: duplikat impor, laporan). Pemanggil wajib memeriksa izinnya. */
 export const ALL_LIMIT = 5000
 export async function listAllMembers(
