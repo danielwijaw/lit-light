@@ -9,6 +9,14 @@ export const BRANCH_STATUS_LABELS: Record<BranchStatus, string> = {
   melayani: 'Melayani',
   pindahan: 'Pindahan',
 }
+export const ARCHIVE_REASONS = ['pindah', 'keluar', 'meninggal', 'lainnya'] as const
+export type ArchiveReason = (typeof ARCHIVE_REASONS)[number]
+export const ARCHIVE_REASON_LABELS: Record<ArchiveReason, string> = {
+  pindah: 'Pindah ke gereja lain',
+  keluar: 'Tidak lagi bergabung',
+  meninggal: 'Meninggal dunia',
+  lainnya: 'Alasan lain',
+}
 export const LIFE_STATUS_LABELS = { hidup: 'Hidup', meninggal: 'Meninggal' } as const
 export const SEX_LABELS = { L: 'Laki-laki', P: 'Perempuan' } as const
 
@@ -158,3 +166,15 @@ export function birthLabel(m: {
   const parts = [m.birthDay, m.birthMonth ? BULAN[m.birthMonth - 1] : null, m.birthYear]
   return parts.filter((p) => p !== null).join(' ')
 }
+
+export const archiveInputSchema = z.object({
+  reason: z.enum(ARCHIVE_REASONS),
+  on: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .refine((v) => {
+      const d = new Date(`${v}T00:00:00Z`)
+      return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(v) && v >= '1900-01-01'
+    }, 'tanggal tidak ada'),
+})
+export type ArchiveInput = z.infer<typeof archiveInputSchema>

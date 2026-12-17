@@ -8,6 +8,7 @@ import { getFamily, listConsents, listLinkOptions } from '@/lib/data/family'
 import { getMember, listHouseholds } from '@/lib/data/members'
 import { ageOf, birthLabel, isChild } from '@/lib/members/schema'
 import { ConsentSection, FamilySection } from '../FamilySections'
+import { ArchiveSection } from '../ArchiveSection'
 import { DataRights } from '../DataRights'
 import { MemberForm } from '../MemberForm'
 
@@ -24,6 +25,7 @@ const GALAT: Record<string, string> = {
   wali: 'Persetujuan anak harus dari orang tua atau wali yang sudah tertaut di Keluarga.',
   konfirmasi: 'Konfirmasi belum lengkap: centang pernyataan atau ketik HAPUS.',
   anonim: 'Jemaat ini sudah dianonimkan.',
+  arsip: 'Status arsip jemaat ini sudah berubah. Muat ulang halaman.',
   cabang:
     'Jemaat ini juga terdaftar di cabang lain, jadi tidak bisa dihapus dari satu cabang saja.',
 }
@@ -35,7 +37,12 @@ const OK: Record<string, string> = {
   setuju: 'Persetujuan dicatat.',
   ditarik: 'Persetujuan ditarik.',
   anonim: 'Jemaat dianonimkan. Data pribadinya sudah dihapus.',
+  diarsipkan: 'Jemaat diarsipkan.',
+  dipulihkan: 'Jemaat dipulihkan ke daftar aktif.',
 }
+
+/** Hari ini menurut WIB (UTC+7), format tanggal isian. */
+const todayWib = () => new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10)
 
 export default async function DetailJemaat({
   params,
@@ -61,7 +68,8 @@ export default async function DetailJemaat({
   const member = /^[0-9a-f-]{36}$/i.test(id) ? await getMember(branchId, id) : null
   if (!member) notFound()
   const q = await searchParams
-  const canWrite = can(user, 'member.write', branchId) && !member.anonymizedAt
+  const mayWrite = can(user, 'member.write', branchId)
+  const canWrite = mayWrite && !member.anonymizedAt && !member.archive
   const canErase = can(user, 'member.erase', branchId)
   const age = ageOf(member)
   const child = isChild(member)
@@ -118,6 +126,9 @@ export default async function DetailJemaat({
         guardians={family.parents}
         canWrite={canWrite}
       />
+      {mayWrite && (
+        <ArchiveSection memberId={member.id} archive={member.archive} today={todayWib()} />
+      )}
       {canErase && <DataRights memberId={member.id} anonymized={Boolean(member.anonymizedAt)} />}
       {canWrite ? (
         <MemberForm member={member} households={await listHouseholds(branchId)} />
@@ -125,7 +136,9 @@ export default async function DetailJemaat({
         <p>
           {member.anonymizedAt
             ? 'Data jemaat yang sudah dianonimkan tidak dapat diubah.'
-            : 'Peran Anda hanya dapat melihat data ini.'}
+            : member.archive
+              ? 'Jemaat yang diarsipkan tidak dapat diubah. Pulihkan dulu di bagian Arsip.'
+              : 'Peran Anda hanya dapat melihat data ini.'}
         </p>
       )}
     </main>

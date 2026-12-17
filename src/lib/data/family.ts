@@ -117,7 +117,7 @@ export async function listLinkOptions(branchId: string, exceptId: string): Promi
   }
   const r = await getPool().query(
     `SELECT m.id, m.full_name FROM members m JOIN member_branches mb ON mb.member_id = m.id AND mb.branch_id = $1
-      WHERE m.id <> $2 ORDER BY lower(m.full_name), m.id LIMIT 300`,
+      WHERE m.id <> $2 AND mb.left_on IS NULL ORDER BY lower(m.full_name), m.id LIMIT 300`,
     [branchId, exceptId],
   )
   return r.rows.map((x) => ({ personId: String(x.id), fullName: String(x.full_name) }))

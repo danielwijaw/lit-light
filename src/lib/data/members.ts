@@ -1,7 +1,13 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { getPool } from '@/lib/db/client'
 import { getEnv } from '@/lib/env'
-import { type BranchStatus, type MemberInput, PAGE_SIZE } from '@/lib/members/schema'
+import {
+  type ArchiveInput,
+  type ArchiveReason,
+  type BranchStatus,
+  type MemberInput,
+  PAGE_SIZE,
+} from '@/lib/members/schema'
 
 export type MemberRow = {
   id: string
@@ -19,6 +25,8 @@ export type MemberRow = {
   branchStatus: BranchStatus
   household: { id: string; name: string; address: string } | null
   anonymizedAt: string | null
+  /** Diarsipkan dari cabang ini (pindah/keluar/meninggal/lainnya); null = aktif. */
+  archive: { on: string; reason: ArchiveReason } | null
 }
 export type MemberListItem = Pick<
   MemberRow,
@@ -56,6 +64,7 @@ const blank = {
   marriedOn: null,
   branchStatus: 'tetap',
   anonymizedAt: null,
+  archive: null,
 } as const
 
 /** Id contoh yang stabil (dari cabang + nama) supaya rute dan halaman yang memuat modul ini terpisah tetap sepakat di mode mock. */
@@ -122,6 +131,7 @@ const SELECT = `
   SELECT m.id, m.full_name, m.nickname, m.sex, m.birth_day, m.birth_month, m.birth_year, m.wa, m.life_status,
          to_char(m.baptized_on, 'YYYY-MM-DD') AS baptized_on, to_char(m.sidi_on, 'YYYY-MM-DD') AS sidi_on,
          to_char(m.married_on, 'YYYY-MM-DD') AS married_on, mb.status AS branch_status, m.anonymized_at,
+         to_char(mb.left_on, 'YYYY-MM-DD') AS left_on, mb.left_reason,
          h.id AS hid, h.name AS hname, h.address AS haddress
     FROM members m
     JOIN member_branches mb ON mb.member_id = m.id AND mb.branch_id = $1
@@ -143,6 +153,7 @@ const toRow = (x: Record<string, unknown>): MemberRow => ({
   marriedOn: x.married_on ? String(x.married_on) : null,
   branchStatus: x.branch_status as BranchStatus,
   anonymizedAt: x.anonymized_at ? new Date(x.anonymized_at as string | Date).toISOString() : null,
+  archive: x.left_on ? { on: String(x.left_on), reason: x.left_reason as ArchiveReason } : null,
   household: x.hid
     ? { id: String(x.hid), name: String(x.hname), address: String(x.haddress) }
     : null,
@@ -155,7 +166,7 @@ export async function listMembers(
 ): Promise<{ items: MemberListItem[]; next: string | null }> {
   if (getEnv().USE_MOCK_DATA) {
     seedMock(branchId)
-    const all = members.filter((m) => m.branchId === branchId).sort(byName)
+    const all = members.filter((m) => m.branchId === branchId && !m.archive).sort(byName)
     const start = after ? all.findIndex((m) => m.id === after) + 1 : 0
     const page = all.slice(start, start + PAGE_SIZE)
     return {
@@ -165,7 +176,7 @@ export async function listMembers(
   }
   const r = await getPool().query(
     `${SELECT}
-      WHERE ($2::uuid IS NULL OR (lower(m.full_name), m.id) > (SELECT lower(full_name), id FROM members WHERE id = $2))
+      WHERE mb.left_on IS NULL AND ($2::uuid IS NULL OR (lower(m.full_name), m.id) > (SELECT lower(full_name), id FROM members WHERE id = $2))
       ORDER BY lower(m.full_name), m.id LIMIT ${PAGE_SIZE + 1}`,
     [branchId, after ?? null],
   )
@@ -185,7 +196,9 @@ export async function searchMembers(branchId: string, q: string): Promise<Member
     return members
       .filter(
         (m) =>
-          m.branchId === branchId && `${m.fullName} ${m.nickname}`.toLowerCase().includes(term),
+          m.branchId === branchId &&
+          !m.archive &&
+          `${m.fullName} ${m.nickname}`.toLowerCase().includes(term),
       )
       .sort(byName)
       .slice(0, PAGE_SIZE)
@@ -193,7 +206,7 @@ export async function searchMembers(branchId: string, q: string): Promise<Member
   }
   const r = await getPool().query(
     `${SELECT}
-      WHERE lower(m.full_name) LIKE $2 OR lower(m.nickname) LIKE $2
+      WHERE mb.left_on IS NULL AND (lower(m.full_name) LIKE $2 OR lower(m.nickname) LIKE $2)
       ORDER BY lower(m.full_name), m.id LIMIT ${PAGE_SIZE}`,
     [branchId, `%${escapeLike(term)}%`],
   )
@@ -222,7 +235,7 @@ export async function listHouseholds(branchId: string): Promise<HouseholdOption[
   const r = await getPool().query(
     `SELECT DISTINCT h.id, h.name FROM households h
        JOIN members m ON m.household_id = h.id
-       JOIN member_branches mb ON mb.member_id = m.id AND mb.branch_id = $1
+       JOIN member_branches mb ON mb.member_id = m.id AND mb.branch_id = $1 AND mb.left_on IS NULL
       ORDER BY h.name, h.id`,
     [branchId],
   )
@@ -289,6 +302,7 @@ export async function createMember(branchId: string, input: MemberInput): Promis
       marriedOn: input.marriedOn,
       branchStatus: input.branchStatus,
       anonymizedAt: null,
+      archive: null,
     }
     members.push(row)
     return { ok: true, id: row.id }
@@ -331,7 +345,7 @@ export async function updateMember(
   if (getEnv().USE_MOCK_DATA) {
     seedMock(branchId)
     const m = members.find((x) => x.id === id && x.branchId === branchId)
-    if (!m || m.anonymizedAt) return { ok: false, reason: 'not_found' }
+    if (!m || m.anonymizedAt || m.archive) return { ok: false, reason: 'not_found' }
     const household = mockHousehold(branchId, input.household)
     if (household === 'bad') return { ok: false, reason: 'household' }
     Object.assign(m, {
@@ -361,7 +375,7 @@ export async function updateMember(
   const r = await getPool().query(
     `WITH target AS (
        SELECT m.id FROM members m JOIN member_branches mb ON mb.member_id = m.id AND mb.branch_id = $12
-        WHERE m.id = $18 AND m.anonymized_at IS NULL
+        WHERE m.id = $18 AND m.anonymized_at IS NULL AND mb.left_on IS NULL
      ), hh AS (
        INSERT INTO households (name, address) SELECT $15, $16 WHERE $14 = 'new' AND EXISTS (SELECT 1 FROM target) RETURNING id
      ), m AS (
@@ -387,19 +401,22 @@ export async function updateMember(
   return r.rows[0] ? { ok: true, id } : { ok: false, reason: 'not_found' }
 }
 
-/** Seluruh jemaat cabang (maks. 5000) untuk ekspor dan deteksi duplikat impor. Pemanggil wajib memeriksa izinnya. */
+/** Jemaat cabang (maks. 5000), aktif saja atau termasuk arsip (`all`: duplikat impor, laporan). Pemanggil wajib memeriksa izinnya. */
 export const ALL_LIMIT = 5000
-export async function listAllMembers(branchId: string): Promise<MemberRow[]> {
+export async function listAllMembers(
+  branchId: string,
+  scope: 'active' | 'all' = 'active',
+): Promise<MemberRow[]> {
   if (getEnv().USE_MOCK_DATA) {
     seedMock(branchId)
     return members
-      .filter((m) => m.branchId === branchId)
+      .filter((m) => m.branchId === branchId && (scope === 'all' || !m.archive))
       .sort(byName)
       .slice(0, ALL_LIMIT)
       .map((m) => ({ ...m }))
   }
   const r = await getPool().query(
-    `${SELECT} ORDER BY lower(m.full_name), m.id LIMIT ${ALL_LIMIT}`,
+    `${SELECT} ${scope === 'all' ? '' : 'WHERE mb.left_on IS NULL'} ORDER BY lower(m.full_name), m.id LIMIT ${ALL_LIMIT}`,
     [branchId],
   )
   return r.rows.map(toRow)
@@ -500,4 +517,80 @@ export async function deleteMember(branchId: string, id: string): Promise<EraseR
     [id],
   )
   return r.rows.length ? 'ok' : 'not_found'
+}
+
+export type ArchiveResult = 'ok' | 'not_found' | 'already' | 'not_archived'
+
+/**
+ * Arsipkan dari cabang ini: tanggal + alasan dicatat, jemaat keluar dari daftar aktif dan laporan tetapi datanya
+ * tetap (bisa dipulihkan). Alasan "meninggal" sekaligus menandai status hidup = meninggal.
+ */
+export async function archiveMember(
+  branchId: string,
+  id: string,
+  input: ArchiveInput,
+): Promise<ArchiveResult> {
+  const found = await getMember(branchId, id)
+  if (!found) return 'not_found'
+  if (found.archive) return 'already'
+  if (getEnv().USE_MOCK_DATA) {
+    const m = members.find((x) => x.id === id && x.branchId === branchId)!
+    m.archive = { on: input.on, reason: input.reason }
+    if (input.reason === 'meninggal') m.lifeStatus = 'meninggal'
+    return 'ok'
+  }
+  const r = await getPool().query(
+    `WITH t AS (
+       UPDATE member_branches SET left_on = $3, left_reason = $4
+        WHERE member_id = $1 AND branch_id = $2 AND left_on IS NULL RETURNING member_id
+     ), d AS (
+       UPDATE members SET life_status = 'meninggal', updated_at = now()
+        WHERE id IN (SELECT member_id FROM t) AND $4 = 'meninggal'
+     )
+     SELECT member_id FROM t`,
+    [id, branchId, input.on, input.reason],
+  )
+  return r.rows.length ? 'ok' : 'already'
+}
+
+/** Pulihkan dari arsip. Status hidup/meninggal tidak diubah kembali (ubah lewat formulir bila keliru). */
+export async function restoreMember(branchId: string, id: string): Promise<ArchiveResult> {
+  const found = await getMember(branchId, id)
+  if (!found) return 'not_found'
+  if (!found.archive) return 'not_archived'
+  if (getEnv().USE_MOCK_DATA) {
+    members.find((x) => x.id === id && x.branchId === branchId)!.archive = null
+    return 'ok'
+  }
+  const r = await getPool().query(
+    `UPDATE member_branches SET left_on = NULL, left_reason = NULL
+      WHERE member_id = $1 AND branch_id = $2 AND left_on IS NOT NULL RETURNING member_id`,
+    [id, branchId],
+  )
+  return r.rows.length ? 'ok' : 'not_archived'
+}
+
+export type ArchivedItem = { id: string; fullName: string; on: string; reason: ArchiveReason }
+
+/** Jemaat yang diarsipkan dari cabang ini, terbaru dulu (maks. 500). */
+export async function listArchived(branchId: string): Promise<ArchivedItem[]> {
+  const toItem = (m: MemberRow): ArchivedItem => ({
+    id: m.id,
+    fullName: m.fullName,
+    on: m.archive!.on,
+    reason: m.archive!.reason,
+  })
+  if (getEnv().USE_MOCK_DATA) {
+    seedMock(branchId)
+    return members
+      .filter((m) => m.branchId === branchId && m.archive)
+      .map(toItem)
+      .sort((a, b) => b.on.localeCompare(a.on) || a.fullName.localeCompare(b.fullName))
+      .slice(0, 500)
+  }
+  const r = await getPool().query(
+    `${SELECT} WHERE mb.left_on IS NOT NULL ORDER BY mb.left_on DESC, lower(m.full_name), m.id LIMIT 500`,
+    [branchId],
+  )
+  return r.rows.map((x) => toItem(toRow(x)))
 }

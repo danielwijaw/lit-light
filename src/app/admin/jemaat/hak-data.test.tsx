@@ -59,6 +59,7 @@ const member = {
   branchStatus: 'tetap',
   household: null,
   anonymizedAt: null,
+  archive: null,
 }
 
 beforeEach(() => {

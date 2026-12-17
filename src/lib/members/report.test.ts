@@ -20,6 +20,7 @@ const m = (o: Partial<MemberRow>): MemberRow => ({
   branchStatus: 'tetap',
   household: null,
   anonymizedAt: null,
+  archive: null,
   ...o,
 })
 const hh = { id: 'h1', name: 'Keluarga A', address: '' }
@@ -118,8 +119,27 @@ describe('buildReport', () => {
       NOW,
     )
     expect(r.growth).toHaveLength(5)
-    expect(r.growth[0]).toEqual({ year: 2026, born: 1, baptized: 1, sidi: 0 })
-    expect(r.growth[1]).toEqual({ year: 2025, born: 0, baptized: 0, sidi: 1 })
+    expect(r.growth[0]).toMatchObject({ year: 2026, born: 1, baptized: 1, sidi: 0 })
+    expect(r.growth[1]).toMatchObject({ year: 2025, born: 0, baptized: 0, sidi: 1 })
     expect(r.growth[2].born).toBe(1)
+  })
+})
+
+describe('buildReport dengan arsip', () => {
+  it('arsip keluar dari daftar/jumlah, tetapi masuk pertumbuhan pindah/meninggal per tahun', () => {
+    const r = buildReport(
+      [
+        m({ birthYear: 1990 }),
+        m({ birthYear: 1950, archive: { on: '2026-03-01', reason: 'pindah' } }),
+        m({ birthYear: 1940, archive: { on: '2026-04-01', reason: 'meninggal' } }),
+        m({ archive: { on: '2025-04-01', reason: 'keluar' } }),
+        m({ archive: { on: '2025-06-01', reason: 'lainnya' } }),
+      ],
+      NOW,
+    )
+    expect(r.totals.living).toBe(1)
+    expect(r.elderly).toEqual([])
+    expect(r.growth[0]).toMatchObject({ year: 2026, left: 1, died: 1 })
+    expect(r.growth[1]).toMatchObject({ year: 2025, left: 2, died: 0 })
   })
 })

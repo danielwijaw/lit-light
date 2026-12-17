@@ -76,6 +76,7 @@ const row = (o = {}) => ({
   branchStatus: 'tetap',
   household: { id: ID, name: 'Keluarga Contoh', address: 'Jl. Fiktif 1' },
   anonymizedAt: null,
+  archive: null,
   ...o,
 })
 const item = (o = {}) => ({
@@ -385,5 +386,24 @@ describe('/admin/jemaat/[id] hak data', () => {
   it('daftar menampilkan pesan setelah hapus', async () => {
     expect(await list({ ok: 'dihapus' })).toContain('dihapus permanen')
     expect(await list({ ok: 'lain' })).toContain('Tersimpan.')
+  })
+})
+
+describe('/admin/jemaat/[id] arsip', () => {
+  it('Sekretaris melihat bagian Arsip; peran baca saja tidak', async () => {
+    getGrants.mockResolvedValue([{ role: 'secretary', branchId: 'b1' }])
+    expect(await detail()).toContain('>Arsipkan<')
+    getGrants.mockResolvedValue([{ role: 'pastor', branchId: 'b1' }])
+    expect(await detail()).not.toContain('>Arsipkan<')
+  })
+  it('jemaat diarsipkan: formulir ubah hilang, ada Pulihkan, pesan hasil', async () => {
+    members.getMember.mockResolvedValue(row({ archive: { on: '2026-11-01', reason: 'pindah' } }))
+    const html = await detail(ID, { ok: 'diarsipkan', galat: 'arsip' })
+    expect(html).not.toContain('Simpan perubahan')
+    expect(html).toContain('Pulihkan ke daftar aktif')
+    expect(html).toContain('Jemaat yang diarsipkan tidak dapat diubah')
+    expect(html).toContain('Jemaat diarsipkan.')
+    expect(html).toContain('Status arsip jemaat ini sudah berubah')
+    expect(await detail(ID, { ok: 'dipulihkan' })).toContain('dipulihkan ke daftar aktif')
   })
 })

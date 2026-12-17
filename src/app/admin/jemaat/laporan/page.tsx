@@ -87,7 +87,7 @@ export default async function LaporanJemaat() {
   }
 
   const now = todayWib()
-  const r = buildReport(await listAllMembers(branchId), now)
+  const r = buildReport(await listAllMembers(branchId, 'all'), now)
   const month = MONTHS[now.getUTCMonth()]
 
   return (
@@ -192,6 +192,8 @@ export default async function LaporanJemaat() {
               <th scope="col">Lahir</th>
               <th scope="col">Baptis</th>
               <th scope="col">Sidi</th>
+              <th scope="col">Pindah/keluar</th>
+              <th scope="col">Meninggal</th>
             </tr>
           </thead>
           <tbody>
@@ -201,12 +203,15 @@ export default async function LaporanJemaat() {
                 <td>{g.born}</td>
                 <td>{g.baptized}</td>
                 <td>{g.sidi}</td>
+                <td>{g.left}</td>
+                <td>{g.died}</td>
               </tr>
             ))}
           </tbody>
         </table>
         <p className="text-sm">
-          Pindah masuk/keluar dan tanggal meninggal belum dicatat, jadi belum masuk di sini.
+          Pindah/keluar dan meninggal dihitung dari jemaat yang diarsipkan (menurut tanggal arsip).
+          Pindah masuk belum dicatat.
         </p>
       </Section>
     </main>

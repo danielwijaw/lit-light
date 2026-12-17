@@ -17,6 +17,7 @@ const member: MemberRow = {
   marriedOn: null,
   branchStatus: 'tetap',
   anonymizedAt: null,
+  archive: null,
   household: { id: 'h', name: 'K', address: 'Jl. A' },
 }
 const kin = (fullName: string, subtype = 'kandung') => ({

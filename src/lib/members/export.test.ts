@@ -19,6 +19,7 @@ const row = (o: Partial<MemberRow> = {}): MemberRow => ({
   marriedOn: null,
   branchStatus: 'tetap',
   anonymizedAt: null,
+  archive: null,
   household: { id: 'h', name: 'Keluarga B', address: 'Jl. A, No. 1' },
   ...o,
 })

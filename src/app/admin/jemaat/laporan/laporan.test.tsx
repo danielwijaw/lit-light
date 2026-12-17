@@ -32,6 +32,7 @@ const row = (o: object) => ({
   branchStatus: 'simpatisan',
   household: null,
   anonymizedAt: null,
+  archive: null,
   ...o,
 })
 

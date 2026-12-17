@@ -182,6 +182,7 @@ describe('anonimkan & hapus di Postgres sungguhan', () => {
     expect(await m.getMember(PUSAT, a)).toMatchObject({
       fullName: 'Dua Cabang',
       anonymizedAt: null,
+      archive: null,
     })
   })
 })

@@ -17,7 +17,14 @@ export type Report = {
   sidiAge: Person[]
   unbaptizedChildren: Person[]
   households: { id: string | null; name: string; living: number; children: number }[]
-  growth: { year: number; born: number; baptized: number; sidi: number }[]
+  growth: {
+    year: number
+    born: number
+    baptized: number
+    sidi: number
+    left: number
+    died: number
+  }[]
 }
 
 const yearOf = (d: string | null) => (d ? Number(d.slice(0, 4)) : null)
@@ -25,7 +32,9 @@ const byName = (a: { name: string }, b: { name: string }) =>
   a.name.toLowerCase().localeCompare(b.name.toLowerCase())
 
 /** Laporan dasar dari daftar jemaat satu cabang. `now` = hari ini menurut WIB (UTC digeser). Jemaat anonim tidak masuk daftar orang. */
-export function buildReport(rows: MemberRow[], now: Date): Report {
+export function buildReport(all: MemberRow[], now: Date): Report {
+  // Daftar dan jumlah hanya untuk yang aktif; pertumbuhan memakai semua (arsip = jemaat yang pindah/meninggal).
+  const rows = all.filter((m) => !m.archive)
   const month = now.getUTCMonth() + 1
   const year = now.getUTCFullYear()
   const live = rows.filter((m) => m.lifeStatus === 'hidup' && !m.anonymizedAt)
@@ -73,12 +82,19 @@ export function buildReport(rows: MemberRow[], now: Date): Report {
 
   const growth = Array.from({ length: GROWTH_YEARS }, (_, i) => {
     const y = year - i
-    const n = (f: (m: MemberRow) => number | null) => rows.filter((m) => f(m) === y).length
+    const n = (f: (m: MemberRow) => number | null) => all.filter((m) => f(m) === y).length
+    const out = (died: boolean) =>
+      all.filter(
+        (m) =>
+          m.archive && yearOf(m.archive.on) === y && (m.archive.reason === 'meninggal') === died,
+      ).length
     return {
       year: y,
       born: n((m) => m.birthYear),
       baptized: n((m) => yearOf(m.baptizedOn)),
       sidi: n((m) => yearOf(m.sidiOn)),
+      left: out(false),
+      died: out(true),
     }
   })
 

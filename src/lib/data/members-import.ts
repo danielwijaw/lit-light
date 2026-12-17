@@ -18,7 +18,7 @@ export async function importMembers(
   rows: ImportRow[],
   dryRun: boolean,
 ): Promise<ImportReport> {
-  const existing = await listAllMembers(branchId)
+  const existing = await listAllMembers(branchId, 'all')
   const seen = new Set(existing.map(memberKey))
   const households = new Map<string, string>()
   for (const m of existing)
