@@ -7,6 +7,7 @@ import { listBulletinPrayers } from '@/lib/data/prayer'
 import { publicRoster } from '@/lib/data/roster'
 import { getPrimaryBranchId, getPublishedWeek, listPublishedWeeks } from '@/lib/data/weeks'
 import { addDays, isMonday, jam, sundayLabel, type WeekContent } from '@/lib/weeks/content'
+import { storySlides } from '@/lib/weeks/slides'
 import { PrintButton } from './PrintButton'
 
 const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu']
@@ -79,6 +80,7 @@ export async function WartaContent({
   // Pokok doa & ulang tahun juga langsung: ditutup/ditarik izinnya → hilang seketika.
   const prayers = branchId ? await listBulletinPrayers(branchId) : []
   const birthdays = branchId ? await publicBirthdays(branchId, target) : []
+  const slides = storySlides(church.name, target, week, { roster, prayers, birthdays })
   const a5 = kertas === 'a5'
   const older = archive.filter((w) => w.startsOn !== target)
 
@@ -186,6 +188,26 @@ export async function WartaContent({
       </section>
 
       <p className="text-center">Tuhan memberkati. Shalom.</p>
+
+      <section aria-labelledby="story" className="print:hidden">
+        <h2 id="story" className="text-xl font-semibold text-primary">
+          Gambar untuk story
+        </h2>
+        <p>Unduh per halaman (1080×1920) untuk dibagikan di WhatsApp atau Instagram.</p>
+        <ul className="flex flex-wrap gap-x-5">
+          {slides.map((sl, i) => (
+            <li key={`${sl.kicker}-${sl.title}`}>
+              <a
+                className="inline-flex min-h-12 items-center underline"
+                href={`/warta/${target}/story/${i + 1}`}
+                download={`warta-${target}-${i + 1}.png`}
+              >
+                Halaman {i + 1}: {sl.title.length > 28 ? `${sl.title.slice(0, 28)}…` : sl.title}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       {older.length > 0 && (
         <section aria-labelledby="arsip" className="print:hidden">

@@ -40,6 +40,38 @@ export function buildSlides(
   return slides
 }
 
+const TGL = new Intl.DateTimeFormat('id-ID', {
+  timeZone: 'UTC',
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+})
+
+/** Slide untuk gambar story warta: slide tayang + pokok doa + ulang tahun (semuanya sudah disaring izin). */
+export function storySlides(
+  churchName: string,
+  startsOn: string,
+  week: WeekContent,
+  extra: {
+    roster?: { roleName: string; names: string[] }[]
+    prayers?: string[]
+    birthdays?: { date: string; names: string[] }[]
+  } = {},
+): Slide[] {
+  const slides = buildSlides(churchName, startsOn, week, extra.roster ?? [])
+  if (extra.prayers?.length)
+    slides.push({ kicker: 'Warta', title: 'Pokok doa', lines: extra.prayers })
+  if (extra.birthdays?.length)
+    slides.push({
+      kicker: 'Warta',
+      title: 'Ulang tahun minggu ini',
+      lines: extra.birthdays.map(
+        (b) => `${TGL.format(new Date(`${b.date}T00:00:00Z`))}: ${b.names.join(', ')}`,
+      ),
+    })
+  return slides
+}
+
 /** Indeks slide berikutnya/sebelumnya, berputar. */
 export function stepIndex(index: number, count: number, direction: 1 | -1): number {
   return (index + direction + count) % count

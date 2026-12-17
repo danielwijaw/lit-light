@@ -37,6 +37,9 @@ describe('WartaContent', () => {
     expect(html).toContain('warta-a4')
     expect(html).toContain('Cetak ukuran A5')
     expect(html).toContain('Tuhan memberkati')
+    expect(html).toContain('Gambar untuk story')
+    expect(html).toContain(`/warta/${content.weekStart(new Date())}/story/1`)
+    expect(html).toContain('download="warta-')
   })
   it('A5, minggu tertentu, arsip memuat minggu lain; petugas hanya yang berizin', async () => {
     const { WartaContent, weeks, content, branch } = await load()

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { DEMO_WEEK } from '@/lib/mock/fixtures'
 import { weekContentSchema } from './content'
-import { buildSlides, keyDirection, stepIndex } from './slides'
+import { buildSlides, storySlides, keyDirection, stepIndex } from './slides'
 
 describe('buildSlides', () => {
   it('slide petugas hanya bila ada petugas berizin, sebelum pengumuman', () => {
@@ -55,5 +55,23 @@ describe('keyDirection', () => {
     expect(keyDirection(' ')).toBe(1)
     expect(keyDirection('ArrowLeft')).toBe(-1)
     expect(keyDirection('a')).toBeNull()
+  })
+})
+
+describe('storySlides', () => {
+  const week = weekContentSchema.parse({ ...DEMO_WEEK, liturgicalName: 'Adven IV' })
+  it('menambah pokok doa dan ulang tahun setelah slide tayang; kosong → sama dengan tayang', () => {
+    const base = buildSlides('G', '2026-12-14', week)
+    expect(storySlides('G', '2026-12-14', week)).toEqual(base)
+    const s = storySlides('G', '2026-12-14', week, {
+      prayers: ['Kesembuhan seorang jemaat'],
+      birthdays: [{ date: '2026-12-16', names: ['Andi C.', 'Siti'] }],
+    })
+    expect(s.length).toBe(base.length + 2)
+    expect(s.at(-2)).toMatchObject({ title: 'Pokok doa', lines: ['Kesembuhan seorang jemaat'] })
+    expect(s.at(-1)).toMatchObject({
+      title: 'Ulang tahun minggu ini',
+      lines: ['Rabu, 16 Desember: Andi C., Siti'],
+    })
   })
 })
