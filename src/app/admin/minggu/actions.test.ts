@@ -7,11 +7,20 @@ const recordAudit = vi.fn()
 const saveWeekDraft = vi.fn()
 const publishWeek = vi.fn()
 const updateTag = vi.fn()
+const getWeekRecord = vi.fn()
 vi.mock('@/lib/auth/session', () => ({ getSession: () => getSession() }))
 vi.mock('@/lib/data/grants', () => ({ getGrants: () => getGrants() }))
 vi.mock('@/lib/data/audit', () => ({ recordAudit: (e: unknown) => recordAudit(e) }))
+vi.mock('@/lib/data/church', () => ({
+  getChurchProfile: async () => ({
+    name: 'G',
+    tagline: '',
+    serviceTimes: [{ dayOfWeek: 0, startTime: '09:30', label: 'Raya' }],
+  }),
+}))
 vi.mock('@/lib/data/weeks', () => ({
   getPrimaryBranchId: async () => 'b1',
+  getWeekRecord: (...a: unknown[]) => getWeekRecord(...a),
   saveWeekDraft: (...a: unknown[]) => saveWeekDraft(...a),
   publishWeek: (...a: unknown[]) => publishWeek(...a),
 }))
@@ -27,7 +36,7 @@ vi.mock('next/navigation', () => ({
 }))
 
 import { ForbiddenError } from '@/lib/auth/authorize'
-import { saveWeekAction } from './actions'
+import { saveWeekAction, wizardAction } from './actions'
 
 const MON = '2026-12-14'
 function form(extra: Record<string, string> = {}) {
@@ -110,6 +119,128 @@ describe('saveWeekAction', () => {
 
   it('isian tidak valid → galat isian, tidak menyimpan', async () => {
     await expect(saveWeekAction(form({ s0_time: 'salah' }))).rejects.toThrow('galat=isian')
+    expect(saveWeekDraft).not.toHaveBeenCalled()
+  })
+})
+
+describe('wizardAction', () => {
+  const step = (n: number, extra: Record<string, string> = {}) =>
+    form({
+      startsOn: MON,
+      step: String(n),
+      intent: 'next',
+      s0_label: 'Raya',
+      s0_time: '09:30',
+      s0_theme: 'Tema',
+      ...extra,
+    })
+  beforeEach(() => {
+    getWeekRecord.mockResolvedValue(null)
+    publishWeek.mockResolvedValue(true)
+  })
+
+  it('simpan langkah 1 lalu maju ke langkah 2 (audit, tanpa buang cache)', async () => {
+    await expect(wizardAction(step(1))).rejects.toThrow(
+      `REDIRECT:/admin/minggu?minggu=${MON}&langkah=2`,
+    )
+    expect(authorize).toHaveBeenCalledWith('announcement.write', 'b1')
+    expect(saveWeekDraft).toHaveBeenCalledWith(
+      'b1',
+      MON,
+      expect.objectContaining({ services: [expect.objectContaining({ label: 'Raya' })] }),
+    )
+    expect(recordAudit).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'week.draft_saved', targetId: MON }),
+    )
+    expect(updateTag).not.toHaveBeenCalled()
+  })
+  it('kembali mundur satu langkah tetapi tidak di bawah 1; keluar ke dasbor', async () => {
+    await expect(wizardAction(step(3, { intent: 'prev' }))).rejects.toThrow('langkah=2')
+    await expect(wizardAction(step(1, { intent: 'prev' }))).rejects.toThrow('langkah=1')
+    await expect(wizardAction(step(2, { intent: 'exit' }))).rejects.toThrow('REDIRECT:/admin')
+    expect(saveWeekDraft).toHaveBeenCalledTimes(3)
+  })
+  it('intent asing dianggap lanjut, bukan terbit', async () => {
+    await expect(wizardAction(step(1, { intent: 'publish-semua' }))).rejects.toThrow('langkah=2')
+    expect(publishWeek).not.toHaveBeenCalled()
+  })
+  it('langkah 4 lanjut ke pratinjau (5) dan langkah 5 tidak menyimpan isian', async () => {
+    await expect(wizardAction(step(4, { a0_kind: 'umum', a0_text: 'Hai' }))).rejects.toThrow(
+      'langkah=5',
+    )
+    saveWeekDraft.mockClear()
+    await expect(wizardAction(step(5, { intent: 'next' }))).rejects.toThrow('langkah=5')
+    expect(saveWeekDraft).not.toHaveBeenCalled()
+  })
+  it('isian salah → tetap di langkah itu dengan galat, draf tidak berubah', async () => {
+    await expect(wizardAction(step(1, { s0_time: 'salah' }))).rejects.toThrow(
+      'langkah=1&galat=isian',
+    )
+    expect(saveWeekDraft).not.toHaveBeenCalled()
+  })
+  it('memakai draf yang ada dan minggu lalu sebagai dasar', async () => {
+    getWeekRecord.mockImplementation(async (_b: string, start: string) =>
+      start === MON
+        ? null
+        : {
+            startsOn: start,
+            draft: {
+              liturgicalName: '',
+              announcements: [],
+              services: [
+                {
+                  label: 'Lama',
+                  time: '07:00',
+                  theme: '',
+                  scriptureRef: '',
+                  preacher: 'Pdt. Lama',
+                  livestreamUrl: '',
+                  songs: [],
+                },
+              ],
+            },
+            published: null,
+            publishedAt: null,
+          },
+    )
+    await expect(wizardAction(step(2, { s0_theme: 'Baru' }))).rejects.toThrow('langkah=3')
+    expect(saveWeekDraft).toHaveBeenCalledWith(
+      'b1',
+      MON,
+      expect.objectContaining({
+        services: [expect.objectContaining({ label: 'Lama', theme: 'Baru' })],
+      }),
+    )
+  })
+  it('terbit dari pratinjau: week.publish, buang cache, audit, tampil "terbit"', async () => {
+    await expect(wizardAction(step(5, { intent: 'publish' }))).rejects.toThrow(
+      'langkah=5&ok=terbit',
+    )
+    expect(authorize).toHaveBeenCalledWith('week.publish', 'b1')
+    expect(publishWeek).toHaveBeenCalledWith('b1', MON)
+    expect(updateTag).toHaveBeenCalledWith('home')
+    expect(updateTag).toHaveBeenCalledWith('week:b1')
+    expect(recordAudit).toHaveBeenCalledWith(expect.objectContaining({ action: 'week.published' }))
+  })
+  it('terbit tanpa draf tersimpan → galat belum', async () => {
+    publishWeek.mockResolvedValue(false)
+    await expect(wizardAction(step(5, { intent: 'publish' }))).rejects.toThrow('galat=belum')
+    expect(updateTag).not.toHaveBeenCalled()
+  })
+  it('galat: tanpa sesi, tanpa cabang/tanggal salah, tanpa izin, galat tak terduga', async () => {
+    getSession.mockResolvedValue(null)
+    await expect(wizardAction(step(1))).rejects.toThrow('REDIRECT:/admin/masuk')
+    getSession.mockResolvedValue({ user: { id: 'u1' } })
+    await expect(wizardAction(step(1, { startsOn: '2026-12-15' }))).rejects.toThrow('galat=cabang')
+    getGrants.mockResolvedValue([])
+    await expect(wizardAction(step(1))).rejects.toThrow('galat=cabang')
+    getGrants.mockResolvedValue([{ role: 'church_admin', branchId: null }])
+    authorize.mockRejectedValue(new ForbiddenError('week.publish'))
+    await expect(wizardAction(step(5, { intent: 'publish' }))).rejects.toThrow(
+      'langkah=5&galat=izin',
+    )
+    authorize.mockRejectedValue(new Error('DB mati'))
+    await expect(wizardAction(step(1))).rejects.toThrow('DB mati')
     expect(saveWeekDraft).not.toHaveBeenCalled()
   })
 })

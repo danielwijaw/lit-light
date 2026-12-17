@@ -9,7 +9,11 @@ import { getGrants } from '@/lib/data/grants'
 import { getWeekRecord } from '@/lib/data/weeks'
 import { addDays, isMonday, sundayLabel, weekStart, whatsappText } from '@/lib/weeks/content'
 import { initialContent } from '@/lib/weeks/form'
+import { listMenu } from '@/lib/data/pages'
+import { liturgicalName } from '@/lib/weeks/liturgical'
+import { clampStep } from '@/lib/weeks/wizard'
 import { WeekForm } from './WeekForm'
+import { Wizard } from './Wizard'
 
 // Area pengurus dirender per permintaan (nonce CSP tidak cocok dengan shell statis).
 export const instant = false
@@ -18,12 +22,19 @@ const GALAT: Record<string, string> = {
   cabang: 'Cabang atau tanggal tidak dikenali.',
   izin: 'Peran Anda belum diizinkan melakukan itu.',
   isian: 'Ada isian yang belum tepat (jam harus HH:MM, tautan harus https). Silakan periksa lagi.',
+  belum: 'Belum ada isian tersimpan untuk minggu ini. Mulai dari langkah 1.',
 }
 
 export default async function SiapkanMinggu({
   searchParams,
 }: {
-  searchParams: Promise<{ minggu?: string; ok?: string; galat?: string }>
+  searchParams: Promise<{
+    minggu?: string
+    ok?: string
+    galat?: string
+    langkah?: string
+    mode?: string
+  }>
 }) {
   const session = await getSession()
   if (!session) redirect('/admin/masuk')
@@ -43,10 +54,13 @@ export default async function SiapkanMinggu({
   }
 
   const canPublish = can(user, 'week.publish', branchId)
-  const [record, previous, church] = await Promise.all([
+  const lengkap = query.mode === 'lengkap'
+  const step = clampStep(query.langkah)
+  const [record, previous, church, menu] = await Promise.all([
     getWeekRecord(branchId, startsOn),
     getWeekRecord(branchId, addDays(startsOn, -7)),
     getChurchProfile(),
+    lengkap ? Promise.resolve([]) : listMenu(),
   ])
   const content = initialContent(
     record?.draft ?? null,
@@ -123,7 +137,34 @@ export default async function SiapkanMinggu({
         </section>
       )}
 
-      <WeekForm startsOn={startsOn} content={content} canPublish={canPublish} />
+      {lengkap ? (
+        <>
+          <Link className="underline" href={`/admin/minggu?minggu=${startsOn}`}>
+            Kembali ke langkah demi langkah
+          </Link>
+          <WeekForm startsOn={startsOn} content={content} canPublish={canPublish} />
+        </>
+      ) : (
+        <>
+          <Wizard
+            startsOn={startsOn}
+            step={step}
+            content={content}
+            suggestedName={liturgicalName(addDays(startsOn, 6))}
+            canPublish={canPublish}
+            published={Boolean(record?.published)}
+            preview={{
+              churchName: church?.name ?? 'Lit Light',
+              tagline: church?.tagline ?? '',
+              routine: church?.serviceTimes ?? [],
+              menu,
+            }}
+          />
+          <Link className="underline" href={`/admin/minggu?minggu=${startsOn}&mode=lengkap`}>
+            Ubah semuanya sekaligus
+          </Link>
+        </>
+      )}
     </main>
   )
 }
