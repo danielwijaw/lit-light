@@ -120,7 +120,7 @@ Blok dinamis (kalender, warta terbaru, daftar cabang + peta, komsel) menyusul. *
 - Import/export CSV/Excel.
 
 ### 4.3 Family tree
-- Model graf: `relationships(person_a, person_b, type)` dengan `parent_of` (kandung/angkat/tiri/wali) dan `spouse_of` (tanggal nikah, status menikah/cerai/janda-duda).
+- Model graf: `relationships(person_a, person_b, type, subtype, married_on)` dengan `parent_of` (kandung/angkat/tiri/wali) dan `spouse_of` (tanggal nikah, status menikah/cerai/janda-duda).
 - Rumah tangga terpisah dari relasi darah: pindah rumah tidak merusak silsilah.
 - Turunan via recursive CTE: ayah/ibu, anak, cucu, saudara, mertua, ipar.
 - Tampilan (pengurus saja): kartu "Ayah: A · Ibu: B · Pasangan: C · Anak: D, E" + pohon 3 generasi.

@@ -9,23 +9,9 @@ import { recordAudit } from '@/lib/data/audit'
 import { getGrants } from '@/lib/data/grants'
 import { createMember, type MemberListItem, searchMembers, updateMember } from '@/lib/data/members'
 import { memberFromForm } from '@/lib/members/schema'
+import { guard } from './guard'
 
 const LIST = '/admin/jemaat'
-
-/** authn → cabang yang dikelola → authz. Mengalihkan bila tidak berhak. */
-async function guard(permission: 'member.read' | 'member.write', back: string) {
-  const session = await getSession()
-  if (!session) redirect('/admin/masuk')
-  const branchId = await managedBranchId(await getGrants(session.user.id))
-  if (!branchId) redirect(`${back}?galat=izin`)
-  try {
-    await authorize(permission, branchId)
-  } catch (e) {
-    if (e instanceof ForbiddenError) redirect(`${back}?galat=izin`)
-    throw e
-  }
-  return { session, branchId }
-}
 
 /** Tambah (tanpa `id`) atau ubah (dengan `id`) jemaat. Audit hanya memuat id, tidak ada nama/kontak. */
 export async function saveMemberAction(formData: FormData) {

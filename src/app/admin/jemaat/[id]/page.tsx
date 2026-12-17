@@ -4,8 +4,10 @@ import { managedBranchId } from '@/lib/auth/branch'
 import { can } from '@/lib/auth/permissions'
 import { getSession } from '@/lib/auth/session'
 import { getGrants } from '@/lib/data/grants'
+import { getFamily, listConsents, listLinkOptions } from '@/lib/data/family'
 import { getMember, listHouseholds } from '@/lib/data/members'
 import { ageOf, birthLabel, isChild } from '@/lib/members/schema'
+import { ConsentSection, FamilySection } from '../FamilySections'
 import { MemberForm } from '../MemberForm'
 
 export const instant = false
@@ -15,6 +17,18 @@ const GALAT: Record<string, string> = {
   isian:
     'Ada isian yang belum tepat (nama wajib, tanggal harus nyata, nomor WhatsApp harus benar).',
   rumah: 'Rumah tangga yang dipilih tidak ditemukan di cabang ini.',
+  lingkaran: 'Hubungan itu tidak mungkin (seseorang tidak bisa menjadi leluhur dirinya sendiri).',
+  ganda: 'Hubungan itu sudah tercatat.',
+  sudah: 'Persetujuan untuk tujuan itu sudah aktif.',
+  wali: 'Persetujuan anak harus dari orang tua atau wali yang sudah tertaut di Keluarga.',
+}
+const OK: Record<string, string> = {
+  dibuat: 'Jemaat ditambahkan.',
+  diubah: 'Perubahan tersimpan.',
+  hubungan: 'Hubungan keluarga ditautkan.',
+  dilepas: 'Hubungan dilepas.',
+  setuju: 'Persetujuan dicatat.',
+  ditarik: 'Persetujuan ditarik.',
 }
 
 export default async function DetailJemaat({
@@ -43,6 +57,12 @@ export default async function DetailJemaat({
   const q = await searchParams
   const canWrite = can(user, 'member.write', branchId)
   const age = ageOf(member)
+  const child = isChild(member)
+  const [family, options, consents] = await Promise.all([
+    getFamily(branchId, member.id),
+    canWrite ? listLinkOptions(branchId, member.id) : Promise.resolve([]),
+    listConsents(branchId, member.id),
+  ])
 
   return (
     <main className="mx-auto flex max-w-2xl flex-col gap-6 px-6 py-12">
@@ -52,7 +72,7 @@ export default async function DetailJemaat({
       <h1 className="text-2xl font-semibold text-primary">{member.fullName}</h1>
       {q.ok && (
         <p role="status" className="rounded-xl bg-accent/20 p-4">
-          {q.ok === 'dibuat' ? 'Jemaat ditambahkan.' : 'Perubahan tersimpan.'}
+          {OK[q.ok] ?? 'Tersimpan.'}
         </p>
       )}
       {q.galat && (
@@ -77,12 +97,20 @@ export default async function DetailJemaat({
           </>
         )}
       </dl>
-      {isChild(member) && (
+      {child && (
         <p role="note" className="rounded-xl bg-accent/20 p-4">
           Anak di bawah 18 tahun. Data anak tidak ditampilkan di luar pengurus tanpa persetujuan
-          orang tua atau wali (pencatatan persetujuan menyusul di Fase 2).
+          orang tua atau wali (catat persetujuannya di bagian Persetujuan).
         </p>
       )}
+      <FamilySection memberId={member.id} family={family} options={options} canWrite={canWrite} />
+      <ConsentSection
+        memberId={member.id}
+        consents={consents}
+        child={child}
+        guardians={family.parents}
+        canWrite={canWrite}
+      />
       {canWrite ? (
         <MemberForm member={member} households={await listHouseholds(branchId)} />
       ) : (

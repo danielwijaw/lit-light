@@ -25,6 +25,16 @@ vi.mock('@/lib/data/members', () => ({
   createMember: (...a: unknown[]) => members.createMember(...a),
   updateMember: (...a: unknown[]) => members.updateMember(...a),
 }))
+const family = {
+  getFamily: vi.fn(),
+  listLinkOptions: vi.fn(),
+  listConsents: vi.fn(),
+}
+vi.mock('@/lib/data/family', () => ({
+  getFamily: (...a: unknown[]) => family.getFamily(...a),
+  listLinkOptions: (...a: unknown[]) => family.listLinkOptions(...a),
+  listConsents: (...a: unknown[]) => family.listConsents(...a),
+}))
 vi.mock('@/lib/auth/authorize', async (orig) => ({
   ...(await orig<typeof import('@/lib/auth/authorize')>()),
   authorize: (...a: unknown[]) => authorize(...a),
@@ -86,8 +96,25 @@ const detail = async (id = ID, q = {}) =>
   )
 
 beforeEach(() => {
-  for (const m of [getSession, getGrants, authorize, recordAudit, ...Object.values(members)])
+  for (const m of [
+    getSession,
+    getGrants,
+    authorize,
+    recordAudit,
+    ...Object.values(members),
+    ...Object.values(family),
+  ])
     m.mockReset()
+  family.getFamily.mockResolvedValue({
+    parents: [],
+    children: [],
+    spouses: [],
+    siblings: [],
+    grandparents: [],
+    grandchildren: [],
+  })
+  family.listLinkOptions.mockResolvedValue([])
+  family.listConsents.mockResolvedValue([])
   getSession.mockResolvedValue({ user: { id: 'u1' } })
   getGrants.mockResolvedValue([{ role: 'church_admin', branchId: null }])
   authorize.mockResolvedValue({})
@@ -289,5 +316,43 @@ describe('searchMembersAction', () => {
     await expect(searchMembersAction(prev, form({ q: 'a' }))).rejects.toThrow(
       'REDIRECT:/admin/masuk',
     )
+  })
+})
+
+describe('/admin/jemaat/[id] keluarga & persetujuan', () => {
+  it('memuat keluarga, pilihan tautan, dan persetujuan; pesan hasil baru', async () => {
+    family.getFamily.mockResolvedValue({
+      parents: [{ personId: ID, edgeId: ID, subtype: 'kandung', fullName: 'Ayah Contoh' }],
+      children: [],
+      spouses: [],
+      siblings: [],
+      grandparents: [],
+      grandchildren: [],
+    })
+    family.listLinkOptions.mockResolvedValue([{ personId: ID, fullName: 'Pilihan Satu' }])
+    const html = await detail(ID, { ok: 'setuju' })
+    expect(html).toContain('Ayah Contoh')
+    expect(html).toContain('Pilihan Satu')
+    expect(html).toContain('Persetujuan dicatat.')
+    expect(family.listLinkOptions).toHaveBeenCalledWith('b1', ID)
+    expect(await detail(ID, { galat: 'wali' })).toContain('orang tua atau wali yang sudah tertaut')
+    expect(await detail(ID, { ok: 'tidak-dikenal' })).toContain('Tersimpan.')
+  })
+  it('anak: wali pilihan = orang tua tertaut', async () => {
+    members.getMember.mockResolvedValue(row({ birthYear: new Date().getUTCFullYear() - 5 }))
+    family.getFamily.mockResolvedValue({
+      parents: [{ personId: ID, edgeId: ID, subtype: 'wali', fullName: 'Wali Contoh' }],
+      children: [],
+      spouses: [],
+      siblings: [],
+      grandparents: [],
+      grandchildren: [],
+    })
+    expect(await detail()).toContain('name="grantedBy"')
+  })
+  it('Gembala (hanya lihat): pilihan tautan tidak dimuat', async () => {
+    getGrants.mockResolvedValue([{ role: 'pastor', branchId: 'b1' }])
+    await detail()
+    expect(family.listLinkOptions).not.toHaveBeenCalled()
   })
 })
