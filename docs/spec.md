@@ -247,7 +247,7 @@ relationships (parent_of / spouse_of)
 consents (member_id, purpose, granted_by_member_id, method, granted_at, revoked_at)
 devices (member_id?, token_hash, linked_at, revoked_at), push_subscriptions (device_id, endpoint, keys, topics[])
 service_types, service_requests, service_request_events
-calendars, events (rrule, exdates, branch_id), event_overrides
+events (branch_id?, title, starts_on, start_time, end_time?, repeat none|weekly, repeat_until?) — exdates/override menyusul (D-31)
 ministry_roles, ministry_teams, team_members, blockouts, schedules, assignments (pending/accepted/declined/swapped)
 weeks (branch_id, starts_on, draft jsonb, published jsonb, published_at) — isi minggu (ibadah, tema, ayat, pengkhotbah, lagu, kabar) ada di jsonb tervalidasi zod; snapshot terbit terpisah dari draf (D-29)
 devotionals, announcements (kind: umum/sukacita/dukacita), prayer_items
