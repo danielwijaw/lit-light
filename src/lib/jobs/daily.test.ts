@@ -46,6 +46,7 @@ describe('runDaily', () => {
     expect(r).toEqual({
       guestsPurged: 1,
       prayerPurged: 1,
+      requestsPurged: 0,
       devotionalPush: 'sent',
       rosterReminders: 0,
     })

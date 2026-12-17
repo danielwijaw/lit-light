@@ -1,0 +1,78 @@
+'use server'
+
+import { redirect } from 'next/navigation'
+import { z } from 'zod'
+import { authorize, ForbiddenError } from '@/lib/auth/authorize'
+import { managedBranchId } from '@/lib/auth/branch'
+import { getSession } from '@/lib/auth/session'
+import { recordAudit } from '@/lib/data/audit'
+import { getGrants } from '@/lib/data/grants'
+import { saveRequestNotes, setRequestStatus } from '@/lib/data/services'
+import { statusInputSchema } from '@/lib/services/schema'
+
+const BACK = '/admin/pengajuan'
+
+async function gate() {
+  const session = await getSession()
+  if (!session) redirect('/admin/masuk')
+  const branchId = await managedBranchId(await getGrants(session.user.id))
+  if (!branchId) redirect(`${BACK}?galat=izin`)
+  try {
+    await authorize('service_request.manage', branchId)
+  } catch (e) {
+    if (e instanceof ForbiddenError) redirect(`${BACK}?galat=izin`)
+    throw e
+  }
+  return { userId: session.user.id, branchId }
+}
+
+/** Ubah status mengikuti alur. Audit hanya id + status, tanpa data pemohon. */
+export async function setRequestStatusAction(formData: FormData) {
+  const { userId, branchId } = await gate()
+  const id = z.uuid().safeParse(formData.get('id'))
+  const parsed = statusInputSchema.safeParse({
+    status: formData.get('status'),
+    scheduledOn: formData.get('scheduledOn') ?? '',
+  })
+  if (!id.success || !parsed.success) redirect(`${BACK}?galat=isian`)
+  const r = await setRequestStatus(branchId, id.data, parsed.data.status, parsed.data.scheduledOn)
+  if (r === 'need_date') redirect(`${BACK}?galat=tanggal`)
+  if (r !== 'ok') redirect(`${BACK}?galat=isian`)
+  await recordAudit({
+    actorUserId: userId,
+    action: 'service.request_status_changed',
+    targetType: 'service_request',
+    targetId: id.data,
+    branchId,
+    details: { status: parsed.data.status },
+  })
+  redirect(BACK)
+}
+
+const notesInput = z.object({
+  id: z.uuid(),
+  note: z.string().trim().max(1000),
+  checked: z.array(z.coerce.number().int().min(0).max(11)).max(12),
+})
+
+/** Catatan internal + centang syarat (dokumen fisik hanya dicentang, tidak diunggah). */
+export async function saveRequestNotesAction(formData: FormData) {
+  const { userId, branchId } = await gate()
+  const parsed = notesInput.safeParse({
+    id: formData.get('id'),
+    note: formData.get('note') ?? '',
+    checked: formData.getAll('checked'),
+  })
+  if (!parsed.success) redirect(`${BACK}?galat=isian`)
+  if (!(await saveRequestNotes(branchId, parsed.data.id, parsed.data.note, parsed.data.checked)))
+    redirect(`${BACK}?galat=isian`)
+  await recordAudit({
+    actorUserId: userId,
+    action: 'service.request_noted',
+    targetType: 'service_request',
+    targetId: parsed.data.id,
+    branchId,
+    details: { checked: parsed.data.checked.length },
+  })
+  redirect(BACK)
+}

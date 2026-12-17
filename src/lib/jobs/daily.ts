@@ -1,6 +1,7 @@
 import { listPublishedDevotionals } from '@/lib/data/devotionals'
 import { purgeExpiredGuests } from '@/lib/data/guests'
 import { purgeExpiredPrayer } from '@/lib/data/prayer'
+import { purgeExpiredRequests } from '@/lib/data/services'
 import { getPrimaryBranchId } from '@/lib/data/weeks'
 import { sendRosterReminders } from '@/lib/push/reminders'
 import { notifyTopic } from '@/lib/push/send'
@@ -9,6 +10,7 @@ import { jakartaDate } from '@/lib/weeks/content'
 export type DailyResult = {
   guestsPurged: number
   prayerPurged: number
+  requestsPurged: number
   devotionalPush: string
   rosterReminders: number
 }
@@ -18,9 +20,10 @@ export type DailyResult = {
  * Hasil hanya angka/status (tanpa data pribadi). Aman dipanggil ulang: push renungan hanya sekali per renungan.
  */
 export async function runDaily(now = new Date()): Promise<DailyResult> {
-  const [guestsPurged, prayerPurged] = [
+  const [guestsPurged, prayerPurged, requestsPurged] = [
     await purgeExpiredGuests(now),
     await purgeExpiredPrayer(now),
+    await purgeExpiredRequests(now),
   ]
   let devotionalPush = 'none'
   const branchId = await getPrimaryBranchId()
@@ -46,5 +49,5 @@ export async function runDaily(now = new Date()): Promise<DailyResult> {
     }
   }
   const rosterReminders = await sendRosterReminders(now)
-  return { guestsPurged, prayerPurged, devotionalPush, rosterReminders }
+  return { guestsPurged, prayerPurged, requestsPurged, devotionalPush, rosterReminders }
 }
