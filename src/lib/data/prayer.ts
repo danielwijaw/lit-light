@@ -15,6 +15,7 @@ export type PrayerRow = {
   name: string | null
   wa: string
   shareInBulletin: boolean
+  bulletinText: string | null
   status: PrayerStatus
   createdAt: string
 }
@@ -54,6 +55,7 @@ export async function createPrayer(
       name: input.name,
       wa: input.wa,
       shareInBulletin: input.shareInBulletin,
+      bulletinText: null,
       status: 'baru',
       createdAt: now.toISOString(),
       purgeAfter: purgeAfter.getTime(),
@@ -93,13 +95,14 @@ export async function listOpenPrayer(branchId: string): Promise<PrayerRow[]> {
         name: p.name,
         wa: p.wa,
         shareInBulletin: p.shareInBulletin,
+        bulletinText: p.bulletinText,
         status: p.status,
         createdAt: p.createdAt,
       }))
       .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
   }
   const r = await getPool().query(
-    `SELECT id, body, name, wa, share_in_bulletin, status, created_at FROM prayer_requests
+    `SELECT id, body, name, wa, share_in_bulletin, bulletin_text, status, created_at FROM prayer_requests
       WHERE branch_id = $1 AND status <> 'ditutup' ORDER BY created_at, id`,
     [branchId],
   )
@@ -109,6 +112,7 @@ export async function listOpenPrayer(branchId: string): Promise<PrayerRow[]> {
     name: x.name ? String(x.name) : null,
     wa: x.wa ? String(x.wa) : '',
     shareInBulletin: x.share_in_bulletin === true,
+    bulletinText: x.bulletin_text ? String(x.bulletin_text) : null,
     status: x.status as PrayerStatus,
     createdAt: new Date(x.created_at as string | Date).toISOString(),
   }))
@@ -169,4 +173,45 @@ export async function purgeExpiredPrayer(now = new Date()): Promise<number> {
     [now.toISOString()],
   )
   return r.rows.length
+}
+
+/** Simpan (atau hapus dengan `null`) teks pokok doa warta. Hanya untuk permohonan yang memberi izin warta. */
+export async function setBulletinText(
+  branchId: string,
+  id: string,
+  text: string | null,
+): Promise<boolean> {
+  if (getEnv().USE_MOCK_DATA) {
+    const p = mock.find((x) => x.id === id && x.branchId === branchId && x.shareInBulletin)
+    if (!p) return false
+    p.bulletinText = text
+    return true
+  }
+  const r = await getPool().query(
+    `UPDATE prayer_requests SET bulletin_text = $3
+      WHERE id = $1 AND branch_id = $2 AND share_in_bulletin RETURNING id`,
+    [id, branchId, text],
+  )
+  return r.rows.length > 0
+}
+
+/** Pokok doa untuk warta publik: hanya teks pengurus (bukan isi permohonan), yang berizin dan belum ditutup. */
+export async function listBulletinPrayers(branchId: string, limit = 8): Promise<string[]> {
+  if (getEnv().USE_MOCK_DATA) {
+    return mock
+      .filter(
+        (p) =>
+          p.branchId === branchId && p.shareInBulletin && p.bulletinText && p.status !== 'ditutup',
+      )
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+      .slice(0, limit)
+      .map((p) => p.bulletinText as string)
+  }
+  const r = await getPool().query(
+    `SELECT bulletin_text FROM prayer_requests
+      WHERE branch_id = $1 AND share_in_bulletin AND bulletin_text IS NOT NULL AND status <> 'ditutup'
+      ORDER BY created_at, id LIMIT $2`,
+    [branchId, limit],
+  )
+  return r.rows.map((x) => String(x.bulletin_text))
 }

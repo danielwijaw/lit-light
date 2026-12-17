@@ -43,4 +43,33 @@ describe('permohonan doa (mode mock)', () => {
     expect(await d.purgeExpiredPrayer(new Date(T0.getTime() + 91 * day))).toBe(1)
     expect(await d.purgeExpiredPrayer(new Date('2028-01-01T00:00:00Z'))).toBe(10)
   })
+  it('pokok doa warta: hanya yang berizin + bertulis pengurus + belum ditutup; isi asli tak pernah keluar', async () => {
+    const d = await load()
+    await d.createPrayer(
+      'b1',
+      { ...input, body: 'Rahasia sakit kanker Pak Budi', shareInBulletin: true },
+      T0,
+    )
+    await d.createPrayer('b1', { ...input, body: 'Tanpa izin' }, new Date(T0.getTime() + 1000))
+    await d.createPrayer('b1', { ...input, shareInBulletin: true }, new Date(T0.getTime() + 2000))
+    const list = await d.listOpenPrayer('b1')
+    const [a, b, c] = list
+    expect(a.bulletinText).toBeNull()
+    expect(await d.listBulletinPrayers('b1')).toEqual([])
+    expect(await d.setBulletinText('b1', a.id, 'Kesembuhan bagi seorang jemaat')).toBe(true)
+    expect(await d.setBulletinText('b1', b.id, 'Tak berizin')).toBe(false)
+    expect(await d.setBulletinText('b2', c.id, 'Cabang lain')).toBe(false)
+    await d.setBulletinText('b1', c.id, 'Pelayanan anak')
+    expect(await d.listBulletinPrayers('b1')).toEqual([
+      'Kesembuhan bagi seorang jemaat',
+      'Pelayanan anak',
+    ])
+    expect(JSON.stringify(await d.listBulletinPrayers('b1'))).not.toContain('kanker')
+    expect(await d.listBulletinPrayers('b1', 1)).toHaveLength(1)
+    await d.setPrayerStatus('b1', a.id, 'ditutup', T0)
+    expect(await d.listBulletinPrayers('b1')).toEqual(['Pelayanan anak'])
+    await d.setBulletinText('b1', c.id, null)
+    expect(await d.listBulletinPrayers('b1')).toEqual([])
+    expect(await d.listBulletinPrayers('b2')).toEqual([])
+  })
 })

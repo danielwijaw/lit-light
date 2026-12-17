@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { bulletinTextSchema } from './schema'
 import { prayerFromForm } from './schema'
 
 const form = (o: Record<string, string>) => {
@@ -28,5 +29,16 @@ describe('prayerFromForm', () => {
       { name: 'x'.repeat(61) },
     ])
       expect(prayerFromForm(form({ ...ok, ...bad })).success).toBe(false)
+  })
+})
+
+describe('bulletinTextSchema', () => {
+  it('kosong → null; teks biasa lolos; terlalu panjang atau memuat nomor ditolak', () => {
+    expect(bulletinTextSchema.parse('  ')).toBeNull()
+    expect(bulletinTextSchema.parse(' Kesembuhan seorang jemaat ')).toBe(
+      'Kesembuhan seorang jemaat',
+    )
+    expect(bulletinTextSchema.safeParse('x'.repeat(161)).success).toBe(false)
+    expect(bulletinTextSchema.safeParse('hubungi 0812 3456 7890').success).toBe(false)
   })
 })

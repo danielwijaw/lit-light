@@ -7,8 +7,8 @@ import { managedBranchId } from '@/lib/auth/branch'
 import { getSession } from '@/lib/auth/session'
 import { recordAudit } from '@/lib/data/audit'
 import { getGrants } from '@/lib/data/grants'
-import { deletePrayer, setPrayerStatus } from '@/lib/data/prayer'
-import { PRAYER_STATUSES } from '@/lib/prayer/schema'
+import { deletePrayer, setBulletinText, setPrayerStatus } from '@/lib/data/prayer'
+import { bulletinTextSchema, PRAYER_STATUSES } from '@/lib/prayer/schema'
 
 const BACK = '/admin/doa'
 const statusInput = z.object({ id: z.uuid(), status: z.enum(PRAYER_STATUSES) })
@@ -60,6 +60,24 @@ export async function deletePrayerAction(formData: FormData) {
     targetId: parsed.data.id,
     branchId,
     details: {},
+  })
+  redirect(BACK)
+}
+
+/** Tulis/hapus pokok doa warta (tanpa detail pribadi). Audit hanya id + apakah terisi, tanpa isi. */
+export async function setBulletinTextAction(formData: FormData) {
+  const { userId, branchId } = await gate()
+  const id = z.uuid().safeParse(formData.get('id'))
+  const text = bulletinTextSchema.safeParse(String(formData.get('text') ?? ''))
+  if (!id.success || !text.success) redirect(`${BACK}?galat=teks`)
+  if (!(await setBulletinText(branchId, id.data, text.data))) redirect(`${BACK}?galat=isian`)
+  await recordAudit({
+    actorUserId: userId,
+    action: 'prayer.bulletin_text_set',
+    targetType: 'prayer_request',
+    targetId: id.data,
+    branchId,
+    details: { filled: text.data !== null },
   })
   redirect(BACK)
 }

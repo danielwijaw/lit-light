@@ -43,3 +43,11 @@ export const prayerFromForm = (fd: FormData) =>
     shareInBulletin: fd.get('shareInBulletin') === 'on',
     consent: fd.get('consent') === 'on',
   })
+
+/** Pokok doa warta: ringkasan tanpa detail pribadi yang ditulis pengurus; tidak boleh memuat deretan angka panjang (nomor/NIK). */
+export const bulletinTextSchema = z
+  .string()
+  .trim()
+  .max(160)
+  .refine((v) => v.replace(/\D/g, '').length < 8, 'jangan menulis nomor')
+  .transform((v) => v || null)

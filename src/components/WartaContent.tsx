@@ -2,6 +2,8 @@ import { cacheLife, cacheTag } from 'next/cache'
 import Link from 'next/link'
 import { connection } from 'next/server'
 import { getChurchProfile } from '@/lib/data/church'
+import { publicBirthdays } from '@/lib/data/birthdays'
+import { listBulletinPrayers } from '@/lib/data/prayer'
 import { publicRoster } from '@/lib/data/roster'
 import { getPrimaryBranchId, getPublishedWeek, listPublishedWeeks } from '@/lib/data/weeks'
 import { addDays, isMonday, jam, sundayLabel, type WeekContent } from '@/lib/weeks/content'
@@ -9,6 +11,12 @@ import { PrintButton } from './PrintButton'
 
 const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu']
 const KIND_LABEL = { umum: 'Pengumuman', sukacita: 'Sukacita', dukacita: 'Dukacita' } as const
+const TGL_PENDEK = new Intl.DateTimeFormat('id-ID', {
+  timeZone: 'UTC',
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+})
 const TANGGAL = new Intl.DateTimeFormat('id-ID', {
   timeZone: 'UTC',
   day: 'numeric',
@@ -68,6 +76,9 @@ export async function WartaContent({
   }
   // Petugas diambil langsung (tanpa cache bersama) agar penarikan persetujuan berlaku seketika.
   const roster = branchId ? await publicRoster(branchId, addDays(target, 6)) : []
+  // Pokok doa & ulang tahun juga langsung: ditutup/ditarik izinnya → hilang seketika.
+  const prayers = branchId ? await listBulletinPrayers(branchId) : []
+  const birthdays = branchId ? await publicBirthdays(branchId, target) : []
   const a5 = kertas === 'a5'
   const older = archive.filter((w) => w.startsOn !== target)
 
@@ -122,6 +133,39 @@ export async function WartaContent({
               <li key={`${a.kind}-${a.text}`} className="text-lg">
                 {a.kind !== 'umum' && <span className="font-semibold">{KIND_LABEL[a.kind]}: </span>}
                 {a.text}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {prayers.length > 0 && (
+        <section aria-labelledby="doa" className="warta-block rounded-2xl bg-card p-5">
+          <h2 id="doa" className="text-xl font-semibold text-primary">
+            Pokok doa
+          </h2>
+          <ul className="list-disc pl-6">
+            {prayers.map((p) => (
+              <li key={p} className="text-lg">
+                {p}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {birthdays.length > 0 && (
+        <section aria-labelledby="ultah" className="warta-block rounded-2xl bg-card p-5">
+          <h2 id="ultah" className="text-xl font-semibold text-primary">
+            Ulang tahun minggu ini
+          </h2>
+          <ul>
+            {birthdays.map((b) => (
+              <li key={b.date} className="text-lg">
+                <span className="font-semibold">
+                  {TGL_PENDEK.format(new Date(`${b.date}T00:00:00Z`))}:
+                </span>{' '}
+                {b.names.join(', ')}
               </li>
             ))}
           </ul>

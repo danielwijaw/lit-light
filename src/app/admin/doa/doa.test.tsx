@@ -6,6 +6,7 @@ const getGrants = vi.fn()
 const listOpenPrayer = vi.fn()
 const setPrayerStatus = vi.fn()
 const deletePrayer = vi.fn()
+const setBulletinText = vi.fn()
 const authorize = vi.fn()
 const recordAudit = vi.fn()
 vi.mock('@/lib/auth/session', () => ({ getSession: () => getSession() }))
@@ -15,6 +16,7 @@ vi.mock('@/lib/data/prayer', () => ({
   listOpenPrayer: (...a: unknown[]) => listOpenPrayer(...a),
   setPrayerStatus: (...a: unknown[]) => setPrayerStatus(...a),
   deletePrayer: (...a: unknown[]) => deletePrayer(...a),
+  setBulletinText: (...a: unknown[]) => setBulletinText(...a),
 }))
 vi.mock('@/lib/auth/authorize', async (orig) => ({
   ...(await orig<typeof import('@/lib/auth/authorize')>()),
@@ -27,7 +29,7 @@ vi.mock('next/navigation', () => ({
 }))
 
 import { ForbiddenError } from '@/lib/auth/authorize'
-import { deletePrayerAction, setPrayerStatusAction } from './actions'
+import { deletePrayerAction, setBulletinTextAction, setPrayerStatusAction } from './actions'
 import AntreanDoa from './page'
 
 const ID = '11111111-1111-4111-8111-111111111111'
@@ -56,6 +58,7 @@ beforeEach(() => {
     listOpenPrayer,
     setPrayerStatus,
     deletePrayer,
+    setBulletinText,
     authorize,
     recordAudit,
   ])
@@ -66,6 +69,7 @@ beforeEach(() => {
   authorize.mockResolvedValue({})
   setPrayerStatus.mockResolvedValue(true)
   deletePrayer.mockResolvedValue(true)
+  setBulletinText.mockResolvedValue(true)
 })
 
 describe('setPrayerStatusAction', () => {
@@ -153,5 +157,44 @@ describe('halaman antrean doa', () => {
     expect(listOpenPrayer).not.toHaveBeenCalled()
     getSession.mockResolvedValue(null)
     await expect(render()).rejects.toThrow('REDIRECT:/admin/masuk')
+  })
+})
+
+describe('setBulletinTextAction', () => {
+  it('simpan teks pokok doa → audit hanya penanda terisi, tanpa isi', async () => {
+    await expect(
+      setBulletinTextAction(form({ id: ID, text: 'Kesembuhan seorang jemaat' })),
+    ).rejects.toThrow('REDIRECT:/admin/doa')
+    expect(setBulletinText).toHaveBeenCalledWith('b1', ID, 'Kesembuhan seorang jemaat')
+    expect(recordAudit).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'prayer.bulletin_text_set', details: { filled: true } }),
+    )
+    await expect(setBulletinTextAction(form({ id: ID, text: '' }))).rejects.toThrow(
+      'REDIRECT:/admin/doa',
+    )
+    expect(setBulletinText).toHaveBeenLastCalledWith('b1', ID, null)
+    expect(recordAudit).toHaveBeenLastCalledWith(
+      expect.objectContaining({ details: { filled: false } }),
+    )
+  })
+  it('menolak: id/teks tak sah (nomor), tak berizin warta', async () => {
+    await expect(setBulletinTextAction(form({ id: 'x', text: 'a' }))).rejects.toThrow('galat=teks')
+    await expect(
+      setBulletinTextAction(form({ id: ID, text: 'telp 081234567890' })),
+    ).rejects.toThrow('galat=teks')
+    setBulletinText.mockResolvedValue(false)
+    await expect(setBulletinTextAction(form({ id: ID, text: 'ok' }))).rejects.toThrow('galat=isian')
+    expect(recordAudit).not.toHaveBeenCalled()
+  })
+  it('halaman: kolom teks hanya untuk yang berizin warta; pesan galat teks', async () => {
+    listOpenPrayer.mockResolvedValue([
+      item({ shareInBulletin: true, bulletinText: 'Pokok X' }),
+      item({ id: '22222222-2222-4222-8222-222222222222' }),
+    ])
+    const html = await render({ galat: 'teks' })
+    expect(html).toContain('Simpan untuk warta')
+    expect(html.match(/Simpan untuk warta/g)).toHaveLength(1)
+    expect(html).toContain('value="Pokok X"')
+    expect(html).toContain('maks. 160')
   })
 })

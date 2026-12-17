@@ -121,3 +121,38 @@ describe('petugas publik berizin di Postgres sungguhan', () => {
     ])
   })
 })
+
+describe('ulang tahun publik berizin di Postgres sungguhan', () => {
+  it('berizin + hidup + aktif; hari dalam minggu; urut tanggal lalu nama; izin ditarik → hilang', async () => {
+    const t = await setup()
+    const { publicBirthdays } = await import('@/lib/data/birthdays')
+    const make = async (name: string, birthDay: string, birthMonth = '5') =>
+      t.make(name, { birthDay, birthMonth, birthYear: '1980' })
+    const [a, b, c, d] = [
+      await make('Budi Santoso', '3'),
+      await make('Ani Wijaya', '3'),
+      await make('Cici Lestari', '9'),
+      await make('Dedi Pratama', '4'),
+    ]
+    const ut = (m: string) =>
+      t.family.grantConsent(
+        PUSAT,
+        m,
+        { purpose: 'ulang_tahun', method: 'lisan', grantedBy: null },
+        'u1',
+      )
+    for (const m of [a, b, c]) await ut(m)
+    // d tanpa izin; c jatuh di Minggu 9 Mei
+    const W = '2027-05-03'
+    expect(await publicBirthdays(PUSAT, W)).toEqual([
+      { date: '2027-05-03', names: ['Ani W.', 'Budi S.'] },
+      { date: '2027-05-09', names: ['Cici L.'] },
+    ])
+    expect(await publicBirthdays(PUSAT, '2027-05-10')).toEqual([])
+    const [cc] = (await t.family.listConsents(PUSAT, a)).filter((x) => x.purpose === 'ulang_tahun')
+    await t.family.withdrawConsent(PUSAT, a, cc.id)
+    await t.members.anonymizeMember(PUSAT, b)
+    expect(await publicBirthdays(PUSAT, W)).toEqual([{ date: '2027-05-09', names: ['Cici L.'] }])
+    expect(d).toBeTruthy()
+  })
+})

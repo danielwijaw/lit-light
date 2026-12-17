@@ -5,7 +5,7 @@ import { getSession } from '@/lib/auth/session'
 import { getGrants } from '@/lib/data/grants'
 import { listOpenPrayer } from '@/lib/data/prayer'
 import { PRAYER_STATUS_LABELS, PRAYER_STATUSES } from '@/lib/prayer/schema'
-import { deletePrayerAction, setPrayerStatusAction } from './actions'
+import { deletePrayerAction, setBulletinTextAction, setPrayerStatusAction } from './actions'
 
 // Memuat isi permohonan doa (data kesehatan): per permintaan, tanpa cache bersama.
 export const instant = false
@@ -13,6 +13,7 @@ export const instant = false
 const GALAT: Record<string, string> = {
   izin: 'Peran Anda belum diizinkan membaca permohonan doa.',
   isian: 'Perubahan tidak dapat diproses.',
+  teks: 'Teks pokok doa terlalu panjang (maks. 160 huruf) atau memuat nomor.',
 }
 const WAKTU = new Intl.DateTimeFormat('id-ID', {
   timeZone: 'Asia/Jakarta',
@@ -71,6 +72,29 @@ export default async function AntreanDoa({
                 >
                   Hubungi lewat WhatsApp
                 </a>
+              )}
+              {p.shareInBulletin && (
+                <form action={setBulletinTextAction} className="flex flex-col gap-2">
+                  <input type="hidden" name="id" value={p.id} />
+                  <label className="flex flex-col gap-1">
+                    <span className="text-sm">
+                      Pokok doa untuk warta publik (tanpa nama, penyakit, atau detail pribadi;
+                      kosongkan untuk tidak menampilkan)
+                    </span>
+                    <input
+                      name="text"
+                      maxLength={160}
+                      defaultValue={p.bulletinText ?? ''}
+                      className="min-h-12 rounded-xl border border-primary/40 bg-surface px-3"
+                    />
+                  </label>
+                  <button
+                    type="submit"
+                    className="min-h-12 self-start rounded-xl border border-primary px-5"
+                  >
+                    Simpan untuk warta
+                  </button>
+                </form>
               )}
               <form action={setPrayerStatusAction} className="flex flex-wrap gap-2">
                 <input type="hidden" name="id" value={p.id} />

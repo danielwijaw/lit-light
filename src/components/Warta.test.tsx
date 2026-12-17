@@ -100,4 +100,25 @@ describe('WartaContent', () => {
     expect(renderToStaticMarkup(await Empty({}))).toContain('Belum ada warta')
     vi.doUnmock('@/lib/data/weeks')
   })
+  it('pokok doa dan ulang tahun berizin tampil; tanpa izin/ditutup tidak', async () => {
+    const { content } = await load()
+    vi.resetModules()
+    vi.doMock('@/lib/data/prayer', () => ({
+      listBulletinPrayers: async () => ['Kesembuhan seorang jemaat'],
+    }))
+    vi.doMock('@/lib/data/birthdays', () => ({
+      publicBirthdays: async () => [{ date: '2026-12-16', names: ['Andi C.', 'Siti'] }],
+    }))
+    const { WartaContent } = await import('./WartaContent')
+    const html = renderToStaticMarkup(
+      await WartaContent({ startsOn: content.weekStart(new Date()) }),
+    )
+    expect(html).toContain('Pokok doa')
+    expect(html).toContain('Kesembuhan seorang jemaat')
+    expect(html).toContain('Ulang tahun minggu ini')
+    expect(html).toContain('Rabu, 16 Desember')
+    expect(html).toContain('Andi C., Siti')
+    vi.doUnmock('@/lib/data/prayer')
+    vi.doUnmock('@/lib/data/birthdays')
+  })
 })
