@@ -118,6 +118,9 @@ export default async function DetailJemaat({
           orang tua atau wali (catat persetujuannya di bagian Persetujuan).
         </p>
       )}
+      <Link className="underline" href={`/admin/jemaat/${member.id}/pohon`}>
+        Lihat pohon keluarga
+      </Link>
       <FamilySection memberId={member.id} family={family} options={options} canWrite={canWrite} />
       <ConsentSection
         memberId={member.id}
