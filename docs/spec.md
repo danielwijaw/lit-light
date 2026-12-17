@@ -51,6 +51,7 @@ Peran dan izin ditetapkan di kode (`src/lib/auth/permissions.ts`), bukan tabel: 
 | `announcement.write` | ✔ | ✔ | | ✔ |
 | `service_request.manage` | ✔ | ✔ | | ✔ |
 | `schedule.manage` | ✔ | ✔ | | |
+| `guest.manage` (tindak lanjut kartu tamu) | ✔ | ✔ | | ✔ |
 | `giving.edit` (ajukan perubahan QRIS/rekening) | ✔ | | ✔ | |
 | `giving.approve` (admin kedua, maker-checker) | ✔ | | | |
 | `finance.read` / `finance.write` | ✔ | | ✔ | |
@@ -60,7 +61,7 @@ Bendahara tidak melihat data jemaat (data minimum). Peran dan matriks ini usulan
 
 `week.publish` (terbitkan Minggu Ini; Admin Gereja, Sekretaris) sudah ada di kode; menyimpan draf memakai `announcement.write`.
 
-**Izin tambahan yang direncanakan** (ditambahkan ke `permissions.ts` + tes saat fase terkait, belum ada di kode): `guest.manage` (tindak lanjut kartu tamu; Admin Gereja, Sekretaris, Gembala), `prayer.read` (baca permohonan doa; Admin Gereja, Gembala — Sekretaris tidak, kecuali gereja menambahkan peran tim doa), `finance.publish` (terbitkan ringkasan keuangan publik; Admin Gereja, Bendahara).
+**Izin tambahan yang direncanakan** (ditambahkan ke `permissions.ts` + tes saat fase terkait, belum ada di kode): `prayer.read` (baca permohonan doa; Admin Gereja, Gembala — Sekretaris tidak, kecuali gereja menambahkan peran tim doa), `finance.publish` (terbitkan ringkasan keuangan publik; Admin Gereja, Bendahara).
 
 ---
 
@@ -251,7 +252,7 @@ ministry_roles, ministry_teams, team_members, blockouts, schedules, assignments 
 weeks (branch_id, starts_on, draft jsonb, published jsonb, published_at) — isi minggu (ibadah, tema, ayat, pengkhotbah, lagu, kabar) ada di jsonb tervalidasi zod; snapshot terbit terpisah dari draf (D-29)
 devotionals, announcements (kind: umum/sukacita/dukacita), prayer_items
 bulletins (week_id), bulletin_blocks
-guests (nickname, wa?, interests[], consent_at, status, contacted_at, purge_after), prayer_requests (body, name?, wa?, share_in_bulletin, status, purge_after)
+guests (branch_id, nickname, wa?, companions, interests[], consent_at, status, contacted_at, purge_after), church_welcome (jawaban halaman Pertama kali, jsonb), prayer_requests (body, name?, wa?, share_in_bulletin, status, purge_after)
 finance_public_summaries (branch_id, period, totals jsonb, stories jsonb, published_by, published_at)
 church_settings.giving_visibility (publik/tautan/sembunyi), church_settings.denomination_template
 giving_channels (qris/bank, payload, merchant_name, nmid, status), giving_channel_approvals
