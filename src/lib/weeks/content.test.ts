@@ -94,6 +94,16 @@ describe('weekContentSchema', () => {
 })
 
 describe('whatsappText', () => {
+  it('petugas (yang berizin) ditambahkan sebelum kabar jemaat; tanpa petugas tidak ada bagiannya', () => {
+    const w = weekContentSchema.parse(base)
+    const t = whatsappText('G', '2026-12-14', w, [
+      { roleName: 'Singer', names: ['Budi S.', 'Ani'] },
+      { roleName: 'Kolektan', names: ['Cici'] },
+    ])
+    expect(t).toContain('*Petugas*\n• Singer: Budi S., Ani\n• Kolektan: Cici')
+    expect(t.indexOf('*Petugas*')).toBeLessThan(t.indexOf('*Kabar jemaat*'))
+    expect(whatsappText('G', '2026-12-14', w)).not.toContain('Petugas')
+  })
   it('memuat semua bagian dengan format WhatsApp', () => {
     const t = whatsappText('Gereja Contoh', '2026-12-14', weekContentSchema.parse(base))
     expect(t).toContain('*Gereja Contoh*')

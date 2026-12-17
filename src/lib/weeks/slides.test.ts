@@ -4,6 +4,16 @@ import { weekContentSchema } from './content'
 import { buildSlides, keyDirection, stepIndex } from './slides'
 
 describe('buildSlides', () => {
+  it('slide petugas hanya bila ada petugas berizin, sebelum pengumuman', () => {
+    const week = weekContentSchema.parse({ ...DEMO_WEEK, liturgicalName: 'Minggu Adven IV' })
+    const slides = buildSlides('G', '2026-12-14', week, [
+      { roleName: 'Singer', names: ['Budi S.'] },
+    ])
+    const i = slides.findIndex((s) => s.kicker === 'Petugas')
+    expect(slides[i].lines).toEqual(['Singer: Budi S.'])
+    expect(slides[i + 1]?.kicker).not.toBe('Petugas')
+    expect(buildSlides('G', '2026-12-14', week).some((s) => s.kicker === 'Petugas')).toBe(false)
+  })
   it('judul, satu slide per ibadah, satu per pengumuman', () => {
     const week = weekContentSchema.parse({ ...DEMO_WEEK, liturgicalName: 'Minggu Adven IV' })
     const slides = buildSlides('Gereja Contoh', '2026-12-14', week)

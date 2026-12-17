@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { nextSunday, roleInputSchema, shiftDays, ymd } from './schema'
+import { nextSunday, publicName, roleInputSchema, shiftDays, ymd } from './schema'
 
 describe('roleInputSchema', () => {
   it('menerima nama + jumlah (string dari formulir dikonversi)', () => {
@@ -36,5 +36,14 @@ describe('tanggal', () => {
   it('shiftDays', () => {
     expect(shiftDays('2026-12-20', 7)).toBe('2026-12-27')
     expect(shiftDays('2026-12-20', -20)).toBe('2026-11-30')
+  })
+})
+
+describe('publicName', () => {
+  it('panggilan bila ada; jika tidak nama depan + inisial nama akhir; satu kata apa adanya', () => {
+    expect(publicName('Budi Santoso', 'Bud')).toBe('Bud')
+    expect(publicName('Budi  Santoso', '  ')).toBe('Budi S.')
+    expect(publicName('Maria Ulfa Wijaya', '')).toBe('Maria W.')
+    expect(publicName('Cici', '')).toBe('Cici')
   })
 })

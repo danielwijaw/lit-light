@@ -1,6 +1,7 @@
 import { connection } from 'next/server'
 import { buildSlides } from '@/lib/weeks/slides'
-import { weekStart } from '@/lib/weeks/content'
+import { publicRoster } from '@/lib/data/roster'
+import { addDays, weekStart } from '@/lib/weeks/content'
 import { getHomeData } from './HomeContent'
 import { TayangPlayer } from './TayangPlayer'
 
@@ -8,7 +9,7 @@ import { TayangPlayer } from './TayangPlayer'
 export async function TayangContent() {
   await connection()
   const startsOn = weekStart(new Date())
-  const { church, week } = await getHomeData(startsOn)
+  const { church, branchId, week } = await getHomeData(startsOn)
   if (!church || !week) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-board p-12 text-3xl text-on-board">
@@ -16,5 +17,6 @@ export async function TayangContent() {
       </main>
     )
   }
-  return <TayangPlayer slides={buildSlides(church.name, startsOn, week)} />
+  const roster = branchId ? await publicRoster(branchId, addDays(startsOn, 6)) : []
+  return <TayangPlayer slides={buildSlides(church.name, startsOn, week, roster)} />
 }

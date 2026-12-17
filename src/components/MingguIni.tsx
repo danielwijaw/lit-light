@@ -22,6 +22,7 @@ export function MingguIni(props: {
   devotional?: { id: string; title: string; verseRef: string } | null
   sermon?: { id: string; title: string } | null
   announcements?: { id: string; kind: string; title: string }[]
+  roster?: { roleName: string; names: string[] }[]
 }) {
   const {
     churchName,
@@ -33,6 +34,7 @@ export function MingguIni(props: {
     devotional = null,
     announcements = [],
     sermon = null,
+    roster = [],
   } = props
 
   return (
@@ -104,6 +106,24 @@ export function MingguIni(props: {
             </div>
           )}
         </section>
+
+        {roster.length > 0 && (
+          <section
+            aria-labelledby="petugas"
+            className="flex flex-col gap-1 rounded-2xl bg-card px-5 py-3"
+          >
+            <h2 id="petugas" className="text-sm font-semibold text-primary">
+              Petugas Minggu ini
+            </h2>
+            <ul>
+              {roster.map((r) => (
+                <li key={r.roleName} className="text-lg">
+                  <span className="font-semibold">{r.roleName}:</span> {r.names.join(', ')}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         <Link
           href="/pertama-kali"

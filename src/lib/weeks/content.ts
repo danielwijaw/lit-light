@@ -81,7 +81,12 @@ export function sundayLabel(startsOn: string): string {
 export const jam = (time: string) => time.replace(':', '.')
 
 /** Teks siap tempel ke WhatsApp (`*tebal*`, baris rapi), docs/spec.md §4.0 keluaran 3. */
-export function whatsappText(churchName: string, startsOn: string, week: WeekContent): string {
+export function whatsappText(
+  churchName: string,
+  startsOn: string,
+  week: WeekContent,
+  roster: { roleName: string; names: string[] }[] = [],
+): string {
   const lines: string[] = [`*${churchName}*`, sundayLabel(startsOn)]
   if (week.liturgicalName) lines.push(week.liturgicalName)
 
@@ -92,6 +97,11 @@ export function whatsappText(churchName: string, startsOn: string, week: WeekCon
     if (s.preacher) lines.push(`Pembicara: ${s.preacher}`)
     if (s.songs.length) lines.push(`Lagu: ${s.songs.join(', ')}`)
     if (s.livestreamUrl) lines.push(`Ikut dari rumah: ${s.livestreamUrl}`)
+  }
+
+  if (roster.length) {
+    lines.push('', '*Petugas*')
+    for (const r of roster) lines.push(`• ${r.roleName}: ${r.names.join(', ')}`)
   }
 
   if (week.announcements.length) {

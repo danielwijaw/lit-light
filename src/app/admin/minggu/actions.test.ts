@@ -164,12 +164,13 @@ describe('wizardAction', () => {
     await expect(wizardAction(step(1, { intent: 'publish-semua' }))).rejects.toThrow('langkah=2')
     expect(publishWeek).not.toHaveBeenCalled()
   })
-  it('langkah 4 lanjut ke pratinjau (5) dan langkah 5 tidak menyimpan isian', async () => {
+  it('langkah 4 lanjut ke petugas (5), langkah 5 ke pratinjau (6), pratinjau tidak menyimpan isian', async () => {
     await expect(wizardAction(step(4, { a0_kind: 'umum', a0_text: 'Hai' }))).rejects.toThrow(
       'langkah=5',
     )
+    await expect(wizardAction(step(5, { intent: 'next' }))).rejects.toThrow('langkah=6')
     saveWeekDraft.mockClear()
-    await expect(wizardAction(step(5, { intent: 'next' }))).rejects.toThrow('langkah=5')
+    await expect(wizardAction(step(6, { intent: 'next' }))).rejects.toThrow('langkah=6')
     expect(saveWeekDraft).not.toHaveBeenCalled()
   })
   it('isian salah → tetap di langkah itu dengan galat, draf tidak berubah', async () => {
@@ -213,8 +214,8 @@ describe('wizardAction', () => {
     )
   })
   it('terbit dari pratinjau: week.publish, buang cache, audit, tampil "terbit"', async () => {
-    await expect(wizardAction(step(5, { intent: 'publish' }))).rejects.toThrow(
-      'langkah=5&ok=terbit',
+    await expect(wizardAction(step(6, { intent: 'publish' }))).rejects.toThrow(
+      'langkah=6&ok=terbit',
     )
     expect(authorize).toHaveBeenCalledWith('week.publish', 'b1')
     expect(publishWeek).toHaveBeenCalledWith('b1', MON)
@@ -224,7 +225,7 @@ describe('wizardAction', () => {
   })
   it('terbit tanpa draf tersimpan → galat belum', async () => {
     publishWeek.mockResolvedValue(false)
-    await expect(wizardAction(step(5, { intent: 'publish' }))).rejects.toThrow('galat=belum')
+    await expect(wizardAction(step(6, { intent: 'publish' }))).rejects.toThrow('galat=belum')
     expect(updateTag).not.toHaveBeenCalled()
   })
   it('galat: tanpa sesi, tanpa cabang/tanggal salah, tanpa izin, galat tak terduga', async () => {
@@ -236,8 +237,8 @@ describe('wizardAction', () => {
     await expect(wizardAction(step(1))).rejects.toThrow('galat=cabang')
     getGrants.mockResolvedValue([{ role: 'church_admin', branchId: null }])
     authorize.mockRejectedValue(new ForbiddenError('week.publish'))
-    await expect(wizardAction(step(5, { intent: 'publish' }))).rejects.toThrow(
-      'langkah=5&galat=izin',
+    await expect(wizardAction(step(6, { intent: 'publish' }))).rejects.toThrow(
+      'langkah=6&galat=izin',
     )
     authorize.mockRejectedValue(new Error('DB mati'))
     await expect(wizardAction(step(1))).rejects.toThrow('DB mati')

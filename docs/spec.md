@@ -83,7 +83,7 @@ Bendahara tidak melihat data jemaat (data minimum). Peran dan matriks ini usulan
 ### 4.0 Minggu Ini (modul inti)
 Satu "minggu" (`weeks`, per cabang, Senin–Minggu) adalah sumber tunggal untuk semua yang berubah tiap pekan.
 
-- **Isi** (wizard "Siapkan Minggu" untuk sekretariat, 6 langkah target — v1 di kode 5 langkah tanpa petugas/renungan/pokok doa, D-33; nilai terisi dari minggu lalu): tema & ayat + pengkhotbah per ibadah · lagu (nomor buku lagu atau judul, tanpa lirik) · petugas (otomatis dari penatalayanan §4.5) · pengumuman & kabar jemaat (sukacita/dukacita) · renungan harian (opsional, bisa terjadwal) · pokok doa (termasuk permohonan doa yang diizinkan, §4.12).
+- **Isi** (wizard "Siapkan Minggu" untuk sekretariat, 6 langkah di kode termasuk petugas otomatis (D-51); renungan/pokok doa belum jadi langkah, D-33; nilai terisi dari minggu lalu): tema & ayat + pengkhotbah per ibadah · lagu (nomor buku lagu atau judul, tanpa lirik) · petugas (otomatis dari penatalayanan §4.5) · pengumuman & kabar jemaat (sukacita/dukacita) · renungan harian (opsional, bisa terjadwal) · pokok doa (termasuk permohonan doa yang diizinkan, §4.12).
 - **Terbitkan** → empat keluaran dari data yang sama (snapshot, tidak berubah setelah terbit kecuali diterbitkan ulang):
   1. **Beranda "Minggu Ini"** (§4.1) — beranda default gereja/cabang.
   2. **Warta** (§4.8) — web, cetak A5/A4, gambar story 9:16.

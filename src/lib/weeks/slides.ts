@@ -3,7 +3,12 @@ import { jam, sundayLabel, type WeekContent } from './content'
 export type Slide = { kicker: string; title: string; lines: string[] }
 
 /** Slide pengumuman untuk mode tayang (proyektor sebelum ibadah). Hanya isi yang sudah terbit. */
-export function buildSlides(churchName: string, startsOn: string, week: WeekContent): Slide[] {
+export function buildSlides(
+  churchName: string,
+  startsOn: string,
+  week: WeekContent,
+  roster: { roleName: string; names: string[] }[] = [],
+): Slide[] {
   const slides: Slide[] = [
     {
       kicker: churchName,
@@ -19,6 +24,13 @@ export function buildSlides(churchName: string, startsOn: string, week: WeekCont
     if (s.songs.length) lines.push(`Lagu: ${s.songs.join(', ')}`)
     slides.push({ kicker: `Pukul ${jam(s.time)}`, title: s.label, lines })
   }
+
+  if (roster.length)
+    slides.push({
+      kicker: 'Petugas',
+      title: 'Petugas pelayanan',
+      lines: roster.map((r) => `${r.roleName}: ${r.names.join(', ')}`),
+    })
 
   for (const a of week.announcements) {
     const kicker =

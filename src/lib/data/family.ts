@@ -355,3 +355,26 @@ export function forgetMockMember(memberId: string): void {
     else if (mockConsents[i].grantedBy === memberId) mockConsents[i].grantedBy = null
   }
 }
+
+/**
+ * Dari `memberIds`, siapa yang punya persetujuan aktif (belum ditarik) untuk tujuan itu. Dipakai menyaring data
+ * yang tampil publik; anak hanya punya persetujuan bila sudah dicatat dari wali tertaut.
+ */
+export async function consentedMemberIds(
+  memberIds: string[],
+  purpose: ConsentPurpose,
+): Promise<Set<string>> {
+  if (memberIds.length === 0) return new Set()
+  if (getEnv().USE_MOCK_DATA)
+    return new Set(
+      mockConsents
+        .filter((c) => c.purpose === purpose && !c.withdrawnAt && memberIds.includes(c.memberId))
+        .map((c) => c.memberId),
+    )
+  const r = await getPool().query(
+    `SELECT DISTINCT member_id FROM consents
+      WHERE purpose = $1 AND withdrawn_at IS NULL AND member_id = ANY ($2::uuid[])`,
+    [purpose, memberIds],
+  )
+  return new Set(r.rows.map((x) => String(x.member_id)))
+}

@@ -20,6 +20,21 @@ const props = {
 }
 
 describe('MingguIni', () => {
+  it('petugas hanya tampil bila ada', () => {
+    const html = renderToStaticMarkup(
+      <MingguIni
+        {...props}
+        week={week}
+        roster={[{ roleName: 'Singer', names: ['Budi S.', 'Ani'] }]}
+      />,
+    )
+    expect(html).toContain('Petugas Minggu ini')
+    expect(html).toContain('Singer:')
+    expect(html).toContain('Budi S., Ani')
+    expect(renderToStaticMarkup(<MingguIni {...props} week={week} />)).not.toContain(
+      'Petugas Minggu ini',
+    )
+  })
   it('menampilkan papan: tanggal, nama minggu, jam, tema, lagu, ikut dari rumah, kabar', () => {
     const html = renderToStaticMarkup(<MingguIni {...props} week={week} />)
     expect(html).toContain('Minggu, 20 Desember 2026')

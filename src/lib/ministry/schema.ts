@@ -67,3 +67,11 @@ export const generateInputSchema = z.object({
     .refine((m) => ymd.safeParse(`${m}-01`).success, 'bulan tidak ada'),
   max: z.coerce.number().int().min(1).max(8),
 })
+
+/** Nama untuk tampilan publik: panggilan bila ada, jika tidak nama depan + inisial nama akhir ("Budi S."). */
+export function publicName(fullName: string, nickname: string): string {
+  const nick = nickname.trim()
+  if (nick) return nick
+  const parts = fullName.trim().split(/\s+/)
+  return parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1][0].toUpperCase()}.` : parts[0]
+}

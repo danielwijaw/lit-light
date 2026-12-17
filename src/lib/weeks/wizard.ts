@@ -1,14 +1,15 @@
 import { weekContentSchema, type WeekContent, type WeekService } from './content'
 import { ANNOUNCEMENT_SLOTS, SERVICE_SLOTS } from './form'
 
-// Langkah wizard "Siapkan Minggu" (docs/design.md §5b). Petugas, renungan, dan pokok doa menyusul bersama
-// penatalayanan (Fase 4) dan renungan/doa (Fase 3), jadi belum ada langkahnya.
+// Langkah wizard "Siapkan Minggu" (docs/design.md §5b). Langkah petugas hanya menampilkan jadwal dari penatalayanan
+// (tidak menyimpan isian). Renungan dan pokok doa punya halaman sendiri, belum jadi langkah.
 export const WIZARD_STEPS = [
   { n: 1, title: 'Ibadah minggu ini', hint: 'Nama minggu, nama ibadah, dan jamnya.' },
   { n: 2, title: 'Tema, ayat, dan pengkhotbah', hint: 'Untuk tiap ibadah.' },
   { n: 3, title: 'Lagu dan ikut dari rumah', hint: 'Nomor atau judul lagu, satu per baris.' },
   { n: 4, title: 'Kabar jemaat', hint: 'Pengumuman, sukacita, dan dukacita.' },
-  { n: 5, title: 'Pratinjau dan terbitkan', hint: 'Lihat seperti di HP jemaat.' },
+  { n: 5, title: 'Petugas', hint: 'Diambil otomatis dari jadwal penatalayanan.' },
+  { n: 6, title: 'Pratinjau dan terbitkan', hint: 'Lihat seperti di HP jemaat.' },
 ] as const
 export const LAST_STEP = WIZARD_STEPS.length
 /** Langkah yang menyimpan isian (langkah terakhir hanya pratinjau). */

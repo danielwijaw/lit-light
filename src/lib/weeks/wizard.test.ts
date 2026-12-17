@@ -118,7 +118,7 @@ describe('clampStep', () => {
   it('di luar rentang atau bukan angka → 1', () => {
     expect(clampStep('3')).toBe(3)
     expect(clampStep(String(LAST_STEP))).toBe(LAST_STEP)
-    for (const bad of ['0', '6', 'x', undefined, '2.5', '-1']) expect(clampStep(bad)).toBe(1)
-    expect(WIZARD_STEPS).toHaveLength(5)
+    for (const bad of ['0', '7', 'x', undefined, '2.5', '-1']) expect(clampStep(bad)).toBe(1)
+    expect(WIZARD_STEPS).toHaveLength(6)
   })
 })

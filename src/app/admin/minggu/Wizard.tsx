@@ -1,6 +1,9 @@
+import Link from 'next/link'
 import { MingguIni } from '@/components/MingguIni'
 import { inputClass } from '@/blocks/fields'
 import type { MenuItem } from '@/lib/data/pages'
+import type { RosterRole } from '@/lib/data/roster'
+import { ASSIGNMENT_LABELS } from '@/lib/ministry/schema'
 import { sundayLabel, type WeekContent } from '@/lib/weeks/content'
 import { ANNOUNCEMENT_SLOTS, SERVICE_SLOTS } from '@/lib/weeks/form'
 import { FIELD_STEPS, LAST_STEP, WIZARD_STEPS } from '@/lib/weeks/wizard'
@@ -52,6 +55,7 @@ export function Wizard(props: {
   suggestedName: string
   canPublish: boolean
   published: boolean
+  roster: RosterRole[]
   preview: {
     churchName: string
     tagline: string
@@ -59,7 +63,7 @@ export function Wizard(props: {
     menu: MenuItem[]
   }
 }) {
-  const { startsOn, step, content, suggestedName, canPublish, published, preview } = props
+  const { startsOn, step, content, suggestedName, canPublish, published, roster, preview } = props
   const meta = WIZARD_STEPS[step - 1]
   const services = content.services
 
@@ -199,6 +203,43 @@ export function Wizard(props: {
           </fieldset>
         )}
 
+        {step === 5 && (
+          <section className="flex flex-col gap-4">
+            {roster.length === 0 ? (
+              <p>Belum ada petugas dijadwalkan untuk {sundayLabel(startsOn)}.</p>
+            ) : (
+              <ul className="flex flex-col gap-3">
+                {roster.map((r) => (
+                  <li key={r.roleName} className="rounded-2xl bg-card p-4">
+                    <p className="text-lg font-semibold">{r.roleName}</p>
+                    <ul>
+                      {r.people.map((p) => (
+                        <li key={p.memberId}>
+                          {p.fullName} · {ASSIGNMENT_LABELS[p.status]} ·{' '}
+                          {p.visible ? 'tampil di situs' : 'tidak ditampilkan'}
+                        </li>
+                      ))}
+                    </ul>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p role="note" className="rounded-xl bg-accent/20 p-4">
+              Nama hanya tampil di situs, tayang, dan teks WhatsApp bila jemaat sudah memberi
+              persetujuan &ldquo;nama tampil di warta&rdquo; (untuk anak: dari orang tua atau wali).
+              Yang menolak jadwal atau belum berizin tidak ditampilkan.
+            </p>
+            <p className="flex flex-wrap gap-4">
+              <Link className="underline" href="/admin/penatalayanan/jadwal">
+                Atur jadwal pelayan
+              </Link>
+              <Link className="underline" href="/admin/penatalayanan/rekap">
+                Rekap konfirmasi
+              </Link>
+            </p>
+          </section>
+        )}
+
         {step === LAST_STEP && (
           <>
             <p>
@@ -221,6 +262,12 @@ export function Wizard(props: {
                   week={content}
                   routine={preview.routine}
                   menu={preview.menu}
+                  roster={roster
+                    .map((r) => ({
+                      roleName: r.roleName,
+                      names: r.people.filter((p) => p.visible).map((p) => p.displayName),
+                    }))
+                    .filter((r) => r.names.length > 0)}
                 />
               </div>
             </div>

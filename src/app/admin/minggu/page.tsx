@@ -6,6 +6,7 @@ import { can } from '@/lib/auth/permissions'
 import { getSession } from '@/lib/auth/session'
 import { getChurchProfile } from '@/lib/data/church'
 import { getGrants } from '@/lib/data/grants'
+import { rosterOverview } from '@/lib/data/roster'
 import { getWeekRecord } from '@/lib/data/weeks'
 import { addDays, isMonday, sundayLabel, weekStart, whatsappText } from '@/lib/weeks/content'
 import { initialContent } from '@/lib/weeks/form'
@@ -68,8 +69,17 @@ export default async function SiapkanMinggu({
     church?.serviceTimes ?? [],
   )
   const next = addDays(startsOn, 7)
+  const overview = await rosterOverview(branchId, addDays(startsOn, 6))
+  const publicRoster = overview
+    .map((r) => ({
+      roleName: r.roleName,
+      names: r.people.filter((p) => p.visible).map((p) => p.displayName),
+    }))
+    .filter((r) => r.names.length > 0)
   const wa =
-    record?.published && church ? whatsappText(church.name, startsOn, record.published) : null
+    record?.published && church
+      ? whatsappText(church.name, startsOn, record.published, publicRoster)
+      : null
 
   return (
     <main className="mx-auto flex max-w-2xl flex-col gap-6 px-6 py-12">
@@ -153,6 +163,7 @@ export default async function SiapkanMinggu({
             suggestedName={liturgicalName(addDays(startsOn, 6))}
             canPublish={canPublish}
             published={Boolean(record?.published)}
+            roster={overview}
             preview={{
               churchName: church?.name ?? 'Lit Light',
               tagline: church?.tagline ?? '',

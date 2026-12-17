@@ -158,4 +158,16 @@ describe('family (mode mock)', () => {
     expect(await family.grantConsent('b1', dewi, consent('foto', andi), 'u1')).toBe('ok')
     expect((await family.listConsents('b1', dewi))[0].grantedByName).toBe('Andi Contoh')
   })
+  it('consentedMemberIds: tujuan sama, belum ditarik, hanya yang diminta', async () => {
+    const { family, id } = await load()
+    const [andi, siti] = [await id('Andi'), await id('Siti')]
+    expect((await family.consentedMemberIds([], 'warta')).size).toBe(0)
+    await family.grantConsent('b1', andi, consent('warta'), 'u1')
+    await family.grantConsent('b1', siti, consent('foto'), 'u1')
+    expect([...(await family.consentedMemberIds([andi, siti], 'warta'))]).toEqual([andi])
+    expect((await family.consentedMemberIds([siti], 'warta')).size).toBe(0)
+    const [c] = await family.listConsents('b1', andi)
+    await family.withdrawConsent('b1', andi, c.id)
+    expect((await family.consentedMemberIds([andi], 'warta')).size).toBe(0)
+  })
 })
