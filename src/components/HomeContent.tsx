@@ -2,6 +2,7 @@ import { cacheLife, cacheTag } from 'next/cache'
 import { connection } from 'next/server'
 import { MingguIni } from './MingguIni'
 import { getChurchProfile } from '@/lib/data/church'
+import { listActiveAnnouncements } from '@/lib/data/announcements'
 import { listPublishedDevotionals } from '@/lib/data/devotionals'
 import { listMenu } from '@/lib/data/pages'
 import { getPrimaryBranchId, getPublishedWeek } from '@/lib/data/weeks'
@@ -14,7 +15,7 @@ import { jakartaDate, weekStart } from '@/lib/weeks/content'
 export async function getHomeData(startsOn: string, today = jakartaDate(new Date())) {
   'use cache'
   cacheLife('days')
-  cacheTag('home', 'menu', 'devotionals')
+  cacheTag('home', 'menu', 'devotionals', 'announcements')
   const [church, branchId, menu] = await Promise.all([
     getChurchProfile(),
     getPrimaryBranchId(),
@@ -23,10 +24,12 @@ export async function getHomeData(startsOn: string, today = jakartaDate(new Date
   if (branchId) cacheTag(`week:${branchId}`)
   const published = branchId ? await getPublishedWeek(branchId, startsOn) : null
   const [latest] = await listPublishedDevotionals(branchId, today, 1)
+  const active = await listActiveAnnouncements(branchId, today, 3)
   return {
     church,
     week: published?.content ?? null,
     menu,
+    announcements: active.map((a) => ({ id: a.id, kind: a.kind, title: a.title })),
     devotional: latest ? { id: latest.id, title: latest.title, verseRef: latest.verseRef } : null,
   }
 }
@@ -35,7 +38,10 @@ export async function HomeContent() {
   // Dirender saat diminta (bukan saat build): data bergantung pada database/mock dan tanggal hari ini.
   await connection()
   const startsOn = weekStart(new Date())
-  const { church, week, menu, devotional } = await getHomeData(startsOn, jakartaDate(new Date()))
+  const { church, week, menu, devotional, announcements } = await getHomeData(
+    startsOn,
+    jakartaDate(new Date()),
+  )
 
   if (!church) {
     return (
@@ -54,6 +60,7 @@ export async function HomeContent() {
       routine={church.serviceTimes}
       menu={menu}
       devotional={devotional}
+      announcements={announcements}
     />
   )
 }

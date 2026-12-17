@@ -129,6 +129,10 @@ export default async function AdminHome() {
           Renungan
         </Link>
         {' · '}
+        <Link className="underline" href="/admin/pengumuman">
+          Pengumuman
+        </Link>
+        {' · '}
         <Link className="underline" href="/admin/doa">
           Doa
         </Link>

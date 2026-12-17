@@ -20,8 +20,18 @@ export function MingguIni(props: {
   routine: ServiceTime[]
   menu?: MenuItem[]
   devotional?: { id: string; title: string; verseRef: string } | null
+  announcements?: { id: string; kind: string; title: string }[]
 }) {
-  const { churchName, tagline, startsOn, week, routine, menu = [], devotional = null } = props
+  const {
+    churchName,
+    tagline,
+    startsOn,
+    week,
+    routine,
+    menu = [],
+    devotional = null,
+    announcements = [],
+  } = props
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-8 px-4 py-6">
@@ -100,6 +110,30 @@ export function MingguIni(props: {
           <span className="text-lg font-semibold text-primary">Baru pertama kali?</span>
           <span>Pakaian, lama ibadah, anak-anak, parkir. Semua terjawab di sini.</span>
         </Link>
+
+        {announcements.length > 0 && (
+          <section
+            aria-labelledby="pengumuman"
+            className="flex flex-col gap-1 rounded-2xl bg-card px-5 py-3"
+          >
+            <h2 id="pengumuman" className="text-sm font-semibold text-primary">
+              Pengumuman
+            </h2>
+            <ul>
+              {announcements.map((a) => (
+                <li key={a.id} className="text-lg">
+                  {a.title}
+                </li>
+              ))}
+            </ul>
+            <Link
+              href="/pengumuman"
+              className="inline-flex min-h-12 items-center self-start underline"
+            >
+              Semua pengumuman
+            </Link>
+          </section>
+        )}
 
         {devotional && (
           <Link
