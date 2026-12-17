@@ -35,6 +35,8 @@ export async function KalenderContent() {
         <p>Acara {CALENDAR_DAYS} hari ke depan.</p>
       </header>
 
+      {/* Unduhan berkas (route handler), bukan navigasi halaman: <a> biasa yang benar. */}
+      {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
       <a
         href="/kalender/ics"
         className="inline-flex min-h-12 items-center self-start rounded-xl bg-primary px-6 text-on-primary"

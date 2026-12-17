@@ -2,6 +2,7 @@ import { cacheLife, cacheTag } from 'next/cache'
 import { connection } from 'next/server'
 import { MingguIni } from './MingguIni'
 import { getChurchProfile } from '@/lib/data/church'
+import { listMenu } from '@/lib/data/pages'
 import { getPrimaryBranchId, getPublishedWeek } from '@/lib/data/weeks'
 import { weekStart } from '@/lib/weeks/content'
 
@@ -12,18 +13,22 @@ import { weekStart } from '@/lib/weeks/content'
 export async function getHomeData(startsOn: string) {
   'use cache'
   cacheLife('days')
-  cacheTag('home')
-  const [church, branchId] = await Promise.all([getChurchProfile(), getPrimaryBranchId()])
+  cacheTag('home', 'menu')
+  const [church, branchId, menu] = await Promise.all([
+    getChurchProfile(),
+    getPrimaryBranchId(),
+    listMenu(),
+  ])
   if (branchId) cacheTag(`week:${branchId}`)
   const published = branchId ? await getPublishedWeek(branchId, startsOn) : null
-  return { church, week: published?.content ?? null }
+  return { church, week: published?.content ?? null, menu }
 }
 
 export async function HomeContent() {
   // Dirender saat diminta (bukan saat build): data bergantung pada database/mock dan tanggal hari ini.
   await connection()
   const startsOn = weekStart(new Date())
-  const { church, week } = await getHomeData(startsOn)
+  const { church, week, menu } = await getHomeData(startsOn)
 
   if (!church) {
     return (
@@ -40,6 +45,7 @@ export async function HomeContent() {
       startsOn={startsOn}
       week={week}
       routine={church.serviceTimes}
+      menu={menu}
     />
   )
 }

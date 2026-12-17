@@ -23,12 +23,13 @@ describe('HomeContent', () => {
     expect(html).toContain('Gereja Pelita Kasih (Demo)')
     expect(html).toContain('Terang yang tidak padam')
     const { cacheTag } = await import('next/cache')
-    expect(cacheTag).toHaveBeenCalledWith('home')
+    expect(cacheTag).toHaveBeenCalledWith('home', 'menu')
     expect(cacheTag).toHaveBeenCalledWith(expect.stringMatching(/^week:/))
   })
 
   it('gereja belum diatur → pesan sederhana', async () => {
     vi.resetModules()
+    for (const [k, v] of Object.entries({ ...base, USE_MOCK_DATA: 'true' })) vi.stubEnv(k, v)
     vi.doMock('@/lib/data/church', () => ({ getChurchProfile: async () => null }))
     vi.doMock('@/lib/data/weeks', () => ({
       getPrimaryBranchId: async () => null,

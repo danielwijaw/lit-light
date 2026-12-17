@@ -57,6 +57,9 @@ describe('TayangContent', () => {
 
   it('belum terbit → pesan sederhana', async () => {
     vi.resetModules()
+    vi.stubEnv('USE_MOCK_DATA', 'true')
+    vi.stubEnv('BETTER_AUTH_SECRET', 'x'.repeat(32))
+    vi.stubEnv('NEXT_PUBLIC_APP_URL', 'http://localhost:3000')
     vi.doMock('@/lib/data/church', () => ({ getChurchProfile: async () => null }))
     vi.doMock('@/lib/data/weeks', () => ({
       getPrimaryBranchId: async () => null,

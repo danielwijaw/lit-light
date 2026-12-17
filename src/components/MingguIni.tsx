@@ -1,4 +1,6 @@
 import Link from 'next/link'
+import type { MenuItem } from '@/lib/data/pages'
+import { SiteNav } from './SiteNav'
 import { jam, sundayLabel, type WeekContent } from '@/lib/weeks/content'
 
 type ServiceTime = { dayOfWeek: number; startTime: string; label: string }
@@ -16,14 +18,16 @@ export function MingguIni(props: {
   startsOn: string
   week: WeekContent | null
   routine: ServiceTime[]
+  menu?: MenuItem[]
 }) {
-  const { churchName, tagline, startsOn, week, routine } = props
+  const { churchName, tagline, startsOn, week, routine, menu = [] } = props
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-8 px-4 py-6">
       <header>
         <p className="text-lg font-semibold text-primary">{churchName}</p>
         {tagline && <p className="text-sm opacity-80">{tagline}</p>}
+        <SiteNav menu={menu} />
       </header>
 
       <main className="flex flex-col gap-8">

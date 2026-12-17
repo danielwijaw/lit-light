@@ -1,0 +1,169 @@
+'use server'
+
+import { updateTag } from 'next/cache'
+import { redirect } from 'next/navigation'
+import { z } from 'zod'
+import { applyOp, blocksFromForm, looseBlocks, parseBlocks } from '@/blocks/registry'
+import { isTemplateId, TEMPLATES } from '@/blocks/templates'
+import { authorize, ForbiddenError } from '@/lib/auth/authorize'
+import { managedBranchId } from '@/lib/auth/branch'
+import type { Permission } from '@/lib/auth/permissions'
+import { getSession } from '@/lib/auth/session'
+import { recordAudit } from '@/lib/data/audit'
+import { getGrants } from '@/lib/data/grants'
+import {
+  createPage,
+  deletePage,
+  getPage,
+  publishPage,
+  savePageDraft,
+  unpublishPage,
+} from '@/lib/data/pages'
+import { slugify, slugSchema } from '@/lib/pages/slug'
+
+const LIST = '/admin/halaman'
+
+async function guard(permission: Permission, branchId: string | null, back: string) {
+  try {
+    await authorize(permission, branchId)
+  } catch (e) {
+    if (e instanceof ForbiddenError) redirect(`${back}?galat=izin`)
+    throw e
+  }
+}
+
+/** Buang cache publik yang memuat halaman ini dan menu (beranda ikut memuat menu). */
+function refresh(slug: string) {
+  updateTag(`page:${slug}`)
+  updateTag('menu')
+  updateTag('home')
+}
+
+const createSchema = z.object({
+  title: z.string().trim().min(1).max(100),
+  template: z.string().refine(isTemplateId),
+  slug: z.string().trim().max(40),
+  scope: z.enum(['church', 'branch']),
+})
+
+export async function createPageAction(formData: FormData) {
+  const session = await getSession()
+  if (!session) redirect('/admin/masuk')
+
+  const parsed = createSchema.safeParse(Object.fromEntries(formData))
+  if (!parsed.success) redirect(`${LIST}?galat=isian`)
+  const template = TEMPLATES[parsed.data.template as keyof typeof TEMPLATES]
+  const slug = slugSchema.safeParse(parsed.data.slug || slugify(parsed.data.title) || template.slug)
+  if (!slug.success) redirect(`${LIST}?galat=alamat`)
+
+  const own = await managedBranchId(await getGrants(session.user.id))
+  const branchId = parsed.data.scope === 'church' ? null : own
+  if (parsed.data.scope === 'branch' && !own) redirect(`${LIST}?galat=izin`)
+  await guard('page.edit', branchId, LIST)
+
+  const id = await createPage({
+    branchId,
+    slug: slug.data,
+    title: parsed.data.title,
+    template: parsed.data.template,
+    blocks: template.blocks(),
+  })
+  if (id === 'slug_taken') redirect(`${LIST}?galat=alamat`)
+  await recordAudit({
+    actorUserId: session.user.id,
+    action: 'page.created',
+    targetType: 'page',
+    targetId: id,
+    branchId,
+  })
+  redirect(`${LIST}/${id}`)
+}
+
+const titleSchema = z.string().trim().min(1).max(100)
+const orderSchema = z.coerce.number().int().min(0).max(99).catch(0)
+
+/** Simpan draf, jalankan operasi blok (tambah/pindah/hapus), terbitkan, batal terbit, atau hapus halaman. */
+export async function savePageAction(formData: FormData) {
+  const session = await getSession()
+  if (!session) redirect('/admin/masuk')
+
+  const id = z.uuid().safeParse(formData.get('id'))
+  if (!id.success) redirect(`${LIST}?galat=isian`)
+  const page = await getPage(id.data)
+  if (!page) redirect(`${LIST}?galat=isian`)
+  const back = `${LIST}/${page.id}`
+
+  // intent asing dianggap "simpan" (tidak pernah menghapus/menerbitkan secara tak sengaja)
+  const intent =
+    (['publish', 'unpublish', 'delete'] as const).find((x) => x === formData.get('intent')) ??
+    'save'
+  const op = String(formData.get('op') ?? '').slice(0, 40)
+  const title = titleSchema.safeParse(formData.get('title'))
+  // judul kosong tidak boleh menghalangi operasi blok, batal terbit, atau hapus
+  if (!title.success && !op && (intent === 'save' || intent === 'publish'))
+    redirect(`${back}?galat=isian`)
+
+  const needsPublish = intent === 'publish' || intent === 'unpublish' || intent === 'delete'
+  await guard(needsPublish ? 'page.publish' : 'page.edit', page.branchId, back)
+
+  if (intent === 'delete') {
+    await deletePage(page.id)
+    if (page.published) refresh(page.slug)
+    await recordAudit({
+      actorUserId: session.user.id,
+      action: 'page.deleted',
+      targetType: 'page',
+      targetId: page.id,
+      branchId: page.branchId,
+    })
+    redirect(`${LIST}?ok=dihapus`)
+  }
+  if (intent === 'unpublish') {
+    await unpublishPage(page.id)
+    refresh(page.slug)
+    await recordAudit({
+      actorUserId: session.user.id,
+      action: 'page.unpublished',
+      targetType: 'page',
+      targetId: page.id,
+      branchId: page.branchId,
+    })
+    redirect(`${back}?ok=dibatalkan`)
+  }
+
+  const { blocks: fromForm } = blocksFromForm(formData)
+  const blocks = op ? applyOp(looseBlocks(fromForm), op) : fromForm
+  await savePageDraft(page.id, {
+    title: title.success ? title.data : page.title,
+    blocks,
+    showInMenu: formData.get('showInMenu') === 'on',
+    menuOrder: orderSchema.parse(formData.get('menuOrder')),
+  })
+
+  if (intent === 'publish') {
+    // terbit memakai validasi ketat: draf sudah tersimpan, tetapi bagian yang belum lengkap menahan penerbitan
+    const strict = parseBlocks(blocks)
+    if (strict.length !== blocks.length) redirect(`${back}?galat=lengkap`)
+    await publishPage(page.id, strict)
+    refresh(page.slug)
+    await recordAudit({
+      actorUserId: session.user.id,
+      action: 'page.published',
+      targetType: 'page',
+      targetId: page.id,
+      branchId: page.branchId,
+    })
+    redirect(`${back}?ok=terbit`)
+  }
+
+  if (!op) {
+    await recordAudit({
+      actorUserId: session.user.id,
+      action: 'page.draft_saved',
+      targetType: 'page',
+      targetId: page.id,
+      branchId: page.branchId,
+    })
+  }
+  redirect(`${back}?ok=draf`)
+}
