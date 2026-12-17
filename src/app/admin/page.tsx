@@ -124,6 +124,10 @@ export default async function AdminHome() {
         <Link className="underline" href="/admin/jemaat">
           Jemaat
         </Link>
+        {' · '}
+        <Link className="underline" href="/admin/renungan">
+          Renungan
+        </Link>
       </p>
 
       <form action={signOutAction}>

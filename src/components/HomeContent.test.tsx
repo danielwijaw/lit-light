@@ -22,8 +22,10 @@ describe('HomeContent', () => {
     const html = renderToStaticMarkup(await HomeContent())
     expect(html).toContain('Gereja Pelita Kasih (Demo)')
     expect(html).toContain('Terang yang tidak padam')
+    expect(html).toContain('Renungan terbaru')
+    expect(html).toContain('Cukup untuk hari ini')
     const { cacheTag } = await import('next/cache')
-    expect(cacheTag).toHaveBeenCalledWith('home', 'menu')
+    expect(cacheTag).toHaveBeenCalledWith('home', 'menu', 'devotionals')
     expect(cacheTag).toHaveBeenCalledWith(expect.stringMatching(/^week:/))
   })
 

@@ -2,18 +2,19 @@ import { cacheLife, cacheTag } from 'next/cache'
 import { connection } from 'next/server'
 import { MingguIni } from './MingguIni'
 import { getChurchProfile } from '@/lib/data/church'
+import { listPublishedDevotionals } from '@/lib/data/devotionals'
 import { listMenu } from '@/lib/data/pages'
 import { getPrimaryBranchId, getPublishedWeek } from '@/lib/data/weeks'
-import { weekStart } from '@/lib/weeks/content'
+import { jakartaDate, weekStart } from '@/lib/weeks/content'
 
 /**
  * Data beranda, di-cache dan di-revalidate per tag saat minggu diterbitkan (spec §5a).
  * `startsOn` ikut kunci cache, jadi berganti sendiri tiap minggu.
  */
-export async function getHomeData(startsOn: string) {
+export async function getHomeData(startsOn: string, today = jakartaDate(new Date())) {
   'use cache'
   cacheLife('days')
-  cacheTag('home', 'menu')
+  cacheTag('home', 'menu', 'devotionals')
   const [church, branchId, menu] = await Promise.all([
     getChurchProfile(),
     getPrimaryBranchId(),
@@ -21,14 +22,20 @@ export async function getHomeData(startsOn: string) {
   ])
   if (branchId) cacheTag(`week:${branchId}`)
   const published = branchId ? await getPublishedWeek(branchId, startsOn) : null
-  return { church, week: published?.content ?? null, menu }
+  const [latest] = await listPublishedDevotionals(branchId, today, 1)
+  return {
+    church,
+    week: published?.content ?? null,
+    menu,
+    devotional: latest ? { id: latest.id, title: latest.title, verseRef: latest.verseRef } : null,
+  }
 }
 
 export async function HomeContent() {
   // Dirender saat diminta (bukan saat build): data bergantung pada database/mock dan tanggal hari ini.
   await connection()
   const startsOn = weekStart(new Date())
-  const { church, week, menu } = await getHomeData(startsOn)
+  const { church, week, menu, devotional } = await getHomeData(startsOn, jakartaDate(new Date()))
 
   if (!church) {
     return (
@@ -46,6 +53,7 @@ export async function HomeContent() {
       week={week}
       routine={church.serviceTimes}
       menu={menu}
+      devotional={devotional}
     />
   )
 }

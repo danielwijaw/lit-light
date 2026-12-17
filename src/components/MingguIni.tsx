@@ -19,8 +19,9 @@ export function MingguIni(props: {
   week: WeekContent | null
   routine: ServiceTime[]
   menu?: MenuItem[]
+  devotional?: { id: string; title: string; verseRef: string } | null
 }) {
-  const { churchName, tagline, startsOn, week, routine, menu = [] } = props
+  const { churchName, tagline, startsOn, week, routine, menu = [], devotional = null } = props
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-8 px-4 py-6">
@@ -99,6 +100,17 @@ export function MingguIni(props: {
           <span className="text-lg font-semibold text-primary">Baru pertama kali?</span>
           <span>Pakaian, lama ibadah, anak-anak, parkir. Semua terjawab di sini.</span>
         </Link>
+
+        {devotional && (
+          <Link
+            href={`/renungan/${devotional.id}`}
+            className="flex min-h-12 flex-col justify-center rounded-2xl bg-card px-5 py-3"
+          >
+            <span className="text-sm font-semibold text-primary">Renungan terbaru</span>
+            <span className="text-lg font-semibold">{devotional.title}</span>
+            {devotional.verseRef && <span>{devotional.verseRef}</span>}
+          </Link>
+        )}
 
         <Link href="/kalender" className="inline-flex min-h-12 items-center self-start underline">
           Lihat kalender acara
