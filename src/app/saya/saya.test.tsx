@@ -10,9 +10,16 @@ const d = vi.hoisted(() => ({
   revokeSelf: vi.fn(),
   listBlockouts: vi.fn(),
   peekLink: vi.fn(),
+  hasDevicePush: vi.fn(),
+  saveDevicePush: vi.fn(),
+  removeDevicePush: vi.fn(),
   redeemLink: vi.fn(),
 }))
 const respondAssignment = vi.fn()
+const requestSwap = vi.fn()
+const pushConfig = vi.fn()
+vi.mock('@/lib/push/send', () => ({ pushConfig: () => pushConfig() }))
+vi.mock('@/components/SayaPush', () => ({ SayaPush: () => 'PUSH-WIDGET' }))
 const listMemberAssignments = vi.fn()
 const getMember = vi.fn()
 vi.mock('@/lib/devices/cookie', () => ({
@@ -25,6 +32,7 @@ vi.mock('@/lib/data/devices', () =>
 )
 vi.mock('@/lib/data/ministry', () => ({
   respondAssignment: (...a: unknown[]) => respondAssignment(...a),
+  requestSwap: (...a: unknown[]) => requestSwap(...a),
   listMemberAssignments: (...a: unknown[]) => listMemberAssignments(...a),
 }))
 vi.mock('@/lib/data/members', () => ({ getMember: (...a: unknown[]) => getMember(...a) }))
@@ -37,7 +45,15 @@ vi.mock('next/navigation', () => ({
 import { SambungContent } from '@/components/SambungContent'
 import { SayaContent } from '@/components/SayaContent'
 import { connectDeviceAction } from '@/app/tautan/[token]/actions'
-import { addBlockoutAction, disconnectAction, removeBlockoutAction, respondAction } from './actions'
+import {
+  addBlockoutAction,
+  disconnectAction,
+  removeBlockoutAction,
+  removeDevicePushAction,
+  requestSwapAction,
+  respondAction,
+  saveDevicePushAction,
+} from './actions'
 
 const A = '33333333-3333-4333-8333-333333333333'
 const TOKEN = 'a'.repeat(43)
@@ -61,6 +77,8 @@ beforeEach(() => {
   ])
     f.mockReset()
   currentDevice.mockResolvedValue({ id: 'dev1', memberId: 'm1', branchId: 'b1' })
+  pushConfig.mockReturnValue(null)
+  d.hasDevicePush.mockResolvedValue(false)
 })
 
 describe('menyambungkan HP', () => {
@@ -159,8 +177,20 @@ describe('halaman /saya', () => {
   it('menampilkan jadwal, jawaban, tanggal berhalangan; sapaan memakai panggilan atau nama depan', async () => {
     getMember.mockResolvedValue(member)
     listMemberAssignments.mockResolvedValue([
-      { id: A, roleName: 'Singer', serviceDate: '2026-12-20', status: 'pending' },
-      { id: 'b', roleName: 'Kolektan', serviceDate: '2026-12-27', status: 'swapped' },
+      {
+        id: A,
+        roleName: 'Singer',
+        serviceDate: '2026-12-20',
+        status: 'pending',
+        swapRequested: false,
+      },
+      {
+        id: 'b',
+        roleName: 'Kolektan',
+        serviceDate: '2026-12-27',
+        status: 'swapped',
+        swapRequested: false,
+      },
     ])
     d.listBlockouts.mockResolvedValue(['2027-01-03'])
     let html = renderToStaticMarkup(await SayaContent({ ok: 'accepted' }))
@@ -183,5 +213,83 @@ describe('halaman /saya', () => {
     expect(html).toContain('Shalom, Bud')
     expect(html).toContain('Belum ada jadwal')
     expect(html).toContain('tidak dapat diubah lagi')
+  })
+})
+
+describe('tukar & pengingat', () => {
+  const sub = {
+    endpoint: 'https://fcm.googleapis.com/fcm/send/abc',
+    keys: { p256dh: 'AAAA', auth: 'BBBB' },
+  }
+  it('minta ditukar memakai jemaat dari perangkat; ditolak bila bukan miliknya', async () => {
+    requestSwap.mockResolvedValue(true)
+    await expect(requestSwapAction(form({ id: A, memberId: 'orang-lain' }))).rejects.toThrow(
+      'ok=tukar',
+    )
+    expect(requestSwap).toHaveBeenCalledWith('m1', A, expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/))
+    await expect(requestSwapAction(form({ id: 'x' }))).rejects.toThrow('galat=isian')
+    requestSwap.mockResolvedValue(false)
+    await expect(requestSwapAction(form({ id: A }))).rejects.toThrow('galat=jadwal')
+    currentDevice.mockResolvedValue(null)
+    await expect(requestSwapAction(form({ id: A }))).rejects.toThrow('galat=perangkat')
+  })
+  it('simpan/matikan pengingat: hanya perangkat tertaut, endpoint harus push service dikenal', async () => {
+    expect(await saveDevicePushAction(sub)).toEqual({ ok: true })
+    expect(d.saveDevicePush).toHaveBeenCalledWith('dev1', {
+      endpoint: sub.endpoint,
+      p256dh: 'AAAA',
+      auth: 'BBBB',
+    })
+    expect(await saveDevicePushAction({ ...sub, endpoint: 'https://evil.example/x' })).toEqual({
+      ok: false,
+      error: 'isian',
+    })
+    expect(await saveDevicePushAction(null)).toEqual({ ok: false, error: 'isian' })
+    expect(await removeDevicePushAction()).toEqual({ ok: true })
+    expect(d.removeDevicePush).toHaveBeenCalledWith('dev1')
+    currentDevice.mockResolvedValue(null)
+    expect(await saveDevicePushAction(sub)).toEqual({ ok: false, error: 'perangkat' })
+    expect(await removeDevicePushAction()).toEqual({ ok: false, error: 'perangkat' })
+  })
+  it('halaman: tombol tukar / status permintaan; bagian pengingat hanya bila push aktif', async () => {
+    getMember.mockResolvedValue({
+      fullName: 'Budi',
+      nickname: '',
+      archive: null,
+      anonymizedAt: null,
+    })
+    d.listBlockouts.mockResolvedValue([])
+    listMemberAssignments.mockResolvedValue([
+      {
+        id: A,
+        roleName: 'Singer',
+        serviceDate: '2026-12-20',
+        status: 'pending',
+        swapRequested: false,
+      },
+      {
+        id: 'b',
+        roleName: 'Kolektan',
+        serviceDate: '2026-12-27',
+        status: 'accepted',
+        swapRequested: true,
+      },
+      {
+        id: 'c',
+        roleName: 'Musik',
+        serviceDate: '2027-01-03',
+        status: 'swapped',
+        swapRequested: false,
+      },
+    ])
+    let html = renderToStaticMarkup(await SayaContent({ ok: 'tukar' }))
+    expect(html.match(/Minta ditukar/g)).toHaveLength(1)
+    expect(html).toContain('Permintaan tukar sudah dikirim')
+    expect(html).toContain('Permintaan tukar terkirim')
+    expect(html).not.toContain('PUSH-WIDGET')
+    pushConfig.mockReturnValue({ publicKey: 'pub' })
+    html = renderToStaticMarkup(await SayaContent({}))
+    expect(html).toContain('Pengingat jadwal')
+    expect(html).toContain('PUSH-WIDGET')
   })
 })

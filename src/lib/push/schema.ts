@@ -44,3 +44,6 @@ export function isQuietHour(now: Date): boolean {
 }
 
 export type Payload = { title: string; body: string; url: string; tag: string }
+
+/** Langganan pengingat jadwal satu perangkat tertaut: endpoint + kunci saja, tanpa topik. */
+export const deviceSubscriptionSchema = subscriptionSchema.omit({ topics: true })

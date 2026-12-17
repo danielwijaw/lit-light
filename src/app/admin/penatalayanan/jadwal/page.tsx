@@ -164,13 +164,14 @@ export default async function JadwalPelayan({
           const mine = assignments.filter((a) => a.roleId === r.id)
           const taken = new Set(mine.map((a) => a.memberId))
           const options = (pool[r.id] ?? []).filter((id) => !taken.has(id))
-          const full = mine.length >= r.headcount
+          const filled = mine.filter((a) => a.status !== 'swapped').length
+          const full = filled >= r.headcount
           return (
             <li key={r.id} className="flex flex-col gap-3 rounded-2xl bg-card p-4">
               <h2 className="text-xl font-semibold">
                 {r.name}{' '}
                 <span className="text-base font-normal">
-                  ({mine.length}/{r.headcount})
+                  ({filled}/{r.headcount})
                 </span>
               </h2>
               <ul className="flex flex-col gap-1">

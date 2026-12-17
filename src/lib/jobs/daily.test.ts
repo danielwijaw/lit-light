@@ -2,6 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const notifyTopic = vi.fn()
 vi.mock('@/lib/push/send', () => ({ notifyTopic: (...a: unknown[]) => notifyTopic(...a) }))
+const sendRosterReminders = vi.fn()
+vi.mock('@/lib/push/reminders', () => ({
+  sendRosterReminders: (...a: unknown[]) => sendRosterReminders(...a),
+}))
 
 const base = {
   BETTER_AUTH_SECRET: 'x'.repeat(32),
@@ -13,9 +17,10 @@ async function load() {
   for (const [k, v] of Object.entries(base)) vi.stubEnv(k, v)
   return import('./daily')
 }
-beforeEach(() =>
-  notifyTopic.mockReset().mockResolvedValue({ status: 'sent', sent: 2, removed: 0, failed: 0 }),
-)
+beforeEach(() => {
+  sendRosterReminders.mockReset().mockResolvedValue(0)
+  notifyTopic.mockReset().mockResolvedValue({ status: 'sent', sent: 2, removed: 0, failed: 0 })
+})
 afterEach(() => vi.unstubAllEnvs())
 
 describe('runDaily', () => {
@@ -38,7 +43,13 @@ describe('runDaily', () => {
       old,
     )
     const r = await runDaily(new Date())
-    expect(r).toEqual({ guestsPurged: 1, prayerPurged: 1, devotionalPush: 'sent' })
+    expect(r).toEqual({
+      guestsPurged: 1,
+      prayerPurged: 1,
+      devotionalPush: 'sent',
+      rosterReminders: 0,
+    })
+    expect(sendRosterReminders).toHaveBeenCalledTimes(1)
     expect(notifyTopic).toHaveBeenCalledWith(
       expect.objectContaining({
         topic: 'renungan',

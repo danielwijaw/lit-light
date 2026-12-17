@@ -95,4 +95,42 @@ describe('perangkat jemaat (mode mock)', () => {
     })
     expect(await d.blockedInRange([], '2026-12-20', '2026-12-31')).toEqual({})
   })
+  it('push perangkat: satu per perangkat, endpoint unik, dibuang saat dicabut/diputus/akses dicabut', async () => {
+    const d = await load()
+    const connect = async (m: string) => {
+      const t = (await d.redeemLink((await d.createLink('b1', m, 'u', NOW)).token, NOW))!
+      return (await d.getDevice(t))!
+    }
+    const a = await connect(M)
+    const sub = (n: number) => ({
+      endpoint: `https://fcm.googleapis.com/${n}`,
+      p256dh: 'p',
+      auth: 'a',
+    })
+    expect(await d.hasDevicePush(a.id)).toBe(false)
+    await d.saveDevicePush(a.id, sub(1))
+    await d.saveDevicePush(a.id, sub(2))
+    expect((await d.listMemberPush(M)).map((s) => s.endpoint)).toEqual([sub(2).endpoint])
+    const b = await connect(M)
+    await d.saveDevicePush(b.id, sub(2)) // endpoint yang sama pindah ke perangkat lain
+    expect(await d.hasDevicePush(a.id)).toBe(false)
+    expect(await d.hasDevicePush(b.id)).toBe(true)
+    await d.removeDevicePush(b.id)
+    expect(await d.listMemberPush(M)).toEqual([])
+    await d.saveDevicePush(a.id, sub(3))
+    await d.removeDevicePushByEndpoint(sub(3).endpoint)
+    expect(await d.listMemberPush(M)).toEqual([])
+    await d.saveDevicePush(a.id, sub(4))
+    await d.revokeSelf(a.id)
+    expect(await d.listMemberPush(M)).toEqual([])
+    const c = await connect(M)
+    await d.saveDevicePush(c.id, sub(5))
+    await d.revokeDevice('b1', M, c.id)
+    expect(await d.listMemberPush(M)).toEqual([])
+    const e = await connect(M)
+    await d.saveDevicePush(e.id, sub(6))
+    await d.revokeAccess(M, null)
+    expect(await d.hasDevicePush(e.id)).toBe(false)
+    expect(await d.listMemberPush(M)).toEqual([])
+  })
 })

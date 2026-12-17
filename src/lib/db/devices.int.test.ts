@@ -168,4 +168,94 @@ describe('perangkat jemaat di Postgres sungguhan', () => {
     ).toEqual(['2026-12-06', '2026-12-13', '2026-12-27'])
     expect(res.unfilled).toEqual([{ roleId: r.id, serviceDate: '2026-12-20', missing: 1 }])
   })
+  it('tukar petugas: satu permintaan terbuka, ganti atomik, riwayat tetap, kuota tidak terpakai yang ditukar', async () => {
+    const m = await import('@/lib/data/ministry')
+    const members = await import('@/lib/data/members')
+    const fd = new FormData()
+    fd.set('fullName', 'Ani Uji')
+    const parsed = memberFromForm(fd)
+    if (!parsed.success) throw new Error('tidak sah')
+    const c = await members.createMember(PUSAT, parsed.data)
+    if (!c.ok) throw new Error('gagal')
+    const other = c.id
+    await m.createRole(PUSAT, { name: 'Singer', headcount: 1 })
+    const [r] = await m.listRoles(PUSAT)
+    await m.addToPool(PUSAT, r.id, member)
+    await m.addToPool(PUSAT, r.id, other)
+    await m.assign(PUSAT, r.id, member, '2026-12-20')
+    const [a] = await m.listMemberAssignments(member, '2026-12-17')
+    expect(await m.requestSwap(other, a.id, '2026-12-17')).toBe(false)
+    expect(await m.requestSwap(member, a.id, '2026-12-17')).toBe(true)
+    expect(await m.requestSwap(member, a.id, '2026-12-17')).toBe(true)
+    expect((await db.pool.query('SELECT 1 FROM ministry_swaps')).rows).toHaveLength(1)
+    expect((await m.listMemberAssignments(member, '2026-12-17'))[0].swapRequested).toBe(true)
+    const [sw] = await m.listOpenSwaps(PUSAT)
+    expect(sw.assignmentId).toBe(a.id)
+    expect(await m.listOpenSwaps(DEMO_BRANCHES[1].id)).toEqual([])
+    expect(await m.rejectSwap(DEMO_BRANCHES[1].id, sw.id)).toBe(false)
+    expect(await m.rejectSwap(PUSAT, sw.id)).toBe(true)
+    await m.requestSwap(member, a.id, '2026-12-17')
+    expect(await m.replaceAssignment(DEMO_BRANCHES[1].id, a.id, other)).toBe('not_found')
+    expect(await m.replaceAssignment(PUSAT, a.id, member)).toBe('already')
+    expect(await m.replaceAssignment(PUSAT, a.id, '00000000-0000-4000-8000-00000000dead')).toBe(
+      'not_in_pool',
+    )
+    expect(await m.replaceAssignment(PUSAT, a.id, other)).toBe('ok')
+    expect(await m.replaceAssignment(PUSAT, a.id, other)).toBe('not_found')
+    expect(await m.listOpenSwaps(PUSAT)).toEqual([])
+    const day = await m.listAssignments(PUSAT, '2026-12-20')
+    expect(day.map((x) => [x.memberId, x.status]).sort()).toEqual(
+      [
+        [member, 'swapped'],
+        [other, 'pending'],
+      ].sort(),
+    )
+    expect((await db.pool.query(`SELECT status FROM ministry_swaps`)).rows[0].status).toBe(
+      'rejected',
+    )
+    expect(await m.assign(PUSAT, r.id, member, '2026-12-27')).toBe('ok')
+    expect(await m.respondAssignment(member, a.id, 'accepted', '2026-12-17')).toBe(false)
+    expect(await m.requestSwap(member, a.id, '2026-12-17')).toBe(false)
+    expect((await m.listReminderTargets('2026-12-20')).map((x) => x.memberId)).toEqual([other])
+    expect(await m.listReminderTargets('2026-12-27')).toEqual([
+      expect.objectContaining({ memberId: member, roleName: 'Singer' }),
+    ])
+  })
+  it('push perangkat: satu per perangkat, endpoint pindah, dibuang saat dicabut/jemaat dihapus', async () => {
+    const d = await import('@/lib/data/devices')
+    const sub = (n: number) => ({
+      endpoint: `https://fcm.googleapis.com/fcm/send/${n}`,
+      p256dh: 'p',
+      auth: 'a',
+    })
+    const t1 = await connect(d)
+    const dev1 = (await d.getDevice(t1))!
+    expect(await d.hasDevicePush(dev1.id)).toBe(false)
+    await d.saveDevicePush(dev1.id, sub(1))
+    await d.saveDevicePush(dev1.id, sub(2))
+    expect((await d.listMemberPush(member)).map((s) => s.endpoint)).toEqual([sub(2).endpoint])
+    const dev2 = (await d.getDevice(await connect(d)))!
+    await d.saveDevicePush(dev2.id, sub(2))
+    expect(await d.hasDevicePush(dev1.id)).toBe(false)
+    expect(await d.hasDevicePush(dev2.id)).toBe(true)
+    await d.removeDevicePushByEndpoint(sub(2).endpoint)
+    expect(await d.listMemberPush(member)).toEqual([])
+    await d.saveDevicePush(dev1.id, sub(3))
+    await d.removeDevicePush(dev1.id)
+    expect(await d.hasDevicePush(dev1.id)).toBe(false)
+    await d.saveDevicePush(dev1.id, sub(4))
+    await d.revokeDevice(PUSAT, member, dev1.id)
+    expect((await db.pool.query('SELECT 1 FROM device_push')).rows).toHaveLength(0)
+    await d.saveDevicePush(dev2.id, sub(5))
+    await d.revokeSelf(dev2.id)
+    expect((await db.pool.query('SELECT 1 FROM device_push')).rows).toHaveLength(0)
+    const dev3 = (await d.getDevice(await connect(d)))!
+    await d.saveDevicePush(dev3.id, sub(6))
+    await d.revokeAccess(member, null)
+    expect((await db.pool.query('SELECT 1 FROM device_push')).rows).toHaveLength(0)
+    const dev4 = (await d.getDevice(await connect(d)))!
+    await d.saveDevicePush(dev4.id, sub(7))
+    await db.pool.query('DELETE FROM members WHERE id = $1', [member])
+    expect((await db.pool.query('SELECT 1 FROM device_push')).rows).toHaveLength(0)
+  })
 })

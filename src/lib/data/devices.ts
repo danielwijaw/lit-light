@@ -18,14 +18,21 @@ type MockDevice = DeviceInfo & { hash: string; createdAt: string; revoked: boole
 const links: MockLink[] = []
 const devices: MockDevice[] = []
 const blockouts: { memberId: string; date: string }[] = []
+type MockPush = { deviceId: string; endpoint: string; p256dh: string; auth: string }
+const pushes: MockPush[] = []
 
 /** Hanya untuk tes. */
 export function resetMockDevices() {
   links.length = 0
   devices.length = 0
   blockouts.length = 0
+  pushes.length = 0
 }
 const isMock = () => getEnv().USE_MOCK_DATA
+const dropPush = (deviceIds: string[]) => {
+  for (let i = pushes.length - 1; i >= 0; i--)
+    if (deviceIds.includes(pushes[i].deviceId)) pushes.splice(i, 1)
+}
 
 /** Buat tautan sekali pakai (berlaku 7 hari); tautan lama yang belum dipakai untuk orang itu dibatalkan. */
 export async function createLink(
@@ -146,6 +153,7 @@ export async function revokeDevice(
     )
     if (!d) return false
     d.revoked = true
+    dropPush([d.id])
     return true
   }
   const r = await getPool().query(
@@ -153,6 +161,7 @@ export async function revokeDevice(
       WHERE id = $1 AND member_id = $2 AND branch_id = $3 AND revoked_at IS NULL RETURNING id`,
     [id, memberId, branchId],
   )
+  if (r.rows.length > 0) await getPool().query('DELETE FROM device_push WHERE device_id = $1', [id])
   return r.rows.length > 0
 }
 
@@ -161,12 +170,14 @@ export async function revokeSelf(id: string): Promise<void> {
   if (isMock()) {
     const d = devices.find((x) => x.id === id)
     if (d) d.revoked = true
+    dropPush([id])
     return
   }
   await getPool().query(
     'UPDATE devices SET revoked_at = now() WHERE id = $1 AND revoked_at IS NULL',
     [id],
   )
+  await getPool().query('DELETE FROM device_push WHERE device_id = $1', [id])
 }
 
 /**
@@ -176,7 +187,10 @@ export async function revokeSelf(id: string): Promise<void> {
 export async function revokeAccess(memberId: string, branchId: string | null): Promise<void> {
   if (isMock()) {
     for (const d of devices)
-      if (d.memberId === memberId && (!branchId || d.branchId === branchId)) d.revoked = true
+      if (d.memberId === memberId && (!branchId || d.branchId === branchId)) {
+        d.revoked = true
+        dropPush([d.id])
+      }
     for (let i = links.length - 1; i >= 0; i--)
       if (links[i].memberId === memberId && (!branchId || links[i].branchId === branchId))
         links.splice(i, 1)
@@ -186,6 +200,11 @@ export async function revokeAccess(memberId: string, branchId: string | null): P
     return
   }
   const pg = getPool()
+  await pg.query(
+    `DELETE FROM device_push WHERE device_id IN
+       (SELECT id FROM devices WHERE member_id = $1 AND ($2::uuid IS NULL OR branch_id = $2))`,
+    [memberId, branchId],
+  )
   await pg.query(
     `UPDATE devices SET revoked_at = now() WHERE member_id = $1 AND revoked_at IS NULL AND ($2::uuid IS NULL OR branch_id = $2)`,
     [memberId, branchId],
@@ -274,4 +293,71 @@ export async function blockedInRange(
       ).rows.map((x) => ({ date: String(x.d), memberId: String(x.member_id) }))
   for (const r of rows) (out[r.date] ??= []).push(r.memberId)
   return out
+}
+
+export type DevicePush = { endpoint: string; p256dh: string; auth: string }
+
+/** Simpan langganan push perangkat ini (satu per perangkat; endpoint unik). Endpoint tidak pernah di-log. */
+export async function saveDevicePush(deviceId: string, sub: DevicePush): Promise<void> {
+  if (isMock()) {
+    dropPush([deviceId])
+    for (let i = pushes.length - 1; i >= 0; i--)
+      if (pushes[i].endpoint === sub.endpoint) pushes.splice(i, 1)
+    pushes.push({ deviceId, ...sub })
+    return
+  }
+  const pg = getPool()
+  await pg.query('DELETE FROM device_push WHERE endpoint = $1 AND device_id <> $2', [
+    sub.endpoint,
+    deviceId,
+  ])
+  await pg.query(
+    `INSERT INTO device_push (device_id, endpoint, p256dh, auth) VALUES ($1, $2, $3, $4)
+     ON CONFLICT (device_id) DO UPDATE SET endpoint = EXCLUDED.endpoint, p256dh = EXCLUDED.p256dh, auth = EXCLUDED.auth`,
+    [deviceId, sub.endpoint, sub.p256dh, sub.auth],
+  )
+}
+
+export async function removeDevicePush(deviceId: string): Promise<void> {
+  if (isMock()) return dropPush([deviceId])
+  await getPool().query('DELETE FROM device_push WHERE device_id = $1', [deviceId])
+}
+
+/** Endpoint mati (404/410) dibuang berdasarkan endpoint-nya. */
+export async function removeDevicePushByEndpoint(endpoint: string): Promise<void> {
+  if (isMock()) {
+    for (let i = pushes.length - 1; i >= 0; i--)
+      if (pushes[i].endpoint === endpoint) pushes.splice(i, 1)
+    return
+  }
+  await getPool().query('DELETE FROM device_push WHERE endpoint = $1', [endpoint])
+}
+
+/** Langganan push semua perangkat aktif seorang jemaat. */
+export async function listMemberPush(memberId: string): Promise<DevicePush[]> {
+  if (isMock())
+    return pushes
+      .filter((p) =>
+        devices.some((d) => d.id === p.deviceId && d.memberId === memberId && !d.revoked),
+      )
+      .map(({ endpoint, p256dh, auth }) => ({ endpoint, p256dh, auth }))
+  const r = await getPool().query(
+    `SELECT p.endpoint, p.p256dh, p.auth FROM device_push p JOIN devices d ON d.id = p.device_id
+      WHERE d.member_id = $1 AND d.revoked_at IS NULL ORDER BY p.created_at, p.device_id`,
+    [memberId],
+  )
+  return r.rows.map((x) => ({
+    endpoint: String(x.endpoint),
+    p256dh: String(x.p256dh),
+    auth: String(x.auth),
+  }))
+}
+
+/** Apakah perangkat ini sudah punya langganan pengingat. */
+export async function hasDevicePush(deviceId: string): Promise<boolean> {
+  if (isMock()) return pushes.some((p) => p.deviceId === deviceId)
+  return (
+    (await getPool().query('SELECT 1 FROM device_push WHERE device_id = $1', [deviceId])).rows
+      .length > 0
+  )
 }

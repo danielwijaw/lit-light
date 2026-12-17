@@ -61,6 +61,9 @@ export default async function Penatalayanan({
       <Link className="underline" href="/admin/penatalayanan/jadwal">
         Atur jadwal pelayan per tanggal
       </Link>
+      <Link className="underline" href="/admin/penatalayanan/rekap">
+        Rekap konfirmasi dan permintaan tukar
+      </Link>
       {q.ok && (
         <p role="status" className="rounded-xl bg-accent/20 p-4">
           {OK[q.ok] ?? 'Tersimpan.'}

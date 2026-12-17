@@ -2,6 +2,7 @@ import { listPublishedDevotionals } from '@/lib/data/devotionals'
 import { purgeExpiredGuests } from '@/lib/data/guests'
 import { purgeExpiredPrayer } from '@/lib/data/prayer'
 import { getPrimaryBranchId } from '@/lib/data/weeks'
+import { sendRosterReminders } from '@/lib/push/reminders'
 import { notifyTopic } from '@/lib/push/send'
 import { jakartaDate } from '@/lib/weeks/content'
 
@@ -9,6 +10,7 @@ export type DailyResult = {
   guestsPurged: number
   prayerPurged: number
   devotionalPush: string
+  rosterReminders: number
 }
 
 /**
@@ -43,5 +45,6 @@ export async function runDaily(now = new Date()): Promise<DailyResult> {
       devotionalPush = r.status
     }
   }
-  return { guestsPurged, prayerPurged, devotionalPush }
+  const rosterReminders = await sendRosterReminders(now)
+  return { guestsPurged, prayerPurged, devotionalPush, rosterReminders }
 }

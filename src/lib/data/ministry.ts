@@ -18,12 +18,15 @@ type MockAssignment = Assignment & { branchId: string }
 const roles: MockRole[] = []
 const pool: { roleId: string; memberId: string }[] = []
 const assignments: MockAssignment[] = []
+type MockSwap = { id: string; assignmentId: string; status: 'open' | 'approved' | 'rejected' }
+const swaps: MockSwap[] = []
 
 /** Hanya untuk tes. */
 export function resetMockMinistry() {
   roles.length = 0
   pool.length = 0
   assignments.length = 0
+  swaps.length = 0
 }
 
 const isMock = () => getEnv().USE_MOCK_DATA
@@ -199,7 +202,7 @@ export async function assign(
     if (!pool.some((p) => p.roleId === roleId && p.memberId === memberId)) return 'not_in_pool'
     const same = assignments.filter((a) => a.roleId === roleId && a.serviceDate === date)
     if (same.some((a) => a.memberId === memberId)) return 'already'
-    if (same.length >= role.headcount) return 'full'
+    if (same.filter((a) => a.status !== 'swapped').length >= role.headcount) return 'full'
     assignments.push({
       id: randomUUID(),
       branchId,
@@ -219,7 +222,8 @@ export async function assign(
   const r = await pg.query(
     `INSERT INTO ministry_assignments (branch_id, role_id, member_id, service_date)
      SELECT $1, $2, $3, $4
-      WHERE (SELECT count(*) FROM ministry_assignments WHERE role_id = $2 AND service_date = $4)
+      WHERE (SELECT count(*) FROM ministry_assignments
+              WHERE role_id = $2 AND service_date = $4 AND status <> 'swapped')
             < (SELECT headcount FROM ministry_roles WHERE id = $2)
      ON CONFLICT (role_id, service_date, member_id) DO NOTHING RETURNING id`,
     [branchId, roleId, memberId, date],
@@ -251,6 +255,7 @@ export type MyAssignment = {
   roleName: string
   serviceDate: string
   status: AssignmentStatus
+  swapRequested: boolean
 }
 
 /** Jadwal seorang jemaat mulai tanggal `from` (untuk perangkatnya sendiri). */
@@ -266,13 +271,15 @@ export async function listMemberAssignments(
         roleName: roles.find((r) => r.id === a.roleId)?.name ?? '',
         serviceDate: a.serviceDate,
         status: a.status,
+        swapRequested: swaps.some((w) => w.assignmentId === a.id && w.status === 'open'),
       }))
       .sort(
         (a, b) =>
           a.serviceDate.localeCompare(b.serviceDate) || a.roleName.localeCompare(b.roleName),
       )
   const r = await getPool().query(
-    `SELECT a.id, r.name AS role_name, a.service_date::text AS service_date, a.status
+    `SELECT a.id, r.name AS role_name, a.service_date::text AS service_date, a.status,
+            EXISTS (SELECT 1 FROM ministry_swaps w WHERE w.assignment_id = a.id AND w.status = 'open') AS swap_requested
        FROM ministry_assignments a JOIN ministry_roles r ON r.id = a.role_id
       WHERE a.member_id = $1 AND a.service_date >= $2 ORDER BY a.service_date, r.name, a.id`,
     [memberId, from],
@@ -282,6 +289,7 @@ export async function listMemberAssignments(
     roleName: String(x.role_name),
     serviceDate: dateText(x.service_date),
     status: String(x.status) as AssignmentStatus,
+    swapRequested: Boolean(x.swap_requested),
   }))
 }
 
@@ -356,4 +364,179 @@ export async function lastServedBefore(
     [branchId, before],
   )
   return Object.fromEntries(r.rows.map((x) => [String(x.member_id), String(x.d)]))
+}
+
+/** Jemaat meminta ditukar dari jadwalnya sendiri (belum lewat, belum ditukar). Permintaan terbuka hanya satu. */
+export async function requestSwap(
+  memberId: string,
+  assignmentId: string,
+  today: string,
+): Promise<boolean> {
+  if (isMock()) {
+    const a = assignments.find(
+      (x) =>
+        x.id === assignmentId &&
+        x.memberId === memberId &&
+        x.serviceDate >= today &&
+        x.status !== 'swapped',
+    )
+    if (!a) return false
+    if (!swaps.some((w) => w.assignmentId === assignmentId && w.status === 'open'))
+      swaps.push({ id: randomUUID(), assignmentId, status: 'open' })
+    return true
+  }
+  const r = await getPool().query(
+    `INSERT INTO ministry_swaps (assignment_id)
+     SELECT id FROM ministry_assignments
+      WHERE id = $1 AND member_id = $2 AND service_date >= $3 AND status <> 'swapped'
+     ON CONFLICT DO NOTHING RETURNING id`,
+    [assignmentId, memberId, today],
+  )
+  if (r.rows.length > 0) return true
+  const exists = await getPool().query(
+    `SELECT 1 FROM ministry_swaps w JOIN ministry_assignments a ON a.id = w.assignment_id
+      WHERE w.assignment_id = $1 AND a.member_id = $2 AND w.status = 'open'`,
+    [assignmentId, memberId],
+  )
+  return exists.rows.length > 0
+}
+
+export type OpenSwap = { id: string; assignmentId: string }
+
+/** Permintaan tukar yang menunggu keputusan pengurus (assignment id → untuk dicocokkan dengan jadwal). */
+export async function listOpenSwaps(branchId: string): Promise<OpenSwap[]> {
+  if (isMock())
+    return swaps
+      .filter(
+        (w) =>
+          w.status === 'open' &&
+          assignments.some((a) => a.id === w.assignmentId && a.branchId === branchId),
+      )
+      .map((w) => ({ id: w.id, assignmentId: w.assignmentId }))
+  const r = await getPool().query(
+    `SELECT w.id, w.assignment_id FROM ministry_swaps w
+       JOIN ministry_assignments a ON a.id = w.assignment_id
+      WHERE a.branch_id = $1 AND w.status = 'open' ORDER BY w.created_at, w.id`,
+    [branchId],
+  )
+  return r.rows.map((x) => ({ id: String(x.id), assignmentId: String(x.assignment_id) }))
+}
+
+/** Pengurus menolak permintaan tukar (penugasan tetap). */
+export async function rejectSwap(branchId: string, swapId: string): Promise<boolean> {
+  if (isMock()) {
+    const w = swaps.find((x) => x.id === swapId && x.status === 'open')
+    if (!w || !assignments.some((a) => a.id === w.assignmentId && a.branchId === branchId))
+      return false
+    w.status = 'rejected'
+    return true
+  }
+  const r = await getPool().query(
+    `UPDATE ministry_swaps w SET status = 'rejected'
+       FROM ministry_assignments a
+      WHERE w.id = $1 AND w.status = 'open' AND a.id = w.assignment_id AND a.branch_id = $2
+      RETURNING w.id`,
+    [swapId, branchId],
+  )
+  return r.rows.length > 0
+}
+
+export type ReplaceResult = 'ok' | 'not_found' | 'not_in_pool' | 'already'
+
+/**
+ * Ganti petugas: penugasan lama ditandai "ditukar" (riwayat tetap) dan penggantinya (anggota tim peran yang sama)
+ * mendapat penugasan baru "belum konfirmasi". Permintaan tukar terbuka untuk penugasan itu ditutup sebagai disetujui.
+ */
+export async function replaceAssignment(
+  branchId: string,
+  assignmentId: string,
+  newMemberId: string,
+): Promise<ReplaceResult> {
+  if (isMock()) {
+    const old = assignments.find(
+      (a) => a.id === assignmentId && a.branchId === branchId && a.status !== 'swapped',
+    )
+    if (!old) return 'not_found'
+    if (!pool.some((p) => p.roleId === old.roleId && p.memberId === newMemberId))
+      return 'not_in_pool'
+    if (
+      assignments.some(
+        (a) =>
+          a.roleId === old.roleId &&
+          a.serviceDate === old.serviceDate &&
+          a.memberId === newMemberId,
+      )
+    )
+      return 'already'
+    old.status = 'swapped'
+    assignments.push({
+      id: randomUUID(),
+      branchId,
+      roleId: old.roleId,
+      memberId: newMemberId,
+      serviceDate: old.serviceDate,
+      status: 'pending',
+    })
+    for (const w of swaps)
+      if (w.assignmentId === assignmentId && w.status === 'open') w.status = 'approved'
+    return 'ok'
+  }
+  const pg = getPool()
+  const old = await pg.query(
+    `SELECT role_id, service_date::text AS d FROM ministry_assignments
+      WHERE id = $1 AND branch_id = $2 AND status <> 'swapped'`,
+    [assignmentId, branchId],
+  )
+  if (old.rows.length === 0) return 'not_found'
+  const { role_id: roleId, d } = old.rows[0] as { role_id: string; d: string }
+  const inPool = await pg.query(
+    'SELECT 1 FROM ministry_pool WHERE role_id = $1 AND member_id = $2',
+    [roleId, newMemberId],
+  )
+  if (inPool.rows.length === 0) return 'not_in_pool'
+  const dup = await pg.query(
+    'SELECT 1 FROM ministry_assignments WHERE role_id = $1 AND service_date = $2 AND member_id = $3',
+    [roleId, d, newMemberId],
+  )
+  if (dup.rows.length > 0) return 'already'
+  // Satu pernyataan: penukaran + penugasan baru + penutupan permintaan, semua atau tidak sama sekali.
+  const r = await pg.query(
+    `WITH o AS (
+       UPDATE ministry_assignments SET status = 'swapped'
+        WHERE id = $1 AND branch_id = $2 AND status <> 'swapped' RETURNING role_id, service_date
+     ), n AS (
+       INSERT INTO ministry_assignments (branch_id, role_id, member_id, service_date)
+       SELECT $2, role_id, $3, service_date FROM o RETURNING id
+     ), w AS (
+       UPDATE ministry_swaps SET status = 'approved' WHERE assignment_id = $1 AND status = 'open'
+     )
+     SELECT id FROM n`,
+    [assignmentId, branchId, newMemberId],
+  )
+  return r.rows.length > 0 ? 'ok' : 'not_found'
+}
+
+export type ReminderTarget = { id: string; memberId: string; roleName: string }
+
+/** Penugasan pada tanggal itu (semua cabang) yang layak diingatkan: belum menolak dan belum ditukar. */
+export async function listReminderTargets(date: string): Promise<ReminderTarget[]> {
+  if (isMock())
+    return assignments
+      .filter((a) => a.serviceDate === date && (a.status === 'pending' || a.status === 'accepted'))
+      .map((a) => ({
+        id: a.id,
+        memberId: a.memberId,
+        roleName: roles.find((r) => r.id === a.roleId)?.name ?? '',
+      }))
+  const r = await getPool().query(
+    `SELECT a.id, a.member_id, r.name AS role_name
+       FROM ministry_assignments a JOIN ministry_roles r ON r.id = a.role_id
+      WHERE a.service_date = $1 AND a.status IN ('pending', 'accepted') ORDER BY a.id`,
+    [date],
+  )
+  return r.rows.map((x) => ({
+    id: String(x.id),
+    memberId: String(x.member_id),
+    roleName: String(x.role_name),
+  }))
 }

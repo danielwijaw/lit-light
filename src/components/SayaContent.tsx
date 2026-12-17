@@ -3,19 +3,23 @@ import {
   addBlockoutAction,
   disconnectAction,
   removeBlockoutAction,
+  requestSwapAction,
   respondAction,
 } from '@/app/saya/actions'
-import { listBlockouts } from '@/lib/data/devices'
+import { hasDevicePush, listBlockouts } from '@/lib/data/devices'
 import { getMember } from '@/lib/data/members'
 import { listMemberAssignments } from '@/lib/data/ministry'
 import { currentDevice } from '@/lib/devices/cookie'
 import { ASSIGNMENT_LABELS } from '@/lib/ministry/schema'
+import { pushConfig } from '@/lib/push/send'
 import { jakartaDate } from '@/lib/weeks/content'
+import { SayaPush } from './SayaPush'
 
 const OK: Record<string, string> = {
   tersambung: 'HP ini sudah tersambung. Terima kasih!',
   accepted: 'Terima kasih, jawaban Anda tersimpan.',
   declined: 'Baik, pengurus akan mencari pengganti.',
+  tukar: 'Permintaan tukar terkirim. Pengurus akan mencarikan pengganti dan memberi kabar.',
   berhalangan: 'Tanggal ditambahkan.',
   dibuka: 'Tanggal dihapus.',
   putus: 'Sambungan HP ini sudah diputus.',
@@ -72,10 +76,12 @@ export async function SayaContent({ ok, galat }: { ok?: string; galat?: string }
   }
 
   const today = jakartaDate(new Date())
-  const [mine, blocked] = await Promise.all([
+  const [mine, blocked, reminding] = await Promise.all([
     listMemberAssignments(device.memberId, today),
     listBlockouts(device.memberId, today),
+    hasDevicePush(device.id),
   ])
+  const push = pushConfig()
   const call = member.nickname || member.fullName.split(' ')[0]
 
   return (
@@ -117,6 +123,17 @@ export async function SayaContent({ ok, galat }: { ok?: string; galat?: string }
                     </button>
                   </form>
                 )}
+                {a.status !== 'swapped' &&
+                  (a.swapRequested ? (
+                    <p role="note">Permintaan tukar sudah dikirim ke pengurus.</p>
+                  ) : (
+                    <form action={requestSwapAction}>
+                      <input type="hidden" name="id" value={a.id} />
+                      <button type="submit" className="min-h-12 px-3 underline">
+                        Minta ditukar
+                      </button>
+                    </form>
+                  ))}
               </li>
             ))}
           </ul>
@@ -158,6 +175,16 @@ export async function SayaContent({ ok, galat }: { ok?: string; galat?: string }
           </button>
         </form>
       </section>
+
+      {push && (
+        <section aria-labelledby="ingat" className="flex flex-col gap-3">
+          <h2 id="ingat" className="text-xl font-semibold">
+            Pengingat jadwal
+          </h2>
+          <p>Notifikasi 3 hari dan 1 hari sebelum Anda bertugas. Isinya hanya nama peran.</p>
+          <SayaPush publicKey={push.publicKey} initial={reminding} />
+        </section>
+      )}
 
       <form action={disconnectAction}>
         <button type="submit" className="min-h-12 px-4 underline">

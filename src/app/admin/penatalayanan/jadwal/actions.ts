@@ -99,7 +99,7 @@ export async function generateAction(formData: FormData) {
     dates,
     roles,
     pool,
-    existing,
+    existing: existing.filter((a) => a.status !== 'swapped'),
     blocked,
     lastServed,
     maxPerMonth: parsed.data.max,

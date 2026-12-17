@@ -111,7 +111,7 @@ export async function listSubscriptions(
 }
 
 /** Klaim hak mengirim `topic`/`ref` sekali saja. `false` bila sudah pernah dikirim. */
-export async function claimDispatch(topic: Topic, ref: string): Promise<boolean> {
+export async function claimDispatch(topic: string, ref: string): Promise<boolean> {
   if (getEnv().USE_MOCK_DATA) {
     const key = `${topic}:${ref}`
     if (dispatched.has(key)) return false
@@ -126,7 +126,7 @@ export async function claimDispatch(topic: Topic, ref: string): Promise<boolean>
 }
 
 /** Lepas klaim bila pengiriman tidak jadi dilakukan (mis. gagal total) agar bisa dicoba lagi. */
-export async function releaseDispatch(topic: Topic, ref: string): Promise<void> {
+export async function releaseDispatch(topic: string, ref: string): Promise<void> {
   if (getEnv().USE_MOCK_DATA) {
     dispatched.delete(`${topic}:${ref}`)
     return

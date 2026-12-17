@@ -41,6 +41,19 @@ export async function notifyTopic(args: {
   const targets = await listSubscriptions(branchId, topic)
   if (targets.length === 0) return { status: 'empty' }
 
+  const r = await deliver(cfg, targets, payload, removeSubscription)
+  // Semua gagal (bukan karena langganan mati) → lepas klaim supaya bisa dicoba lagi.
+  if (r.sent === 0 && r.failed > 0) await releaseDispatch(topic, ref)
+  return { status: 'sent', ...r }
+}
+
+/** Kirim satu payload ke daftar langganan; langganan mati (404/410) dibuang lewat `drop`. */
+export async function deliver(
+  cfg: { publicKey: string; privateKey: string; subject: string },
+  targets: { endpoint: string; p256dh: string; auth: string }[],
+  payload: Payload,
+  drop: (endpoint: string) => Promise<unknown>,
+): Promise<{ sent: number; removed: number; failed: number }> {
   const body = JSON.stringify(payload)
   const options = {
     vapidDetails: { subject: cfg.subject, publicKey: cfg.publicKey, privateKey: cfg.privateKey },
@@ -61,12 +74,10 @@ export async function notifyTopic(args: {
     } catch (e) {
       const code = (e as { statusCode?: number }).statusCode
       if (code === 404 || code === 410) {
-        await removeSubscription(t.endpoint)
+        await drop(t.endpoint)
         removed++
       } else failed++
     }
   }
-  // Semua gagal (bukan karena langganan mati) → lepas klaim supaya bisa dicoba lagi.
-  if (sent === 0 && failed > 0) await releaseDispatch(topic, ref)
-  return { status: 'sent', sent, removed, failed }
+  return { sent, removed, failed }
 }
