@@ -30,6 +30,13 @@ export const instant = false
 const GALAT: Record<string, string> = {
   izin: 'Peran Anda belum diizinkan untuk tindakan itu.',
   isian: 'Isian belum tepat. Nomor rekening hanya angka (5–25 digit); cerita maksimal 3 baris.',
+  fotoalt:
+    'Foto butuh deskripsi singkat (dibacakan untuk yang tidak melihat). Ringkasan belum diterbitkan.',
+  'foto-format':
+    'Ringkasan terbit, tetapi foto ditolak: pakai JPEG, PNG, atau WebP yang utuh (SVG tidak diterima).',
+  'foto-ukuran': 'Ringkasan terbit, tetapi foto ditolak: ukuran berkas maksimal 5 MB.',
+  'foto-penyimpanan':
+    'Ringkasan terbit, tetapi penyimpanan berkas belum disiapkan, jadi foto belum bisa diunggah.',
   belumtutup: 'Tutup buku bulan itu dulu sebelum menerbitkan ringkasannya.',
   sendiri: 'Usulan harus disetujui admin lain, bukan pengaju.',
   qris_format: 'Teks QRIS tidak terbaca. Tempel isi lengkap hasil pindai QRIS statis gereja.',
@@ -342,6 +349,30 @@ export default async function PublikKeuangan({
                 </span>
                 <textarea name="stories" rows={3} maxLength={1200} className={`${field} py-2`} />
               </label>
+              <fieldset className="flex flex-col gap-3 rounded-xl border border-line p-3">
+                <legend className="px-1 text-sm">Foto pemakaian (opsional)</legend>
+                <label className="flex flex-col gap-1">
+                  <span className="text-sm">Pilih foto (JPEG, PNG, atau WebP, maksimal 5 MB)</span>
+                  <input
+                    type="file"
+                    name="photoFile"
+                    accept="image/jpeg,image/png,image/webp"
+                    className={`${field} py-2`}
+                  />
+                </label>
+                <label className="flex flex-col gap-1">
+                  <span className="text-sm">Deskripsi foto (wajib bila memilih foto)</span>
+                  <input name="photoAlt" maxLength={160} className={field} />
+                </label>
+                <label className="flex min-h-12 items-center gap-3">
+                  <input type="checkbox" name="photoRemove" className="size-6" />
+                  Buang foto bulan ini
+                </label>
+                <p className="text-sm text-muted">
+                  Tanpa memilih foto, foto bulan itu (bila sudah ada) tetap dipakai. Foto tampil
+                  publik: jangan tampilkan wajah atau identitas penerima bantuan.
+                </p>
+              </fieldset>
               <button
                 type="submit"
                 className="min-h-12 self-start rounded-xl bg-primary px-6 text-on-primary"

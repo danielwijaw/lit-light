@@ -109,6 +109,17 @@ describe('rekening & ringkasan di Postgres sungguhan', () => {
     expect(l.map((s) => s.period)).toEqual(['2027-02', '2027-01'])
     expect(l[1]).toMatchObject({ stories: ['b'], totals: { masuk: 9 } })
     expect(await d.listSummaries(LAIN)).toEqual([])
+    expect(l[1].photo).toBeNull()
+    const photo = {
+      mediaId: '11111111-1111-4111-8111-111111111111',
+      width: 800,
+      height: 600,
+      alt: 'Atap',
+    }
+    await d.publishSummary(PUSAT, '2027-01', totals, ['b'], 'u', photo)
+    expect((await d.listSummaries(PUSAT)).find((s) => s.period === '2027-01')?.photo).toEqual(photo)
+    await d.publishSummary(PUSAT, '2027-01', totals, ['b'], 'u')
+    expect((await d.listSummaries(PUSAT)).find((s) => s.period === '2027-01')?.photo).toBeNull()
     expect(await d.unpublishSummary(PUSAT, '2027-02')).toBe(true)
     expect(await d.unpublishSummary(PUSAT, '2027-02')).toBe(false)
     await expect(

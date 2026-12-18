@@ -14,6 +14,7 @@ import {
   createProposal,
   decideProposal,
   decideQris,
+  listSummaries,
   proposeQris,
   publishSummary,
   setVisibility,
@@ -22,7 +23,14 @@ import {
 import { monthReport } from '@/lib/finance/report'
 import { monthSchema } from '@/lib/finance/schema'
 import { parseQris } from '@/lib/giving/qris'
-import { channelFromForm, publishInputSchema, VISIBILITIES } from '@/lib/giving/schema'
+import {
+  channelFromForm,
+  publishInputSchema,
+  summaryPhotoSchema,
+  VISIBILITIES,
+  type SummaryPhoto,
+} from '@/lib/giving/schema'
+import { pickedFile, uploadImage } from '@/lib/media/upload'
 
 const BASE = '/admin/keuangan/publik'
 const go = (q = '') => `${BASE}${q ? `?${q}` : ''}`
@@ -68,12 +76,26 @@ export async function publishSummaryAction(formData: FormData) {
   })
   if (!parsed.success) redirect(go('galat=isian'))
   const { month, stories } = parsed.data
+  const file = pickedFile(formData.get('photoFile'))
+  const alt = String(formData.get('photoAlt') ?? '').trim()
+  if (file && !alt) redirect(go('galat=fotoalt')) // sebelum menerbitkan apa pun
   if (!(await isClosed(branchId, month))) redirect(go('galat=belumtutup'))
   const [cats, txns] = await Promise.all([
     listCategories(branchId),
     listTransactions(branchId, month),
   ])
   const rep = monthReport(0, 0, txns, cats)
+  // Foto: berkas baru menggantikan; "buang" melepas; selain itu foto bulan itu (bila ada) dipertahankan.
+  const old = (await listSummaries(branchId, 120)).find((s) => s.period === month)
+  let photo: SummaryPhoto | null =
+    formData.get('photoRemove') === 'on' ? null : (old?.photo ?? null)
+  let uploadError: string | null = null
+  if (file) {
+    const r = await uploadImage(file, 'photo', userId)
+    if (r.ok)
+      photo = summaryPhotoSchema.parse({ mediaId: r.id, width: r.width, height: r.height, alt })
+    else uploadError = r.error
+  }
   await publishSummary(
     branchId,
     month,
@@ -85,13 +107,15 @@ export async function publishSummaryAction(formData: FormData) {
     },
     stories,
     userId,
+    photo,
   )
   updateTag('giving')
   await audit(userId, branchId, 'finance.summary_published', null, {
     month,
     stories: stories.length,
+    photo: photo !== null,
   })
-  redirect(go('ok=terbit'))
+  redirect(uploadError ? go(`galat=foto-${uploadError}`) : go('ok=terbit'))
 }
 
 export async function unpublishSummaryAction(formData: FormData) {

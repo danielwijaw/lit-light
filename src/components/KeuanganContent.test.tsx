@@ -102,6 +102,26 @@ describe('/keuangan publik', () => {
     expect(html).toContain('0%')
     expect(html).not.toContain('Bulan lalu, persembahan dipakai untuk')
   })
+  it('foto pemakaian tampil di bagian "dipakai untuk" laporan terbaru, dengan deskripsi', async () => {
+    const photo = {
+      mediaId: '11111111-1111-4111-8111-111111111111',
+      width: 800,
+      height: 600,
+      alt: 'Atap baru gereja',
+    }
+    g.listSummaries.mockResolvedValue([{ ...summary, photo }])
+    const html = await render()
+    expect(html).toContain('src="/media/11111111-1111-4111-8111-111111111111"')
+    expect(html).toContain('alt="Atap baru gereja"')
+    expect(html).toContain('Bulan lalu, persembahan dipakai untuk')
+  })
+  it('foto tanpa cerita tetap menampilkan bagian itu; tanpa keduanya tidak ada', async () => {
+    const photo = { mediaId: '11111111-1111-4111-8111-111111111111', width: 8, height: 6, alt: 'F' }
+    g.listSummaries.mockResolvedValue([{ ...summary, stories: [], photo }])
+    expect(await render()).toContain('Bulan lalu, persembahan dipakai untuk')
+    g.listSummaries.mockResolvedValue([{ ...summary, stories: [], photo: null }])
+    expect(await render()).not.toContain('Bulan lalu, persembahan dipakai untuk')
+  })
   it('visibilitas: sembunyi → tidak ditemukan; tautan hanya lewat tautan khusus', async () => {
     g.getVisibility.mockResolvedValue('sembunyi')
     expect(await render(true)).toContain('Halaman tidak ditemukan')

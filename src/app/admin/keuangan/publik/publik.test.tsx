@@ -30,6 +30,11 @@ const f = vi.hoisted(() => ({
 vi.mock('@/lib/auth/session', () => ({ getSession: () => getSession() }))
 vi.mock('@/lib/data/grants', () => ({ getGrants: () => getGrants() }))
 vi.mock('@/lib/data/audit', () => ({ recordAudit: (e: unknown) => recordAudit(e) }))
+const uploadImage = vi.fn()
+vi.mock('@/lib/media/upload', async (orig) => ({
+  ...(await orig<typeof import('@/lib/media/upload')>()),
+  uploadImage: (...a: unknown[]) => uploadImage(...a),
+}))
 vi.mock('next/cache', () => ({ updateTag: (t: string) => updateTag(t) }))
 vi.mock('@/lib/data/giving', () =>
   Object.fromEntries(Object.entries(g).map(([k, fn]) => [k, (...a: unknown[]) => fn(...a)])),
@@ -75,6 +80,7 @@ beforeEach(() => {
     authorize,
     recordAudit,
     updateTag,
+    uploadImage,
     ...Object.values(g),
     ...Object.values(f),
   ])
@@ -130,7 +136,7 @@ describe('aksi halaman publik', () => {
     expect(recordAudit).toHaveBeenLastCalledWith(
       expect.objectContaining({
         action: 'finance.summary_published',
-        details: { month: '2027-01', stories: 2 },
+        details: { month: '2027-01', stories: 2, photo: false },
       }),
     )
     f.isClosed.mockResolvedValue(false)
@@ -138,6 +144,58 @@ describe('aksi halaman publik', () => {
       'galat=belumtutup',
     )
     await expect(publishSummaryAction(form({ bulan: 'x' }))).rejects.toThrow('galat=isian')
+  })
+  describe('foto ringkasan', () => {
+    const OLD = { mediaId: ID, width: 800, height: 600, alt: 'Atap lama' }
+    const NEW_ID = '22222222-2222-4222-8222-222222222222'
+    const withFile = (o: Record<string, string> = {}) => {
+      const fd = form({ bulan: '2027-01', stories: '', photoAlt: ' Atap baru ', ...o })
+      fd.set('photoFile', new File(['x'], 'foto.png'))
+      return fd
+    }
+    const photoArg = () => g.publishSummary.mock.calls.at(-1)![5]
+    it('berkas baru: diunggah, deskripsi dipangkas, menggantikan foto lama, audit photo=true', async () => {
+      g.listSummaries.mockResolvedValue([{ period: '2027-01', photo: OLD }])
+      uploadImage.mockResolvedValue({ ok: true, id: NEW_ID, width: 10, height: 20 })
+      await expect(publishSummaryAction(withFile())).rejects.toThrow('ok=terbit')
+      expect(uploadImage).toHaveBeenCalledWith(expect.any(File), 'photo', 'u1')
+      expect(photoArg()).toEqual({ mediaId: NEW_ID, width: 10, height: 20, alt: 'Atap baru' })
+      expect(recordAudit).toHaveBeenLastCalledWith(
+        expect.objectContaining({ details: { month: '2027-01', stories: 0, photo: true } }),
+      )
+    })
+    it('tanpa berkas: foto bulan itu dipertahankan; bulan lain tak berpengaruh; "buang" melepas', async () => {
+      g.listSummaries.mockResolvedValue([
+        { period: '2026-12', photo: { ...OLD, alt: 'Desember' } },
+        { period: '2027-01', photo: OLD },
+      ])
+      await expect(publishSummaryAction(form({ bulan: '2027-01', stories: '' }))).rejects.toThrow(
+        'ok=terbit',
+      )
+      expect(photoArg()).toEqual(OLD)
+      await expect(publishSummaryAction(form({ bulan: '2026-11', stories: '' }))).rejects.toThrow(
+        'ok=terbit',
+      )
+      expect(photoArg()).toBeNull()
+      await expect(
+        publishSummaryAction(form({ bulan: '2027-01', stories: '', photoRemove: 'on' })),
+      ).rejects.toThrow('ok=terbit')
+      expect(photoArg()).toBeNull()
+      expect(uploadImage).not.toHaveBeenCalled()
+    })
+    it('berkas tanpa deskripsi → galat, belum menerbitkan apa pun dan tidak mengunggah', async () => {
+      await expect(publishSummaryAction(withFile({ photoAlt: '  ' }))).rejects.toThrow(
+        'galat=fotoalt',
+      )
+      expect(g.publishSummary).not.toHaveBeenCalled()
+      expect(uploadImage).not.toHaveBeenCalled()
+    })
+    it('foto ditolak → ringkasan tetap terbit dengan foto lama, galat foto', async () => {
+      g.listSummaries.mockResolvedValue([{ period: '2027-01', photo: OLD }])
+      uploadImage.mockResolvedValue({ ok: false, error: 'format' })
+      await expect(publishSummaryAction(withFile())).rejects.toThrow('galat=foto-format')
+      expect(photoArg()).toEqual(OLD)
+    })
   })
   it('tarik kembali', async () => {
     await expect(unpublishSummaryAction(form({ bulan: '2027-01' }))).rejects.toThrow(
@@ -297,6 +355,10 @@ describe('halaman admin publik', () => {
     expect(html).toContain('Tampilan halaman')
     expect(html).toContain('Usulkan ganti')
     expect(html).toContain('sudah terbit, akan diganti')
+    expect(html).toContain('name="photoFile"')
+    expect(html).toContain('name="photoAlt"')
+    expect(html).toContain('Buang foto bulan ini')
+    expect(html).toContain('jangan tampilkan wajah')
     expect(html).toContain('Tarik kembali')
   })
   it('QRIS: penyetuju melihat merchant & NMID usulan vs terpasang; pengaju tak melihat tombol', async () => {
@@ -334,6 +396,13 @@ describe('halaman admin publik', () => {
     getGrants.mockResolvedValue([{ role: 'treasurer', branchId: 'b1' }])
     g.listPending.mockResolvedValue([pend])
     f.listClosedMonths.mockResolvedValue([])
+    for (const [k, t] of [
+      ['fotoalt', 'butuh deskripsi'],
+      ['foto-format', 'SVG tidak diterima'],
+      ['foto-ukuran', 'maksimal 5 MB'],
+      ['foto-penyimpanan', 'belum disiapkan'],
+    ])
+      expect(await render({ galat: k })).toContain(t)
     const html = await render({ galat: 'aneh' })
     expect(html).not.toContain('Setujui')
     expect(html).toContain('Belum ada rekening')

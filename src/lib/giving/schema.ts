@@ -41,6 +41,15 @@ export const storiesSchema = z
   )
   .pipe(z.array(z.string().max(280)).max(3))
 
+/** Foto ringkasan bulanan (unggahan `/media/<id>`); deskripsi wajib untuk pembaca layar. */
+export const summaryPhotoSchema = z.object({
+  mediaId: z.uuid(),
+  width: z.number().int().positive().max(4000),
+  height: z.number().int().positive().max(4000),
+  alt: z.string().trim().min(1).max(160),
+})
+export type SummaryPhoto = z.infer<typeof summaryPhotoSchema>
+
 export const publishInputSchema = z.object({ month: monthSchema, stories: storiesSchema })
 
 export type SummaryTotals = {

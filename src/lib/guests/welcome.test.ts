@@ -16,7 +16,8 @@ const fd = (o: Record<string, string> = {}) => {
 
 describe('welcomeSchema', () => {
   it('isian lama tanpa foto tetap valid (photo = null)', () => {
-    const { photo: _drop, ...old } = DEFAULT_WELCOME
+    const old: Record<string, unknown> = { ...DEFAULT_WELCOME }
+    delete old.photo
     expect(welcomeSchema.parse(old).photo).toBeNull()
   })
   it('foto butuh uuid, ukuran wajar, dan deskripsi', () => {

@@ -84,6 +84,10 @@ describe('tampilan & ringkasan (mock)', () => {
     expect(l[1]).toMatchObject({ stories: ['b'], totals: { masuk: 9 } })
     expect(await d.listSummaries('b1', 1)).toHaveLength(1)
     expect(await d.listSummaries('b2')).toEqual([])
+    const photo = { mediaId: 'm1', width: 8, height: 6, alt: 'F' }
+    await d.publishSummary('b1', '2027-03', totals, [], 'u', photo)
+    expect((await d.listSummaries('b1'))[0]).toMatchObject({ period: '2027-03', photo })
+    expect(l[1].photo).toBeNull()
     expect(await d.unpublishSummary('b1', '2027-02')).toBe(true)
     expect(await d.unpublishSummary('b1', '2027-02')).toBe(false)
   })

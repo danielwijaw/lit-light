@@ -156,7 +156,7 @@ Blok dinamis (kalender, warta terbaru, daftar cabang + peta) menyusul; komsel: h
 
 ### 4.7 Keuangan & persembahan
 Persembahan adalah hak gereja, tapi isu uang gereja sensitif di Indonesia; prinsipnya **transparansi dulu, cara memberi belakangan** (D-24).
-- Halaman `/keuangan` per cabang, urutan: (1) ringkasan bulan lalu dari modul keuangan §4.9 (total masuk, keluar, dipakai untuk apa — diterbitkan bendahara dengan `finance.publish`, tanpa data per orang), (2) 2–3 cerita pemakaian (teks pendek), (3) cara memberi: QRIS (gambar), rekening (bank, no., atas nama), keterangan per jenis, tombol salin & unduh, (4) kalimat untuk tamu: "Tamu tidak perlu memberi. Kami senang Anda hadir."
+- Halaman `/keuangan` per cabang, urutan: (1) ringkasan bulan lalu dari modul keuangan §4.9 (total masuk, keluar, dipakai untuk apa — diterbitkan bendahara dengan `finance.publish`, tanpa data per orang), (2) 2–3 cerita pemakaian (teks pendek) dengan satu foto opsional per bulan (D-68, deskripsi wajib, tanpa wajah/identitas penerima bantuan), (3) cara memberi: QRIS (gambar), rekening (bank, no., atas nama), keterangan per jenis, tombol salin & unduh, (4) kalimat untuk tamu: "Tamu tidak perlu memberi. Kami senang Anda hadir."
 - **Visibilitas** (pengaturan gereja): `publik` (default, tautan di footer & warta) · `tautan khusus` (tidak ada di navigasi; hanya lewat warta/teks WA) · `sembunyi`.
 - **Aturan tetap:** tidak pernah di beranda, tidak pernah blok halaman, tidak pernah lewat push notifikasi, tidak ada pengingat "belum memberi".
 - Anti-tukar QRIS: server membaca isi QR dan menampilkan nama merchant + NMID untuk dicocokkan; halaman publik menulis "Pastikan penerima: <nama>"; perubahan butuh persetujuan admin kedua + notifikasi ke semua admin + audit; tampil "terakhir diubah".
@@ -256,7 +256,7 @@ ministry_roles, ministry_teams, team_members, blockouts, schedules, assignments 
 weeks (branch_id, starts_on, draft jsonb, published jsonb, published_at) — isi minggu (ibadah, tema, ayat, pengkhotbah, lagu, kabar) ada di jsonb tervalidasi zod; snapshot terbit terpisah dari draf (D-29)
 devotionals, announcements (kind: umum/sukacita/dukacita), prayer_items
 guests (branch_id, nickname, wa?, companions, interests[], consent_at, status, contacted_at, purge_after), church_welcome (jawaban halaman Pertama kali, jsonb), prayer_requests (body, name?, wa?, share_in_bulletin, status, purge_after)
-finance_public_summaries (branch_id, period, totals jsonb, stories jsonb, published_by, published_at)
+finance_public_summaries (branch_id, period, totals jsonb, stories jsonb, photo jsonb, published_by, published_at)
 churches.setup_step (kemajuan wizard awal 0–5), churches.text_scale (ukuran huruf bawaan jemaat); church_settings.giving_visibility (publik/tautan/sembunyi), church_settings.denomination_template
 giving_channels (qris/bank, payload, merchant_name, nmid, status), giving_channel_approvals
 finance_categories, finance_transactions, finance_periods

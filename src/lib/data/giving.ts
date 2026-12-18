@@ -2,13 +2,14 @@ import { randomUUID } from 'node:crypto'
 import { getPool } from '@/lib/db/client'
 import { getEnv } from '@/lib/env'
 import type { Qris } from '@/lib/giving/qris'
-import type { ChannelInput, SummaryTotals, Visibility } from '@/lib/giving/schema'
+import type { ChannelInput, SummaryPhoto, SummaryTotals, Visibility } from '@/lib/giving/schema'
 
 export type Channel = ChannelInput & { id: string; updatedAt: string }
 export type Summary = {
   period: string
   totals: SummaryTotals
   stories: string[]
+  photo: SummaryPhoto | null
   publishedAt: string
 }
 export type Proposal = {
@@ -282,19 +283,34 @@ export async function publishSummary(
   totals: SummaryTotals,
   stories: string[],
   userId: string,
+  photo: SummaryPhoto | null = null,
 ): Promise<void> {
   if (isMock()) {
     const i = summaries.findIndex((s) => s.branchId === branchId && s.period === period)
     if (i >= 0) summaries.splice(i, 1)
-    summaries.push({ branchId, period, totals, stories, publishedAt: new Date().toISOString() })
+    summaries.push({
+      branchId,
+      period,
+      totals,
+      stories,
+      photo,
+      publishedAt: new Date().toISOString(),
+    })
     return
   }
   await getPool().query(
-    `INSERT INTO finance_public_summaries (branch_id, period, totals, stories, published_by)
-     VALUES ($1, $2, $3::jsonb, $4::jsonb, $5)
+    `INSERT INTO finance_public_summaries (branch_id, period, totals, stories, photo, published_by)
+     VALUES ($1, $2, $3::jsonb, $4::jsonb, $5::jsonb, $6)
      ON CONFLICT (branch_id, period) DO UPDATE SET totals = EXCLUDED.totals, stories = EXCLUDED.stories,
-       published_by = EXCLUDED.published_by, published_at = now()`,
-    [branchId, period, JSON.stringify(totals), JSON.stringify(stories), userId],
+       photo = EXCLUDED.photo, published_by = EXCLUDED.published_by, published_at = now()`,
+    [
+      branchId,
+      period,
+      JSON.stringify(totals),
+      JSON.stringify(stories),
+      photo ? JSON.stringify(photo) : null,
+      userId,
+    ],
   )
 }
 
@@ -321,12 +337,13 @@ export async function listSummaries(branchId: string, limit = 12): Promise<Summa
         period: s.period,
         totals: s.totals,
         stories: s.stories,
+        photo: s.photo,
         publishedAt: s.publishedAt,
       }))
       .sort((a, b) => b.period.localeCompare(a.period))
       .slice(0, limit)
   const r = await getPool().query(
-    `SELECT period, totals, stories, published_at FROM finance_public_summaries
+    `SELECT period, totals, stories, photo, published_at FROM finance_public_summaries
       WHERE branch_id = $1 ORDER BY period DESC LIMIT $2`,
     [branchId, limit],
   )
@@ -334,6 +351,7 @@ export async function listSummaries(branchId: string, limit = 12): Promise<Summa
     period: String(x.period),
     totals: x.totals as SummaryTotals,
     stories: x.stories as string[],
+    photo: (x.photo as SummaryPhoto | null) ?? null,
     publishedAt: iso(x.published_at),
   }))
 }

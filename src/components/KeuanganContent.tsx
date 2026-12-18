@@ -132,11 +132,24 @@ export async function KeuanganContent({ viaLink = false }: { viaLink?: boolean }
         <p className="mx-[1.1111rem] mt-5">Ringkasan belum diterbitkan.</p>
       )}
 
-      {latest && latest.stories.length > 0 && (
+      {latest && (latest.stories.length > 0 || latest.photo) && (
         <section aria-labelledby="dipakai" className="flex flex-col gap-3 px-[1.1111rem] pt-6">
           <h2 id="dipakai" className="text-px21 font-extrabold">
             Bulan lalu, persembahan dipakai untuk
           </h2>
+          {latest.photo && (
+            <figure>
+              {/* eslint-disable-next-line @next/next/no-img-element -- sudah WebP dan diperkecil di server */}
+              <img
+                src={`/media/${latest.photo.mediaId}`}
+                alt={latest.photo.alt}
+                width={latest.photo.width}
+                height={latest.photo.height}
+                loading="lazy"
+                className="h-auto w-full rounded-[1.1111rem]"
+              />
+            </figure>
+          )}
           <ul className="flex flex-col gap-3 text-px16">
             {latest.stories.map((t, i) => (
               <li key={i} className="border-l-4 border-primary pl-3">
