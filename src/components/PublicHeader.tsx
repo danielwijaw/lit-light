@@ -14,9 +14,9 @@ const FIXED_LINKS = [
 ] as const
 
 /** Ikon pelita (logo bawaan) berwarna tema; logo unggahan menyusul bersama penyimpanan berkas (9j). */
-export function LampMark() {
+export function LampMark({ size = 34 }: { size?: number }) {
   return (
-    <svg width="34" height="34" viewBox="0 0 128 128" aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 128 128" aria-hidden="true">
       <rect width="128" height="128" rx="30" className="fill-soft" />
       <path
         d="M80 18c7 11 15 18 12 30-2 8-8 12-12 12s-10-4-12-12c-3-12 5-19 12-30z"

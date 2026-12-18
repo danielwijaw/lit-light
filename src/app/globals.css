@@ -191,7 +191,7 @@ body {
 }
 
 /* Beranda memuat footer sendiri (kanvas BerandaA): sembunyikan footer global agar tidak ganda. */
-body:has([data-home]) .site-footer {
+body:has([data-home], [data-admin]) .site-footer {
   display: none;
 }
 

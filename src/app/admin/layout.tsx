@@ -1,0 +1,76 @@
+import type { ReactNode } from 'react'
+import { Suspense } from 'react'
+import { managedBranchId } from '@/lib/auth/branch'
+import { can } from '@/lib/auth/permissions'
+import { getSession } from '@/lib/auth/session'
+import { countPending } from '@/lib/data/giving'
+import { getGrants } from '@/lib/data/grants'
+import { countNewRequests } from '@/lib/data/services'
+import { AdminNav, type NavGroup } from './AdminNav'
+
+/** Kerangka area pengurus (kanvas Dasbor): sidebar bila ada sesi; halaman masuk tetap polos. */
+export default function AdminLayout({ children }: { children: ReactNode }) {
+  return (
+    <Suspense fallback={null}>
+      <Shell>{children}</Shell>
+    </Suspense>
+  )
+}
+
+async function Shell({ children }: { children: ReactNode }) {
+  const session = await getSession()
+  if (!session) return <div data-admin>{children}</div>
+
+  const grants = await getGrants(session.user.id)
+  const user = { id: session.user.id, grants }
+  const branchId = await managedBranchId(grants)
+  const [newRequests, pendingGiving] = await Promise.all([
+    branchId && can(user, 'service_request.manage', branchId) ? countNewRequests(branchId) : 0,
+    branchId && can(user, 'giving.approve', branchId) ? countPending(branchId) : 0,
+  ])
+  const groups: NavGroup[] = [
+    { title: '', items: [{ href: '/admin', label: 'Beranda' }] },
+    {
+      title: 'Mingguan',
+      items: [
+        { href: '/admin/minggu', label: 'Siapkan Minggu' },
+        { href: '/admin/renungan', label: 'Renungan' },
+        { href: '/admin/pengumuman', label: 'Pengumuman' },
+        { href: '/admin/khotbah', label: 'Khotbah' },
+        { href: '/admin/kalender', label: 'Kalender' },
+        { href: '/admin/doa', label: 'Doa' },
+      ],
+    },
+    {
+      title: 'Jemaat',
+      items: [
+        { href: '/admin/jemaat', label: 'Jemaat' },
+        { href: '/admin/tamu', label: 'Tamu' },
+        { href: '/admin/komsel', label: 'Komsel' },
+        { href: '/admin/penatalayanan', label: 'Jadwal pelayanan' },
+        { href: '/admin/pengajuan', label: 'Pengajuan', badge: newRequests },
+      ],
+    },
+    {
+      title: 'Situs',
+      items: [
+        { href: '/admin/halaman', label: 'Halaman situs' },
+        { href: '/admin/keuangan', label: 'Keuangan', badge: pendingGiving },
+      ],
+    },
+    {
+      title: 'Pengaturan',
+      items: [
+        { href: '/admin/profil', label: 'Profil gereja' },
+        { href: '/admin/keamanan', label: 'Keamanan akun' },
+        { href: '/admin/retensi', label: 'Masa simpan data' },
+      ],
+    },
+  ]
+  return (
+    <div data-admin className="flex min-h-screen flex-col md:flex-row">
+      <AdminNav groups={groups} />
+      <div className="min-w-0 flex-1">{children}</div>
+    </div>
+  )
+}

@@ -48,6 +48,7 @@ describe('/admin/masuk', () => {
   it('menampilkan form tanpa catatan demo di mode database', async () => {
     const html = renderToStaticMarkup(await MasukPage({ searchParams: Promise.resolve({}) }))
     expect(html).toContain('Masuk pengurus')
+    expect(html).toContain('Lupa kata sandi?')
     expect(html).not.toContain('Mode demo')
     expect(html).not.toContain('role="alert"')
   })
@@ -64,21 +65,6 @@ describe('/admin/masuk', () => {
 })
 
 describe('/admin', () => {
-  it('menandai jumlah pengajuan layanan baru', async () => {
-    getSession.mockResolvedValue({ user: { name: 'Budi' } })
-    getChurchProfile.mockResolvedValue({ name: 'G', tagline: '', serviceTimes: [] })
-    expect(renderToStaticMarkup(await AdminHome())).toContain('Pengajuan layanan<')
-    countNewRequests.mockResolvedValue(3)
-    expect(renderToStaticMarkup(await AdminHome())).toContain('Pengajuan layanan (3 baru)')
-  })
-
-  it('menandai usulan rekening yang menunggu persetujuan', async () => {
-    getSession.mockResolvedValue({ user: { name: 'Budi' } })
-    getChurchProfile.mockResolvedValue({ name: 'G', tagline: '', serviceTimes: [] })
-    countPending.mockResolvedValue(2)
-    expect(renderToStaticMarkup(await AdminHome())).toContain('(2 usulan rekening)')
-  })
-
   it('tanpa sesi → ke halaman masuk', async () => {
     getSession.mockResolvedValue(null)
     await expect(AdminHome()).rejects.toThrow('REDIRECT:/admin/masuk')
@@ -94,7 +80,8 @@ describe('/admin', () => {
     const html = renderToStaticMarkup(await AdminHome())
     expect(html).toContain('Shalom, Budi')
     expect(html).toContain('Gereja Contoh')
-    expect(html).toContain('Minggu, 07.00 — Ibadah Raya')
+    expect(html).toContain('Ibadah Raya')
+    expect(html).toContain('Minggu, 07.00')
     expect(html).not.toContain('Mode demo')
   })
 
@@ -114,7 +101,7 @@ describe('/admin', () => {
       { at: '2026-12-16T10:05:00.000Z', action: 'auth.login', actorUserId: 'u1' },
     ])
     const html = renderToStaticMarkup(await AdminHome())
-    expect(html).toContain('Admin Gereja — semua cabang')
+    expect(html).toContain('Admin Gereja</span> — semua cabang')
     expect(html).toContain('16 Des 2026') // 10:05 UTC = 17.05 WIB
     expect(html).toContain('17.05 WIB — auth.login')
   })
@@ -123,12 +110,11 @@ describe('/admin', () => {
     getChurchProfile.mockResolvedValue(null)
     getSession.mockResolvedValue({ user: { id: 'u1', name: 'Budi' } })
     const off = renderToStaticMarkup(await AdminHome())
-    expect(off).toContain('verifikasi dua langkah')
     expect(off).toContain('belum aktif')
-    expect(off).toContain('/admin/retensi')
+    expect(off).toContain('Belum memakai verifikasi 2 langkah')
     getSession.mockResolvedValue({ user: { id: 'u1', name: 'Budi', twoFactorEnabled: true } })
     const on = renderToStaticMarkup(await AdminHome())
-    expect(on).not.toContain('verifikasi dua langkah')
+    expect(on).not.toContain('Belum memakai verifikasi')
     expect(on).toContain('aktif ✓')
   })
 
@@ -144,7 +130,7 @@ describe('/admin', () => {
     getSession.mockResolvedValue({ user: { id: 'u2', name: 'Sari' } })
     getChurchProfile.mockResolvedValue(null)
     const html = renderToStaticMarkup(await AdminHome())
-    expect(html).toContain('Sekretaris — satu cabang')
+    expect(html).toContain('Sekretaris</span> — satu cabang')
     expect(html).toContain('hanya dapat dilihat oleh Admin Gereja')
     expect(listAudit).not.toHaveBeenCalled()
   })
