@@ -17,7 +17,9 @@ describe('halaman', () => {
         <p>isi</p>
       </RootLayout>,
     )
-    expect(html).toContain('<html lang="id" data-theme="pelita">')
+    expect(html).toContain('lang="id"')
+    expect(html).toContain('data-theme="pelita"')
+    expect(html).toContain('var-test') // variabel font terpasang di <html>
     expect(html).toContain('<p>isi</p>')
     expect(metadata.title).toBe('Lit Light')
   })

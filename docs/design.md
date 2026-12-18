@@ -159,3 +159,5 @@ Sumber kebenaran visual = kanvas "Lit Light, arah desain v2" (https://claude.ai/
 | G18 | Susun halaman | 3 kolom (bagian, pratinjau HP/Laptop, ubah bagian), Batalkan, Riwayat versi, Terbitkan, mode Sederhana | Builder ada (D-32); tampilan berbeda, riwayat versi belum |
 | G19 | Pilih warna (wizard awal) | "Persiapan situs, langkah 2 dari 5", 6 preset, pratinjau, pemilih ukuran huruf, ambil dari logo | Wizard awal belum ada |
 | G20 | Foto | Slot foto di Pertama kali, Keuangan, Editor | Penyimpanan berkas (`src/lib/storage`) belum ada |
+
+**Status Fase 9:** 9a selesai. Nilai preset di `src/lib/theme/presets.ts` kini sama dengan kanvas (halaman-halaman v2 untuk Laut, v1 untuk Pelita; preset lain dari artboard Pilih warna dengan turunan yang lolos AA). Token ekstra di luar 8 token lama: `muted`, `soft`/`onSoft`, `line`, `onAccent`, `boardMuted`/`boardSoft`/`boardPanel`/`boardTile`. Font: Plus Jakarta Sans, Barlow Condensed (angka papan, kelas `.num`/`.board-figure`), Literata (judul warta), di-host sendiri lewat `next/font`. Ukuran huruf jemaat: Normal 16px, Besar 18px (bawaan), Sangat besar 22px.

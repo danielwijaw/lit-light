@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { AA_TEXT, contrastRatio, luminance } from './contrast'
 import {
   contrastFailures,
+  cssName,
   DEFAULT_THEME,
   isThemeId,
   THEME_IDS,
@@ -37,7 +38,9 @@ describe('preset tema', () => {
     expect(AA_TEXT).toBe(4.5)
   })
   it('menghasilkan CSS variable dan memvalidasi id', () => {
-    expect(themeStyle('laut')['--ll-primary']).toBe('#0B5C7A')
+    expect(themeStyle('laut')['--ll-primary']).toBe('#1F5F7A')
+    expect(themeStyle('pelita')['--ll-board-tile']).toBe('#3B2616')
+    expect(cssName('onPrimary')).toBe('on-primary')
     expect(isThemeId('pelita')).toBe(true)
     expect(isThemeId('neon')).toBe(false)
     expect(DEFAULT_THEME).toBe('pelita')
@@ -48,21 +51,12 @@ describe('globals.css (anti-drift)', () => {
   it('blok [data-theme] sama dengan preset', async () => {
     const { readFileSync } = await import('node:fs')
     const css = readFileSync('src/app/globals.css', 'utf8')
-    const names: Record<string, keyof Theme> = {
-      surface: 'surface',
-      card: 'card',
-      text: 'text',
-      primary: 'primary',
-      'on-primary': 'onPrimary',
-      accent: 'accent',
-      board: 'board',
-      'on-board': 'onBoard',
-    }
+    const keys = Object.keys(THEMES.pelita.theme) as (keyof Theme)[]
     for (const id of THEME_IDS) {
       const block = new RegExp(`\\[data-theme=["']${id}["']\\] \\{([^}]+)\\}`).exec(css)?.[1]
       expect(block, id).toBeDefined()
-      for (const [cssName, key] of Object.entries(names)) {
-        expect(block).toContain(`--ll-${cssName}: ${THEMES[id].theme[key].toLowerCase()};`)
+      for (const key of keys) {
+        expect(block).toContain(`--ll-${cssName(key)}: ${THEMES[id].theme[key].toLowerCase()};`)
       }
     }
   })

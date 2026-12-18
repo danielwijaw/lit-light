@@ -13,3 +13,11 @@ vi.mock('@/lib/data/branches', () => ({
     { id: 'b2', name: 'Cabang Timur' },
   ],
 }))
+
+// next/font/google hanya berfungsi lewat kompiler Next; di tes cukup objek dengan className/variable.
+const fakeFont = () => ({ className: 'font-test', variable: 'var-test', style: {} })
+vi.mock('next/font/google', () => ({
+  Plus_Jakarta_Sans: fakeFont,
+  Barlow_Condensed: fakeFont,
+  Literata: fakeFont,
+}))

@@ -1,8 +1,29 @@
 import type { Metadata } from 'next'
+import { Barlow_Condensed, Literata, Plus_Jakarta_Sans } from 'next/font/google'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { DEFAULT_THEME } from '@/lib/theme/presets'
 import './globals.css'
+
+// Font kanvas desain v2, di-host sendiri oleh Next (tanpa permintaan ke Google saat dibuka; CSP tidak berubah).
+const jakarta = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  variable: '--font-jakarta',
+  display: 'swap',
+})
+const barlow = Barlow_Condensed({
+  subsets: ['latin'],
+  weight: ['500', '600', '700'],
+  variable: '--font-barlow',
+  display: 'swap',
+})
+const literata = Literata({
+  subsets: ['latin'],
+  weight: ['500', '600'],
+  style: ['normal', 'italic'],
+  variable: '--font-literata',
+  display: 'swap',
+})
 
 export const metadata: Metadata = {
   title: 'Lit Light',
@@ -13,7 +34,11 @@ export const metadata: Metadata = {
 // Tema per gereja/cabang menyusul lewat church_settings.theme; sementara preset bawaan.
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="id" data-theme={DEFAULT_THEME}>
+    <html
+      lang="id"
+      data-theme={DEFAULT_THEME}
+      className={`${jakarta.variable} ${barlow.variable} ${literata.variable}`}
+    >
       <body className="min-h-screen">
         {children}
         <footer className="px-6 py-6 text-center text-base print:hidden">
