@@ -9,7 +9,7 @@
 - **Demo:** `USE_MOCK_DATA=true` di `.env.local` (sudah) → `pnpm build && pnpm start` → `/admin`: masuk `admin@demo.litlight.test` / `demo-lit-light-2026` (ditampilkan juga di halaman masuk saat mode mock). Diuji manual di browser: salah sandi, masuk, dasbor, keluar.
 - **Tugas berikutnya:** (1) persiapan rilis v1.0 (slot foto Pertama kali D-67 dan Keuangan D-68 sudah selesai; G20 tuntas); (2) persiapan rilis v1.0 (penghalang di bawah dan §2). 6c warta manual sudah selesai (D-66).
 - **Catatan teknis:** `PublicHeader`/`PublicFooter` dipakai semua halaman publik; footer global di `layout.tsx` disembunyikan di beranda lewat `body:has([data-home])`. Kelas gerak `.press`/`.press-sm`/`.stagger`/`.pop` tersedia di `globals.css`.
-- **Sisa kecil di luar Fase 9:** petugas di warta, anak → family tree, cetak surat/sertifikat, nikah di warta, push ke pengurus, opsi satu rumah tangga, OG image beranda/renungan, cache offline, UI kelola peran (agar perubahan peran masuk audit), push untuk usulan maker-checker.
+- **Sisa kecil di luar Fase 9:** anak → family tree, cetak surat/sertifikat, push ke pengurus (belum ada langganan push pengurus), opsi satu rumah tangga (arti "satu rumah tangga" perlu dikonfirmasi owner: bertugas bersama atau tidak di hari sama), cache offline (harus mengecualikan `/admin`), UI kelola peran (agar perubahan peran masuk audit), push untuk usulan maker-checker. Sudah beres: petugas di warta (tampil di `/warta`), nikah di warta (lewat Kabar jemaat, D-55), kartu OG beranda dan renungan.
 - **Penghalang rilis v1.0 (owner men-tag):** (1) **CI GitHub merah di `main`** sejak sebelum Fase 9: build tanpa env (`BETTER_AUTH_SECRET`, `NEXT_PUBLIC_APP_URL`) dan `pnpm audit` high pada `zod` lewat `@vercel/blob`. Keduanya sudah diperbaiki di kode (env placeholder di `ci.yml`, override `zod` di `pnpm-workspace.yaml`) dan terbukti di salinan bersih tanpa `.env.local`; **belum terbukti di GitHub sampai owner push dan CI hijau**. (2) Aktifkan **Dependency graph** di Settings → Advanced Security: job Dependency review gagal `Forbidden` tanpa itu. (3) SW/push belum diuji di perangkat nyata. (4) Vercel Blob nyata belum dicoba (butuh token). (5) Cabang Dependabot (eslint 10, TypeScript 7, tooling) belum ditinjau; jangan digabung tanpa `pnpm verify`.
 - **Menunggu owner:** (1) setelah repo dibuat di GitHub: isi About (deskripsi "Pelita kecil untuk gereja kecil — aplikasi gereja open source untuk gereja kecil di Indonesia", topics: `church`, `gereja`, `church-management`, `nextjs`, `neon`, `pwa`, `indonesia`, `open-source`), unggah `assets/brand/social-preview.png` di Settings → Social preview, (2) pertanyaan terbuka §3 (tidak memblokir Fase 0; nomor 6–7 perlu dijawab sebelum Fase 1).
 
@@ -138,11 +138,11 @@
   - [x] 4c Susun otomatis sebulan + peringatan berhalangan (D-49)
   - [x] 4d Tukar petugas, rekap konfirmasi, pengingat push personal H-3/H-1 (D-50): migrasi `019_roster_swaps_push`
   - [x] 4e Petugas publik berizin (beranda, tayang, teks WA) + langkah petugas di wizard (D-51)
-  - [ ] Sisa Fase 4: petugas di warta (menunggu Fase 6), opsi satu rumah tangga di generator, push "belum konfirmasi" ke koordinator
+  - [ ] Sisa Fase 4: opsi satu rumah tangga di generator, push "belum konfirmasi" ke koordinator
 - [ ] **Fase 5** — Pengajuan layanan
   - [x] 5a Jenis layanan, form publik, kode lacak, alur status, antrean admin, retensi (D-52)
   - [x] 5b Selesai → tanggal baptis/sidi/nikah di data jemaat, tautan ke jemaat, peringatan lead time, penanda dasbor, kabari WA (D-53)
-  - [ ] Sisa Fase 5: anak ke family tree, cetak surat/piagam, push ke pengurus, nikah di warta (Fase 6), tes E2E Playwright
+  - [ ] Sisa Fase 5: anak ke family tree, cetak surat/piagam, push ke pengurus, tes E2E Playwright
 - [ ] **Fase 6** — Warta sebagai keluaran Minggu Ini: halaman manual, cetak A5/A4, story 9:16
   - [x] 6a Warta web `/warta`, `/warta/<tanggal>`, cetak A4/A5, arsip, tautan di teks WA & beranda (D-54)
   - [x] 6b Pokok doa (teks pengurus tanpa detail pribadi) + ulang tahun berizin di warta (D-55); nikah lewat Kabar jemaat
@@ -234,6 +234,7 @@
 - 2026-12-18 — 9b selesai: migrasi 027 (profil + tema di `churches`), `/admin/profil`, layout memakai tema gereja (demo Laut), D-64; 890 tes, coverage 96.4%.
 - 2026-12-18 — 9a2 selesai: token gerak + `.press`/`.stagger`/`.pop` di `globals.css`, `board-flip` 380 ms, tes anti-drift `motion.test.ts`; 875 tes, coverage 96.4%.
 - 2026-12-18 — Fase 9 direncanakan (D-62, gap G1–G20 di design.md §8); 9a selesai: token persis kanvas, font, ukuran huruf; 870 tes, coverage 96.4%.
+- 2026-12-19 — Sisa kecil: kartu OG beranda (`/opengraph-image`) dan renungan terbit (`/renungan/<id>`, draf tak bocor), daftar sisa dirapikan; 1032 tes, coverage 96,6%.
 - 2026-12-18 — Fase 8d: `docs/install.md` + `docs/incident.md`, `pnpm db:init`, `vercel.json` cron; checklist PDP §7 seluruhnya `[x]`. Fase 8 selesai kecuali rilis v1.0 (owner).
 - 2026-12-18 — Fase 8c (D-61): retensi dapat diatur `/admin/retensi`, audit penghapusan otomatis, tinjau cakupan audit; 864 tes, coverage 96.6%.
 - 2026-12-18 — Fase 8b: MFA TOTP (`/admin/keamanan`, `/admin/masuk/verifikasi`), pengingat dasbor, proxy membuka langkah kode; diuji penuh di browser; 851 tes, coverage 96.6%.
