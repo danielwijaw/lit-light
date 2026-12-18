@@ -196,13 +196,14 @@
 - Komponen klien `CopyButton`/`TayangPlayer` hanya tertutup sebagian oleh unit test (efek/handler); ditutup oleh E2E Playwright saat dijalankan. Total coverage tetap ≥90%.
 - `/<slug>` yang tidak ada mengembalikan HTTP 200 dengan halaman 404 (notFound saat streaming di dalam Suspense, karena params dinamis tidak boleh dibaca di luarnya pada Cache Components); Next menambahkan `noindex`. Perbaiki bila perlu status 404 asli.
 - Mode mock: rute (`route.ts`) dan halaman bisa memuat salinan modul terpisah di build produksi, jadi data yang dibuat saat demo (bukan data contoh) mungkin tidak terlihat oleh rute ekspor/unduh dan halaman publik (mis. renungan baru dari admin tidak muncul di `/renungan`, permohonan doa dari `/doa` tidak muncul di `/admin/doa`). Hanya mode mock; mode Postgres memakai satu basis data.
-- `pnpm e2e` butuh browser Playwright terpasang (`pnpm exec playwright install chromium`); belum dijalankan di CI.
+- `pnpm e2e` butuh browser Playwright terpasang (`pnpm exec playwright install chromium`). Job `e2e` di `ci.yml` (Chromium + mode mock, pin SHA sama dengan job lain) sudah ditulis dan terbukti di salinan bersih dengan `CI=true`, tetapi belum pernah jalan di GitHub; jadikan *required check* bila sudah hijau.
 - Shell non-interaktif bisa memakai Node 22 bawaan, bukan 26, sehingga `pnpm` gagal (`MODULE_NOT_FOUND` corepack). Jalankan `nvm use` di shell yang sama sebelum `pnpm`.
 - Klaim di `security.md` §5 tentang CVE `next/og` (CVE-2026-94545) dan fix 16.3.x belum terverifikasi ke sumber primer (rilis Des 2026 tidak memuat advisory `next/og`). Verifikasi sebelum dipakai sebagai dasar keputusan.
 - Kuota Neon Functions/Object Storage tidak lagi relevan (Neon = DB saja). Neon Free: 1 GB/project, 100 CU-jam, transfer 5 GB/bulan, restore 6 jam (diverifikasi 16 Des 2026).
 
 ## 5. Log sesi
 
+- 2026-12-18 — Job `e2e` ditambahkan ke `ci.yml` (Playwright, 29 tes); diuji di salinan bersih tanpa `.env.local`. Belum terbukti di GitHub.
 - 2026-12-18 — Persiapan v1.0: CI di `main` ternyata merah (env build + audit `zod`) → diperbaiki dan disimulasikan di salinan bersih; `metadataBase` agar OG tak ke localhost; README pra-rilis; e2e 29 lulus. Sisa penghalang di §0 hanya bisa dilakukan owner.
 - 2026-12-18 — Slot foto Keuangan (D-68): migrasi 032 `photo`, formulir terbit ringkasan dengan foto, tampil di `/keuangan`; spec §4.7 dan design G9/G20 diselaraskan. G20 tuntas.
 - 2026-12-18 — Slot foto Pertama kali (D-67): `photo` di `church_welcome`, editor `/admin/sambutan`, foto di `/pertama-kali`; spec §4.11 dan design G8/G20 diselaraskan.
