@@ -60,15 +60,27 @@ Dipilih dari **kartu pratinjau**, bukan color picker hex.
 ## 3. Tipografi
 
 - Tiga pasangan preset: **Hangat** (sans humanis + serif untuk renungan), **Modern** (sans saja), **Klasik** (serif judul + sans isi). Kandidat: Plus Jakarta Sans (OFL) untuk sans, Literata/Source Serif (OFL) untuk serif. Dimuat via `next/font`.
-- Ukuran publik: Normal 16px / **Besar 18px (default)** / Sangat besar 20px. Admin 16px. Satuan `rem` supaya ikut setelan HP.
-- **Angka papan:** satu huruf display bergaya papan/rambu untuk tanggal, jam, dan nomor lagu (kandidat ditetapkan saat mockup v2, OFL, via `next/font`). Dipakai hemat — hanya di papan Minggu Ini, warta, dan mode tayang.
+- Ukuran publik: Normal 16px / **Besar 18px (default)** / Sangat besar 22px (sama dengan artboard HurufBesar). Admin 16px. Satuan `rem` supaya ikut setelan HP.
+- **Angka papan:** Barlow Condensed 700 (OFL, via `next/font`, kelas `.num`/`.board-figure`) untuk tanggal, jam, dan nomor lagu; dipakai hemat, hanya di papan Minggu Ini, warta, dan slide tayang. Judul warta dan pratinjau tema memakai Literata.
 
 ## 4. Aksesibilitas
 
 - WCAG 2.2 AA: kontras teks ≥4,5:1, fokus keyboard terlihat, label pada setiap input.
 - Target sentuh ≥48px; satu aksi utama per layar; label teks di samping ikon.
-- Tanpa animasi yang wajib; hormati `prefers-reduced-motion`. Gerak hanya satu momen: papan "berganti" saat minggu baru terbit.
+- Tanpa animasi yang wajib; hormati `prefers-reduced-motion`. Aturan gerak (rasa "tidak murahan") ada di §4a.
 - Pilihan ukuran huruf + tombol **Dengarkan** (suara bawaan perangkat) di renungan & warta (`spec.md` §4.15).
+
+## 4a. Gerak (D-63)
+
+Kanvas v2 statis, jadi gerak ini tambahan di luar kanvas dan tidak boleh mengubah tampilan diam (piksel tetap 1:1). Tujuan: terasa mahal, bukan ramai. Aturan:
+
+1. **Easing:** tidak linear; `ease-out` kuat `cubic-bezier(0.22, 1, 0.36, 1)` untuk masuk, `ease-in-out` ringan untuk berpindah.
+2. **Durasi:** 150–300 ms (sentuhan 120–160 ms, panel/menu 200–250 ms). Tidak ada gerak 1 detik. Satu pengecualian: papan "berganti" saat minggu baru terbit, dipendekkan jadi ≤400 ms.
+3. **Stagger:** daftar yang baru tampil (kartu beranda, baris admin) masuk berurutan dengan jeda 40–50 ms, **maksimal 6 item**, total ≤300 ms; sisanya langsung tampil. Hanya saat halaman dibuka, bukan tiap data berubah.
+4. **Tekan:** tombol/kartu yang bisa diketuk menyusut ke `scale(0.97)` (tombol 48px ke atas; `0.96` untuk ikon kecil) saat ditekan, kembali ≤160 ms. Pegas sungguhan lewat `linear()` baru dipakai bila dukungan peramban cukup; sebelum itu cukup `cubic-bezier` dengan sedikit lonjakan.
+5. **Titik asal:** menu/popover (Aa, pemilih cabang, menu situs) tumbuh dari tombolnya lewat `transform-origin` di sisi tombol, bukan dari tengah layar.
+6. **Aman:** hanya `transform` dan `opacity` (tanpa animasi layout), semua di CSS (tanpa pustaka), dibungkus `@media (prefers-reduced-motion: no-preference)`; dengan reduced-motion hanya fade ≤100 ms atau tanpa gerak. Mode tayang proyektor hanya cross-fade 300 ms. Gerak tidak boleh menunda isi (isi tampil dulu, gerak mengikuti), dan tidak dipakai di jalur kritis berformulir.
+7. **Satu tempat:** kelas utilitas `.press`, `.stagger`, `.pop` di `globals.css` + token durasi/easing; komponen memakainya, bukan menulis `transition` sendiri. Tes anti-drift memeriksa bahwa semua gerak ada di dalam blok `prefers-reduced-motion`.
 
 ## 5. Susunan layar & alur
 
