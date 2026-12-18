@@ -28,6 +28,11 @@ vi.mock('@/lib/auth/authorize', async (orig) => ({
   ...(await orig<typeof import('@/lib/auth/authorize')>()),
   authorize: (...a: unknown[]) => authorize(...a),
 }))
+const uploadImage = vi.fn()
+vi.mock('@/lib/media/upload', async (orig) => ({
+  ...(await orig<typeof import('@/lib/media/upload')>()),
+  uploadImage: (...a: unknown[]) => uploadImage(...a),
+}))
 vi.mock('next/cache', () => ({ updateTag: (t: string) => updateTag(t) }))
 vi.mock('next/navigation', () => ({
   redirect: (url: string) => {
@@ -55,6 +60,7 @@ beforeEach(() => {
     saveWeekDraft,
     publishWeek,
     updateTag,
+    uploadImage,
   ])
     m.mockReset()
   getSession.mockResolvedValue({ user: { id: 'u1' } })
@@ -120,6 +126,13 @@ describe('saveWeekAction', () => {
   it('isian tidak valid → galat isian, tidak menyimpan', async () => {
     await expect(saveWeekAction(form({ s0_time: 'salah' }))).rejects.toThrow('galat=isian')
     expect(saveWeekDraft).not.toHaveBeenCalled()
+  })
+
+  it('formulir panjang tidak menghapus halaman manual dari wizard', async () => {
+    const pages = [{ title: 'Sapaan', body: 'Shalom', image: null }]
+    getWeekRecord.mockResolvedValueOnce({ draft: { manualPages: pages } })
+    await expect(saveWeekAction(form())).rejects.toThrow('ok=draf')
+    expect(saveWeekDraft.mock.calls.at(-1)![2].manualPages).toEqual(pages)
   })
 })
 
@@ -245,5 +258,44 @@ describe('wizardAction', () => {
     authorize.mockRejectedValue(new Error('DB mati'))
     await expect(wizardAction(step(1))).rejects.toThrow('DB mati')
     expect(saveWeekDraft).not.toHaveBeenCalled()
+  })
+
+  describe('langkah 5: foto halaman manual', () => {
+    const IMG = '11111111-1111-4111-8111-111111111111'
+    const withFile = (extra: Record<string, string> = {}) => {
+      const f = step(5, { m0_title: 'Sapaan', m0_body: 'Shalom', m0_alt: 'Jemaat', ...extra })
+      f.set('m0_file', new File(['x'], 'foto.png'))
+      f.set('m1_file', new File([], '')) // tidak memilih berkas
+      return f
+    }
+    it('berkas diproses, id masuk ke draf, urutan authn→authz→simpan→audit', async () => {
+      uploadImage.mockResolvedValueOnce({ ok: true, id: IMG, width: 800, height: 600 })
+      await expect(wizardAction(withFile({ m0_nofoto: 'on' }))).rejects.toThrow('langkah=6')
+      expect(uploadImage).toHaveBeenCalledTimes(1)
+      expect(uploadImage).toHaveBeenCalledWith(expect.any(File), 'photo', 'u1')
+      expect(saveWeekDraft.mock.calls.at(-1)![2].manualPages).toEqual([
+        {
+          title: 'Sapaan',
+          body: 'Shalom',
+          image: { mediaId: IMG, width: 800, height: 600, alt: 'Jemaat' },
+        },
+      ])
+      expect(recordAudit).toHaveBeenCalledWith(
+        expect.objectContaining({ action: 'week.draft_saved' }),
+      )
+    })
+    it('foto ditolak → isian lain tetap tersimpan, kembali ke langkah 5 dengan galat', async () => {
+      uploadImage.mockResolvedValueOnce({ ok: false, error: 'ukuran' })
+      await expect(wizardAction(withFile())).rejects.toThrow('langkah=5&galat=foto-ukuran')
+      expect(saveWeekDraft.mock.calls.at(-1)![2].manualPages).toEqual([
+        { title: 'Sapaan', body: 'Shalom', image: null },
+      ])
+    })
+    it('tanpa berkas dipilih → tidak mengunggah', async () => {
+      await expect(wizardAction(step(5, { m0_title: 'T', m0_body: 'x' }))).rejects.toThrow(
+        'langkah=6',
+      )
+      expect(uploadImage).not.toHaveBeenCalled()
+    })
   })
 })

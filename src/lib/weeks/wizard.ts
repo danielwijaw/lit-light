@@ -1,9 +1,15 @@
-import { weekContentSchema, type WeekContent, type WeekService } from './content'
+import {
+  MANUAL_PAGE_MAX,
+  weekContentSchema,
+  type ManualPage,
+  type WeekContent,
+  type WeekService,
+} from './content'
 import { ANNOUNCEMENT_SLOTS, SERVICE_SLOTS } from './form'
 
 // Langkah wizard "Siapkan Minggu" (docs/design.md §5b, kanvas SiapkanMinggu). Hanya langkah bertanda `saves`
-// menyimpan isian. Petugas hanya menampilkan jadwal dari penatalayanan; Renungan dan Pokok doa punya halaman
-// kelola sendiri (D-33), jadi langkahnya berupa kartu pengantar.
+// menyimpan isian. Petugas hanya menampilkan jadwal dari penatalayanan; Pokok doa punya halaman kelola sendiri
+// (D-33), jadi langkahnya berupa kartu pengantar. Langkah 5 = halaman manual warta (D-66).
 export const WIZARD_STEPS = [
   {
     n: 1,
@@ -35,10 +41,10 @@ export const WIZARD_STEPS = [
   },
   {
     n: 5,
-    title: 'Renungan',
-    ask: 'Renungan untuk pekan ini',
-    saves: false,
-    hint: 'Renungan harian ditulis di halamannya sendiri.',
+    title: 'Renungan dan teks warta',
+    ask: 'Ada tulisan untuk warta pekan ini?',
+    saves: true,
+    hint: 'Renungan panjang, sapaan gembala, atau teks lain beserta foto. Boleh dikosongkan.',
   },
   {
     n: 6,
@@ -108,6 +114,28 @@ export function applyStep(content: WeekContent, step: number, fd: FormData): Wee
         livestreamUrl: get(`s${i}_live`).trim(),
       })),
     }
+  } else if (step === 5) {
+    const manualPages: ManualPage[] = []
+    for (let i = 0; i < MANUAL_PAGE_MAX; i++) {
+      const title = get(`m${i}_title`).trim()
+      const body = get(`m${i}_body`).trim()
+      if ((!title && !body) || get(`m${i}_hapus`) === 'on') continue
+      const mediaId = get(`m${i}_mediaId`)
+      manualPages.push({
+        title,
+        body,
+        image:
+          mediaId && get(`m${i}_nofoto`) !== 'on'
+            ? {
+                mediaId,
+                width: Number(get(`m${i}_width`)),
+                height: Number(get(`m${i}_height`)),
+                alt: get(`m${i}_alt`).trim(),
+              }
+            : null,
+      })
+    }
+    next = { ...content, manualPages }
   } else if (step === 4) {
     const announcements = []
     for (let i = 0; i < ANNOUNCEMENT_SLOTS; i++) {

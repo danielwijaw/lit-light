@@ -25,6 +25,11 @@ const GALAT: Record<string, string> = {
   izin: 'Peran Anda belum diizinkan melakukan itu.',
   isian: 'Ada isian yang belum tepat (jam harus HH:MM, tautan harus https). Silakan periksa lagi.',
   belum: 'Belum ada isian tersimpan untuk minggu ini. Mulai dari langkah 1.',
+  'foto-format':
+    'Foto ditolak: pakai JPEG, PNG, atau WebP yang utuh (SVG tidak diterima). Isian lain sudah tersimpan.',
+  'foto-ukuran': 'Foto ditolak: ukuran berkas maksimal 5 MB. Isian lain sudah tersimpan.',
+  'foto-penyimpanan':
+    'Penyimpanan berkas belum disiapkan, jadi foto belum bisa diunggah. Isian lain sudah tersimpan.',
 }
 
 export default async function SiapkanMinggu({

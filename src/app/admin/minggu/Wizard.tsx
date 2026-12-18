@@ -4,7 +4,7 @@ import { inputClass } from '@/blocks/fields'
 import type { MenuItem } from '@/lib/data/pages'
 import type { RosterRole } from '@/lib/data/roster'
 import { ASSIGNMENT_LABELS } from '@/lib/ministry/schema'
-import { sundayLabel, type WeekContent } from '@/lib/weeks/content'
+import { MANUAL_PAGE_MAX, sundayLabel, type WeekContent } from '@/lib/weeks/content'
 import { ANNOUNCEMENT_SLOTS, SERVICE_SLOTS } from '@/lib/weeks/form'
 import { LAST_STEP, WIZARD_STEPS } from '@/lib/weeks/wizard'
 import { wizardAction } from './actions'
@@ -297,15 +297,81 @@ export function Wizard(props: {
           )}
 
           {step === 5 && (
-            <section className={fieldset}>
+            <>
+              {Array.from({ length: MANUAL_PAGE_MAX }, (_, i) => {
+                const m = content.manualPages[i]
+                return (
+                  <fieldset key={i} className={fieldset}>
+                    <legend className="sr-only">Halaman tulisan {i + 1}</legend>
+                    <p className="text-lg font-extrabold" aria-hidden="true">
+                      Halaman tulisan {i + 1}
+                    </p>
+                    <Field label="Judul" name={`m${i}_title`} value={m?.title} max={100} />
+                    <Field
+                      label="Isi tulisan"
+                      name={`m${i}_body`}
+                      value={m?.body}
+                      max={4000}
+                      rows={8}
+                    />
+                    {m?.image && (
+                      <>
+                        <input type="hidden" name={`m${i}_mediaId`} value={m.image.mediaId} />
+                        <input type="hidden" name={`m${i}_width`} value={m.image.width} />
+                        <input type="hidden" name={`m${i}_height`} value={m.image.height} />
+                        {/* eslint-disable-next-line @next/next/no-img-element -- pratinjau kecil dari berkas sendiri */}
+                        <img
+                          src={`/media/${m.image.mediaId}`}
+                          alt=""
+                          width={m.image.width}
+                          height={m.image.height}
+                          className="h-auto max-h-40 w-auto max-w-full self-start rounded-xl"
+                        />
+                        <label className="flex min-h-12 items-center gap-2">
+                          <input type="checkbox" name={`m${i}_nofoto`} className="size-5" />
+                          Buang foto ini
+                        </label>
+                      </>
+                    )}
+                    <label className="flex flex-col gap-1">
+                      <span className="font-semibold">
+                        {m?.image ? 'Ganti foto' : 'Tambah foto'}
+                      </span>
+                      <input
+                        type="file"
+                        name={`m${i}_file`}
+                        accept="image/jpeg,image/png,image/webp"
+                        className={`${inputClass} py-2`}
+                      />
+                      <span className="text-sm text-muted">
+                        JPEG, PNG, atau WebP, maksimal 5 MB; lokasi dan metadata dibuang. Foto warta
+                        tampil publik: pastikan orang di foto setuju, dan untuk anak minta izin
+                        orang tuanya.
+                      </span>
+                    </label>
+                    <Field
+                      label="Deskripsi foto (dibacakan untuk yang tidak melihat)"
+                      name={`m${i}_alt`}
+                      value={m?.image?.alt}
+                      max={160}
+                    />
+                    {m && (
+                      <label className="flex min-h-12 items-center gap-2">
+                        <input type="checkbox" name={`m${i}_hapus`} className="size-5" />
+                        Hapus halaman tulisan ini
+                      </label>
+                    )}
+                  </fieldset>
+                )
+              })}
               <p>
-                Renungan harian punya halamannya sendiri: tulis, jadwalkan, dan baca-keras di sana.
-                Yang terbit tampil di beranda dan halaman Renungan.
+                Renungan harian punya halamannya sendiri:{' '}
+                <Link className="underline" href="/admin/renungan">
+                  buka Renungan
+                </Link>
+                .
               </p>
-              <Link className={`${solid} self-start`} href="/admin/renungan">
-                Buka Renungan
-              </Link>
-            </section>
+            </>
           )}
 
           {step === LAST_STEP && (

@@ -163,7 +163,7 @@ Persembahan adalah hak gereja, tapi isu uang gereja sensitif di Indonesia; prins
 - Bukan payment gateway: tidak memproses pembayaran, tidak menyimpan data finansial jemaat.
 
 ### 4.8 Warta mingguan
-- Warta = **keluaran Minggu Ini** (§4.0): halaman-halaman (v1, D-54: turunan snapshot minggu terbit tanpa tabel sendiri; `bulletins` + `bulletin_blocks` menyusul bersama halaman manual) yang diisi otomatis dari minggu terbit (jadwal ibadah, tema & lagu, petugas, ulang tahun opt-in, pengumuman & kabar jemaat, pokok doa, ringkasan keuangan opsional, info persembahan sesuai visibilitas §4.7, pengumuman nikah) dan **di-snapshot saat terbit**. Halaman manual: renungan panjang, teks, gambar.
+- Warta = **keluaran Minggu Ini** (§4.0): halaman-halaman (D-54: turunan snapshot minggu terbit tanpa tabel sendiri; D-66: halaman manual ikut di isi minggu, bukan `bulletins`/`bulletin_blocks`) yang diisi otomatis dari minggu terbit (jadwal ibadah, tema & lagu, petugas, ulang tahun opt-in, pengumuman & kabar jemaat, pokok doa, ringkasan keuangan opsional, info persembahan sesuai visibilitas §4.7, pengumuman nikah) dan **di-snapshot saat terbit**. Halaman manual (D-66): hingga 3 tulisan (judul, teks polos ≤4000 huruf, satu foto dengan deskripsi wajib), ditulis di langkah 5 wizard dan ikut snapshot terbit; belum ada gambar story 9:16 untuk halaman manual.
 - Output: web mobile-first, cetak A5/A4, gambar story 9:16 per halaman (PNG 1080×1920), share WA.
 - Struktur acuan (Warta GBT Banyumas, 13 Des 2026, 8 halaman): cover + judul renungan → renungan → pokok doa → jadwal ibadah rutin → penata layanan → ulang tahun & pengumuman → penutup (jadwal singkat + sosmed).
 
@@ -255,7 +255,6 @@ events (branch_id?, title, starts_on, start_time, end_time?, repeat none|weekly,
 ministry_roles, ministry_teams, team_members, blockouts, schedules, assignments (pending/accepted/declined/swapped)
 weeks (branch_id, starts_on, draft jsonb, published jsonb, published_at) — isi minggu (ibadah, tema, ayat, pengkhotbah, lagu, kabar) ada di jsonb tervalidasi zod; snapshot terbit terpisah dari draf (D-29)
 devotionals, announcements (kind: umum/sukacita/dukacita), prayer_items
-bulletins (week_id), bulletin_blocks
 guests (branch_id, nickname, wa?, companions, interests[], consent_at, status, contacted_at, purge_after), church_welcome (jawaban halaman Pertama kali, jsonb), prayer_requests (body, name?, wa?, share_in_bulletin, status, purge_after)
 finance_public_summaries (branch_id, period, totals jsonb, stories jsonb, published_by, published_at)
 churches.setup_step (kemajuan wizard awal 0–5), churches.text_scale (ukuran huruf bawaan jemaat); church_settings.giving_visibility (publik/tautan/sembunyi), church_settings.denomination_template

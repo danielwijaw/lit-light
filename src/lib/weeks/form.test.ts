@@ -67,6 +67,7 @@ describe('initialContent', () => {
       },
     ],
     announcements: [{ kind: 'umum' as const, text: 'Hai' }],
+    manualPages: [{ title: 'Renungan', body: 'Isi', image: null }],
   }
 
   it('draf yang ada dipakai apa adanya', () => {
@@ -83,6 +84,7 @@ describe('initialContent', () => {
     })
     expect(r.services[0].livestreamUrl).toBe('https://youtube.com/x')
     expect(r.announcements).toEqual([])
+    expect(r.manualPages).toEqual([])
     expect(r.liturgicalName).toBe('')
   })
   it('tanpa minggu lalu: jadwal ibadah hari Minggu', () => {

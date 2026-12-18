@@ -105,7 +105,7 @@ Footer: alamat & peta · WA kantor · Keuangan & persembahan · Kebijakan privas
 - Satu aksi utama per bagian. Tombol WA mengambang hanya bila gereja mengisi nomor penyambut.
 
 ### 5b. Siapkan Minggu (operator)
-Wizard (6 langkah di kode; renungan dan pokok doa berupa kartu pengantar, D-33), nilai terisi dari minggu lalu, satu pertanyaan per layar, bisa disimpan setengah jalan: tema & ayat → lagu → petugas (otomatis, tinggal cek) → pengumuman & kabar jemaat → renungan → pokok doa → **Pratinjau HP** → **Terbitkan** → layar "Sudah terbit" dengan tombol *Salin teks WA*, *Buka mode tayang*, *Lihat warta*.
+Wizard (6 langkah di kode; pokok doa berupa kartu pengantar, D-33; langkah 5 = tulisan untuk warta, D-66), nilai terisi dari minggu lalu, satu pertanyaan per layar, bisa disimpan setengah jalan: tema & ayat → lagu → petugas (otomatis, tinggal cek) → pengumuman & kabar jemaat → renungan dan teks warta → pokok doa → **Pratinjau HP** → **Terbitkan** → layar "Sudah terbit" dengan tombol *Salin teks WA*, *Buka mode tayang*, *Lihat warta*.
 
 ### 5c. Alur publik
 - Tamu: tautan WA/Google → beranda → "Baru pertama kali?" → petunjuk arah / kartu tamu → konfirmasi hangat.

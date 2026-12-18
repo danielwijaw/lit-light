@@ -9,7 +9,8 @@ import { recordAudit } from '@/lib/data/audit'
 import { getChurchProfile } from '@/lib/data/church'
 import { getGrants } from '@/lib/data/grants'
 import { getWeekRecord, publishWeek, saveWeekDraft } from '@/lib/data/weeks'
-import { addDays, isMonday } from '@/lib/weeks/content'
+import { pickedFile, uploadImage } from '@/lib/media/upload'
+import { addDays, isMonday, MANUAL_PAGE_MAX } from '@/lib/weeks/content'
 import { initialContent, parseWeekForm } from '@/lib/weeks/form'
 import { applyStep, clampStep, savesStep, LAST_STEP } from '@/lib/weeks/wizard'
 
@@ -32,8 +33,11 @@ export async function saveWeekAction(formData: FormData) {
     throw e
   }
 
-  const content = parseWeekForm(formData)
-  if (!content) redirect(`${BACK}?minggu=${startsOn}&galat=isian`)
+  const parsed = parseWeekForm(formData)
+  if (!parsed) redirect(`${BACK}?minggu=${startsOn}&galat=isian`)
+  // Formulir panjang tidak memuat halaman manual (D-66): jangan hapus yang sudah ditulis di wizard.
+  const old = await getWeekRecord(branchId, startsOn)
+  const content = { ...parsed, manualPages: old?.draft.manualPages ?? [] }
 
   await saveWeekDraft(branchId, startsOn, content)
   if (publish) {
@@ -79,7 +83,23 @@ export async function wizardAction(formData: FormData) {
     throw e
   }
 
+  let uploadError: string | null = null
   if (savesStep(step)) {
+    if (step === 5) {
+      // Foto halaman manual: diproses (WebP, tanpa EXIF) lalu id-nya masuk ke isian yang akan divalidasi.
+      for (let i = 0; i < MANUAL_PAGE_MAX; i++) {
+        const file = pickedFile(formData.get(`m${i}_file`))
+        if (!file) continue
+        const r = await uploadImage(file, 'photo', session.user.id)
+        if (!r.ok) uploadError = r.error
+        else {
+          formData.set(`m${i}_mediaId`, r.id)
+          formData.set(`m${i}_width`, String(r.width))
+          formData.set(`m${i}_height`, String(r.height))
+          formData.delete(`m${i}_nofoto`)
+        }
+      }
+    }
     const [record, previous, church] = await Promise.all([
       getWeekRecord(branchId, startsOn),
       getWeekRecord(branchId, addDays(startsOn, -7)),
@@ -101,6 +121,7 @@ export async function wizardAction(formData: FormData) {
       branchId,
     })
   }
+  if (uploadError) redirect(`${at(step)}&galat=foto-${uploadError}`)
 
   if (intent === 'publish') {
     if (!(await publishWeek(branchId, startsOn))) redirect(`${at(1)}&galat=belum`)

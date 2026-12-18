@@ -18,14 +18,36 @@ export const announcementSchema = z.object({
   text: text(300).min(1),
 })
 
+export const MANUAL_PAGE_MAX = 3
+
+// Halaman manual warta (D-66): tulisan pengurus yang tidak datang dari modul lain, mis. renungan panjang.
+// Teks polos; foto dari unggahan (`/media/<id>`) dengan deskripsi wajib.
+export const manualPageSchema = z
+  .object({
+    title: text(100).min(1),
+    body: text(4000),
+    image: z
+      .object({
+        mediaId: z.uuid(),
+        width: z.number().int().positive().max(4000),
+        height: z.number().int().positive().max(4000),
+        alt: text(160).min(1),
+      })
+      .nullable()
+      .default(null),
+  })
+  .refine((p) => p.body !== '' || p.image !== null, { path: ['body'], message: 'isi atau foto' })
+
 export const weekContentSchema = z.object({
   liturgicalName: text(60).default(''),
   services: z.array(serviceSchema).min(1).max(6),
   announcements: z.array(announcementSchema).max(10).default([]),
+  manualPages: z.array(manualPageSchema).max(MANUAL_PAGE_MAX).default([]),
 })
 
 export type WeekContent = z.infer<typeof weekContentSchema>
 export type WeekService = z.infer<typeof serviceSchema>
+export type ManualPage = z.infer<typeof manualPageSchema>
 
 const JAKARTA = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Asia/Jakarta',

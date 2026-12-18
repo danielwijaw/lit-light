@@ -58,6 +58,7 @@ export function initialContent(
     return {
       liturgicalName: '',
       announcements: [],
+      manualPages: [],
       services: previous.services.map((s) => ({
         ...s,
         theme: '',
@@ -78,5 +79,5 @@ export function initialContent(
       livestreamUrl: '',
       songs: [],
     }))
-  return { liturgicalName: '', services: sunday, announcements: [] }
+  return { liturgicalName: '', services: sunday, announcements: [], manualPages: [] }
 }

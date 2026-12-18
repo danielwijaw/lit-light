@@ -117,9 +117,9 @@ describe('applyStep', () => {
     expect(applyStep(base, 4, fd({ a0_kind: 'iklan', a0_text: 'x' }))).toBeNull()
   })
   it('langkah tanpa isian tidak mengubah isi; nilai berkas diabaikan', () => {
-    for (const n of [3, 5, 6]) expect(applyStep(base, n, fd({}))).toEqual(base)
-    expect(savesStep(1) && savesStep(2) && savesStep(4)).toBe(true)
-    expect(savesStep(3) || savesStep(5) || savesStep(6) || savesStep(9)).toBe(false)
+    for (const n of [3, 6]) expect(applyStep(base, n, fd({}))).toEqual(base)
+    expect(savesStep(1) && savesStep(2) && savesStep(4) && savesStep(5)).toBe(true)
+    expect(savesStep(3) || savesStep(6) || savesStep(9)).toBe(false)
     const f = fd({ s0_label: 'Raya I', s0_time: '07:00' })
     f.set('s0_theme', new File(['x'], 'x.txt'))
     expect(applyStep(base, 1, f)?.services[0].theme).toBe('')
@@ -132,5 +132,57 @@ describe('clampStep', () => {
     expect(clampStep(String(LAST_STEP))).toBe(LAST_STEP)
     for (const bad of ['0', '7', 'x', undefined, '2.5', '-1']) expect(clampStep(bad)).toBe(1)
     expect(WIZARD_STEPS).toHaveLength(6)
+  })
+
+  describe('langkah 5: halaman manual', () => {
+    const ID = '11111111-1111-4111-8111-111111111111'
+    it('judul + isi tersimpan; slot kosong dilewati; tanpa foto → image null', () => {
+      const r = applyStep(
+        base,
+        5,
+        fd({
+          m0_title: ' Sapaan ',
+          m0_body: ' Shalom ',
+          m1_title: '',
+          m1_body: '',
+          m2_title: 'B',
+          m2_body: 'x',
+        }),
+      )
+      expect(r?.manualPages).toEqual([
+        { title: 'Sapaan', body: 'Shalom', image: null },
+        { title: 'B', body: 'x', image: null },
+      ])
+      expect(r?.services).toEqual(base.services)
+    })
+    it('foto: mediaId + ukuran + deskripsi; "buang foto" dan "hapus halaman" dihormati', () => {
+      const img = {
+        m0_title: 'T',
+        m0_body: '',
+        m0_mediaId: ID,
+        m0_width: '800',
+        m0_height: '600',
+        m0_alt: ' Jemaat ',
+      }
+      expect(applyStep(base, 5, fd(img))?.manualPages).toEqual([
+        { title: 'T', body: '', image: { mediaId: ID, width: 800, height: 600, alt: 'Jemaat' } },
+      ])
+      expect(
+        applyStep(base, 5, fd({ ...img, m0_body: 'x', m0_nofoto: 'on' }))?.manualPages,
+      ).toEqual([{ title: 'T', body: 'x', image: null }])
+      expect(applyStep(base, 5, fd({ ...img, m0_hapus: 'on' }))?.manualPages).toEqual([])
+    })
+    it('ditolak: tanpa judul, tanpa isi dan foto, foto tanpa deskripsi, id bukan uuid, terlalu panjang', () => {
+      expect(applyStep(base, 5, fd({ m0_body: 'tanpa judul' }))).toBeNull()
+      expect(applyStep(base, 5, fd({ m0_title: 'Judul saja' }))).toBeNull()
+      const noAlt = { m0_title: 'T', m0_mediaId: ID, m0_width: '8', m0_height: '6' }
+      expect(applyStep(base, 5, fd(noAlt))).toBeNull()
+      expect(applyStep(base, 5, fd({ ...noAlt, m0_alt: 'a', m0_mediaId: '../x' }))).toBeNull()
+      expect(applyStep(base, 5, fd({ m0_title: 'T', m0_body: 'x'.repeat(4001) }))).toBeNull()
+    })
+    it('kosong semua → mengosongkan halaman manual', () => {
+      const withPage = { ...base, manualPages: [{ title: 'A', body: 'b', image: null }] }
+      expect(applyStep(withPage, 5, fd({}))?.manualPages).toEqual([])
+    })
   })
 })

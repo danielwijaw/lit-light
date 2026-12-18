@@ -3,6 +3,8 @@ import {
   addDays,
   copyToClipboard,
   isMonday,
+  manualPageSchema,
+  MANUAL_PAGE_MAX,
   jakartaDate,
   jam,
   sundayLabel,
@@ -148,5 +150,38 @@ describe('copyToClipboard', () => {
       await copyToClipboard('x', { writeText: async () => Promise.reject(new Error('no')) }),
     ).toBe(false)
     expect(await copyToClipboard('x', undefined)).toBe(false)
+  })
+})
+
+describe('halaman manual warta', () => {
+  const week = {
+    services: [{ label: 'R', time: '09:00', theme: '', scriptureRef: '', preacher: '' }],
+  }
+  it('isi minggu lama tanpa manualPages tetap valid (default kosong)', () => {
+    expect(weekContentSchema.parse(week).manualPages).toEqual([])
+  })
+  it('judul wajib; isi atau foto wajib salah satu; foto butuh deskripsi', () => {
+    const img = {
+      mediaId: '11111111-1111-4111-8111-111111111111',
+      width: 10,
+      height: 10,
+      alt: 'x',
+    }
+    expect(manualPageSchema.safeParse({ title: 'A', body: 'b' }).success).toBe(true)
+    expect(manualPageSchema.safeParse({ title: 'A', body: '', image: img }).success).toBe(true)
+    expect(manualPageSchema.safeParse({ title: '', body: 'b' }).success).toBe(false)
+    expect(manualPageSchema.safeParse({ title: 'A', body: '' }).success).toBe(false)
+    expect(
+      manualPageSchema.safeParse({ title: 'A', body: 'b', image: { ...img, alt: '' } }).success,
+    ).toBe(false)
+    expect(
+      manualPageSchema.safeParse({ title: 'A', body: 'b', image: { ...img, mediaId: 'x' } })
+        .success,
+    ).toBe(false)
+  })
+  it(`maksimal ${MANUAL_PAGE_MAX} halaman`, () => {
+    const pages = Array.from({ length: MANUAL_PAGE_MAX + 1 }, () => ({ title: 'A', body: 'b' }))
+    expect(weekContentSchema.safeParse({ ...week, manualPages: pages }).success).toBe(false)
+    expect(weekContentSchema.safeParse({ ...week, manualPages: pages.slice(1) }).success).toBe(true)
   })
 })

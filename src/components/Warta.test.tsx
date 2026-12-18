@@ -62,6 +62,29 @@ describe('WartaContent', () => {
         { kind: 'dukacita', text: 'Berpulang Opa X' },
         { kind: 'umum', text: 'Kerja bakti' },
       ],
+      manualPages: [
+        {
+          title: 'Sapaan Gembala',
+          body: 'Baris satu\nBaris dua <b>tebal</b>',
+          image: {
+            mediaId: '11111111-1111-4111-8111-111111111111',
+            width: 800,
+            height: 600,
+            alt: 'Jemaat bernyanyi',
+          },
+        },
+        { title: 'Hanya teks', body: 'Isi saja', image: null },
+        {
+          title: 'Hanya foto',
+          body: '',
+          image: {
+            mediaId: '22222222-2222-4222-8222-222222222222',
+            width: 400,
+            height: 400,
+            alt: 'Panitia',
+          },
+        },
+      ],
     })
     await weeks.publishWeek(branch, old)
     const html = renderToStaticMarkup(await WartaContent({ startsOn: old, kertas: 'a5' }))
@@ -70,6 +93,13 @@ describe('WartaContent', () => {
     expect(html).toContain('Adven III')
     expect(html).toContain('Dukacita: ')
     expect(html).toContain('Kerja bakti')
+    expect(html).toContain('Sapaan Gembala')
+    expect(html).toContain('whitespace-pre-line')
+    expect(html).toContain('Baris dua &lt;b&gt;tebal&lt;/b&gt;') // teks polos, bukan HTML
+    expect(html).toContain('src="/media/11111111-1111-4111-8111-111111111111"')
+    expect(html).toContain('alt="Jemaat bernyanyi"')
+    expect(html).toContain('Isi saja')
+    expect(html).toContain('alt="Panitia"')
     expect(html).toContain(`/warta/${now}`)
     expect(html).not.toContain('Petugas pelayanan')
   })

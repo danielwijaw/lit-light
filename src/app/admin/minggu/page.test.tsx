@@ -165,9 +165,56 @@ describe('/admin/minggu (wizard)', () => {
     const five = await wizard({ minggu: '2026-12-14', langkah: '5' })
     expect(five).toContain('/admin/renungan')
     expect(five).toContain('Lanjut ke pokok doa')
+    expect(five).toContain('name="m0_title"')
+    expect(five).toContain('name="m2_file"')
+    expect(five).not.toContain('name="m3_title"')
+    expect(five).not.toContain('Hapus halaman tulisan') // slot kosong: belum ada yang dihapus
+    expect(five).not.toContain('Buang foto ini')
     const six = await wizard({ minggu: '2026-12-14', langkah: '6' })
     expect(six).toContain('/admin/doa')
     expect(six).toContain('>Terbitkan<')
+  })
+  it('langkah 5 memuat halaman manual tersimpan: teks, foto + deskripsi, pilihan buang/hapus', async () => {
+    const ID = '11111111-1111-4111-8111-111111111111'
+    getWeekRecord.mockImplementation(async (_b: string, d: string) =>
+      d === '2026-12-14'
+        ? {
+            startsOn: d,
+            draft: {
+              ...content,
+              manualPages: [
+                {
+                  title: 'Sapaan',
+                  body: 'Shalom',
+                  image: { mediaId: ID, width: 800, height: 600, alt: 'Jemaat' },
+                },
+                { title: 'Teks', body: 'Saja', image: null },
+              ],
+            },
+            published: null,
+            publishedAt: null,
+          }
+        : null,
+    )
+    const html = await wizard({ minggu: '2026-12-14', langkah: '5' })
+    expect(html).toContain('value="Sapaan"')
+    expect(html).toContain('>Shalom</textarea>')
+    expect(html).toContain(`name="m0_mediaId" value="${ID}"`)
+    expect(html).toContain(`src="/media/${ID}"`)
+    expect(html).toContain('Ganti foto')
+    expect(html).toContain('Tambah foto')
+    expect(html).toContain('Buang foto ini')
+    expect(html).toContain('value="Jemaat"')
+    expect(html).toContain('name="m1_hapus"')
+    expect(html).not.toContain('name="m1_mediaId"')
+  })
+  it('galat unggah foto punya pesan sendiri', async () => {
+    for (const [k, t] of [
+      ['foto-format', 'SVG tidak diterima'],
+      ['foto-ukuran', 'maksimal 5 MB'],
+      ['foto-penyimpanan', 'belum disiapkan'],
+    ])
+      expect(await wizard({ langkah: '5', galat: k })).toContain(t)
   })
   it('langkah petugas: daftar dengan status & izin tampil; kosong → petunjuk; pratinjau & WA hanya yang berizin', async () => {
     expect(await wizard({ minggu: '2026-12-14', langkah: '3' })).toContain(

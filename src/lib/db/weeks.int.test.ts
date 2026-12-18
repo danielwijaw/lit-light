@@ -64,6 +64,28 @@ describe('weeks di Postgres sungguhan', () => {
     expect(rec?.startsOn).toBe(start)
   })
 
+  it('halaman manual warta: tersimpan di draf, ikut snapshot terbit, draf baru tidak mengubah yang terbit', async () => {
+    await seedDemo(db.pool, { withAdmin: false })
+    const w = await import('@/lib/data/weeks')
+    const start = '2031-02-03'
+    const page = {
+      title: 'Sapaan Gembala',
+      body: 'Shalom',
+      image: {
+        mediaId: '11111111-1111-4111-8111-111111111111',
+        width: 800,
+        height: 600,
+        alt: 'Jemaat',
+      },
+    }
+    await w.saveWeekDraft(PUSAT, start, { ...draft, manualPages: [page] })
+    expect((await w.getWeekRecord(PUSAT, start))?.draft.manualPages).toEqual([page])
+    await w.publishWeek(PUSAT, start)
+    await w.saveWeekDraft(PUSAT, start, { ...draft, manualPages: [] })
+    expect((await w.getPublishedWeek(PUSAT, start))?.content.manualPages).toEqual([page])
+    expect((await w.getWeekRecord(PUSAT, start))?.draft.manualPages).toEqual([])
+  })
+
   it('daftar minggu terbit untuk arsip warta: terbaru dulu, draf tidak ikut', async () => {
     await seedDemo(db.pool, { withAdmin: false })
     const w = await import('@/lib/data/weeks')

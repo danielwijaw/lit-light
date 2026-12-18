@@ -110,6 +110,30 @@ export async function WartaContent({
 
       <Ibadah week={week} />
 
+      {week.manualPages.map((m) => (
+        <article
+          key={m.title}
+          aria-label={m.title}
+          className="warta-block flex flex-col gap-3 rounded-2xl bg-card p-5"
+        >
+          <h2 className="text-xl font-semibold text-primary">{m.title}</h2>
+          {m.image && (
+            <figure>
+              {/* eslint-disable-next-line @next/next/no-img-element -- sudah WebP dan diperkecil di server */}
+              <img
+                src={`/media/${m.image.mediaId}`}
+                alt={m.image.alt}
+                width={m.image.width}
+                height={m.image.height}
+                loading="lazy"
+                className="h-auto w-full rounded-xl"
+              />
+            </figure>
+          )}
+          {m.body && <p className="whitespace-pre-line text-lg">{m.body}</p>}
+        </article>
+      ))}
+
       {roster.length > 0 && (
         <section aria-labelledby="petugas" className="warta-block rounded-2xl bg-card p-5">
           <h2 id="petugas" className="text-xl font-semibold text-primary">
