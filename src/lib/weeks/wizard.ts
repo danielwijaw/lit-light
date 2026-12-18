@@ -1,19 +1,56 @@
 import { weekContentSchema, type WeekContent, type WeekService } from './content'
 import { ANNOUNCEMENT_SLOTS, SERVICE_SLOTS } from './form'
 
-// Langkah wizard "Siapkan Minggu" (docs/design.md §5b). Langkah petugas hanya menampilkan jadwal dari penatalayanan
-// (tidak menyimpan isian). Renungan dan pokok doa punya halaman sendiri, belum jadi langkah.
+// Langkah wizard "Siapkan Minggu" (docs/design.md §5b, kanvas SiapkanMinggu). Hanya langkah bertanda `saves`
+// menyimpan isian. Petugas hanya menampilkan jadwal dari penatalayanan; Renungan dan Pokok doa punya halaman
+// kelola sendiri (D-33), jadi langkahnya berupa kartu pengantar.
 export const WIZARD_STEPS = [
-  { n: 1, title: 'Ibadah minggu ini', hint: 'Nama minggu, nama ibadah, dan jamnya.' },
-  { n: 2, title: 'Tema, ayat, dan pengkhotbah', hint: 'Untuk tiap ibadah.' },
-  { n: 3, title: 'Lagu dan ikut dari rumah', hint: 'Nomor atau judul lagu, satu per baris.' },
-  { n: 4, title: 'Kabar jemaat', hint: 'Pengumuman, sukacita, dan dukacita.' },
-  { n: 5, title: 'Petugas', hint: 'Diambil otomatis dari jadwal penatalayanan.' },
-  { n: 6, title: 'Pratinjau dan terbitkan', hint: 'Lihat seperti di HP jemaat.' },
+  {
+    n: 1,
+    title: 'Tema dan firman',
+    ask: 'Apa tema dan firman Minggu ini?',
+    saves: true,
+    hint: 'Nama minggu, ibadah dan jamnya, tema, ayat, dan pengkhotbah.',
+  },
+  {
+    n: 2,
+    title: 'Lagu',
+    ask: 'Lagu apa saja Minggu ini?',
+    saves: true,
+    hint: 'Cukup judul atau nomor buku lagu. Lirik tidak perlu, jemaat akan bersiap dari daftar ini.',
+  },
+  {
+    n: 3,
+    title: 'Petugas',
+    ask: 'Siapa yang bertugas Minggu ini?',
+    saves: false,
+    hint: 'Diambil otomatis dari jadwal penatalayanan.',
+  },
+  {
+    n: 4,
+    title: 'Pengumuman dan kabar',
+    ask: 'Ada kabar apa untuk jemaat?',
+    saves: true,
+    hint: 'Pengumuman, sukacita, dan dukacita.',
+  },
+  {
+    n: 5,
+    title: 'Renungan',
+    ask: 'Renungan untuk pekan ini',
+    saves: false,
+    hint: 'Renungan harian ditulis di halamannya sendiri.',
+  },
+  {
+    n: 6,
+    title: 'Pokok doa',
+    ask: 'Pokok doa untuk pekan ini',
+    saves: false,
+    hint: 'Pokok doa dikelola di halaman Doa. Setelah itu minggu ini siap diterbitkan.',
+  },
 ] as const
 export const LAST_STEP = WIZARD_STEPS.length
-/** Langkah yang menyimpan isian (langkah terakhir hanya pratinjau). */
-export const FIELD_STEPS = LAST_STEP - 1
+/** Apakah langkah ini menyimpan isian ke draf. */
+export const savesStep = (step: number) => WIZARD_STEPS[step - 1]?.saves === true
 
 export function clampStep(raw: unknown): number {
   const n = Number(raw)
@@ -39,14 +76,24 @@ export function applyStep(content: WeekContent, step: number, fd: FormData): Wee
     const v = fd.get(name)
     return typeof v === 'string' ? v : ''
   }
+  // Kolom yang tidak dikirim formulir ini tidak mengosongkan isian lama.
+  const keep = (name: string, old: string) => (fd.has(name) ? get(name) : old)
   let next: WeekContent = content
 
   if (step === 1) {
     const services: WeekService[] = []
     for (let i = 0; i < SERVICE_SLOTS; i++) {
       const label = get(`s${i}_label`).trim()
-      if (label)
-        services.push({ ...(content.services[i] ?? EMPTY_SERVICE), label, time: get(`s${i}_time`) })
+      if (!label) continue
+      const old = content.services[i] ?? EMPTY_SERVICE
+      services.push({
+        ...old,
+        label,
+        time: get(`s${i}_time`),
+        theme: keep(`s${i}_theme`, old.theme),
+        scriptureRef: keep(`s${i}_scripture`, old.scriptureRef),
+        preacher: keep(`s${i}_preacher`, old.preacher),
+      })
     }
     next = { ...content, liturgicalName: get('liturgicalName'), services }
   } else if (step === 2) {
@@ -54,19 +101,9 @@ export function applyStep(content: WeekContent, step: number, fd: FormData): Wee
       ...content,
       services: content.services.map((s, i) => ({
         ...s,
-        theme: get(`s${i}_theme`),
-        scriptureRef: get(`s${i}_scripture`),
-        preacher: get(`s${i}_preacher`),
-      })),
-    }
-  } else if (step === 3) {
-    next = {
-      ...content,
-      services: content.services.map((s, i) => ({
-        ...s,
-        songs: get(`s${i}_songs`)
-          .split('\n')
-          .map((l) => l.trim())
+        songs: fd
+          .getAll(`s${i}_song`)
+          .map((l) => String(l).trim())
           .filter(Boolean),
         livestreamUrl: get(`s${i}_live`).trim(),
       })),

@@ -7,7 +7,7 @@ import { getSession } from '@/lib/auth/session'
 import { getChurchProfile } from '@/lib/data/church'
 import { getGrants } from '@/lib/data/grants'
 import { rosterOverview } from '@/lib/data/roster'
-import { getWeekRecord } from '@/lib/data/weeks'
+import { getWeekRecord, lastSungSongs } from '@/lib/data/weeks'
 import { getEnv } from '@/lib/env'
 import { addDays, isMonday, sundayLabel, weekStart, whatsappText } from '@/lib/weeks/content'
 import { initialContent } from '@/lib/weeks/form'
@@ -72,7 +72,12 @@ export default async function SiapkanMinggu({
     church?.serviceTimes ?? [],
   )
   const next = addDays(startsOn, 7)
-  const overview = await rosterOverview(branchId, addDays(startsOn, 6))
+  const [overview, lastSung] = await Promise.all([
+    rosterOverview(branchId, addDays(startsOn, 6)),
+    lengkap || step !== 2
+      ? Promise.resolve(new Map<string, string>())
+      : lastSungSongs(branchId, startsOn),
+  ])
   const publicRoster = overview
     .map((r) => ({
       roleName: r.roleName,
@@ -91,7 +96,9 @@ export default async function SiapkanMinggu({
       : null
 
   return (
-    <main className="mx-auto flex max-w-2xl flex-col gap-6 px-6 py-12">
+    <main
+      className={`mx-auto flex flex-col gap-6 px-6 py-12 ${lengkap ? 'max-w-2xl' : 'max-w-[1240px]'}`}
+    >
       <h1 className="text-2xl font-semibold text-primary">Siapkan Minggu</h1>
       <p className="text-lg">{sundayLabel(startsOn)}</p>
       <nav className="flex gap-4">
@@ -118,7 +125,10 @@ export default async function SiapkanMinggu({
       )}
 
       {wa && (
-        <section aria-labelledby="wa" className="flex flex-col gap-3 rounded-2xl bg-card p-4">
+        <section
+          aria-labelledby="wa"
+          className="flex max-w-2xl flex-col gap-3 rounded-2xl bg-card p-4"
+        >
           <h2 id="wa" className="text-xl font-semibold">
             Teks WhatsApp
           </h2>
@@ -171,6 +181,7 @@ export default async function SiapkanMinggu({
             canPublish={canPublish}
             published={Boolean(record?.published)}
             roster={overview}
+            lastSung={Object.fromEntries(lastSung)}
             preview={{
               church: {
                 name: church?.name ?? 'Lit Light',

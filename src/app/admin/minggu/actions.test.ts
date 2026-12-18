@@ -158,13 +158,13 @@ describe('wizardAction', () => {
     await expect(wizardAction(step(3, { intent: 'prev' }))).rejects.toThrow('langkah=2')
     await expect(wizardAction(step(1, { intent: 'prev' }))).rejects.toThrow('langkah=1')
     await expect(wizardAction(step(2, { intent: 'exit' }))).rejects.toThrow('REDIRECT:/admin')
-    expect(saveWeekDraft).toHaveBeenCalledTimes(3)
+    expect(saveWeekDraft).toHaveBeenCalledTimes(2) // langkah petugas tidak menyimpan
   })
   it('intent asing dianggap lanjut, bukan terbit', async () => {
     await expect(wizardAction(step(1, { intent: 'publish-semua' }))).rejects.toThrow('langkah=2')
     expect(publishWeek).not.toHaveBeenCalled()
   })
-  it('langkah 4 lanjut ke petugas (5), langkah 5 ke pratinjau (6), pratinjau tidak menyimpan isian', async () => {
+  it('langkah 4 lanjut ke renungan (5), lalu pokok doa (6); langkah pengantar tidak menyimpan isian', async () => {
     await expect(wizardAction(step(4, { a0_kind: 'umum', a0_text: 'Hai' }))).rejects.toThrow(
       'langkah=5',
     )
@@ -204,7 +204,9 @@ describe('wizardAction', () => {
             publishedAt: null,
           },
     )
-    await expect(wizardAction(step(2, { s0_theme: 'Baru' }))).rejects.toThrow('langkah=3')
+    await expect(
+      wizardAction(step(1, { s0_label: 'Lama', s0_time: '07:00', s0_theme: 'Baru' })),
+    ).rejects.toThrow('langkah=2')
     expect(saveWeekDraft).toHaveBeenCalledWith(
       'b1',
       MON,

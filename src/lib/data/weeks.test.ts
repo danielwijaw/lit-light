@@ -67,6 +67,24 @@ describe('weeks (mode mock)', () => {
     expect(await w.listPublishedWeeks(DEMO_BRANCHES[1].id)).toEqual([])
   })
 
+  it('lagu terakhir dinyanyikan: hanya minggu terbit sebelum tanggal itu, 12 bulan terakhir', async () => {
+    const w = await load()
+    const song = (s: string[]) => ({ ...draft, services: [{ ...draft.services[0], songs: s }] })
+    await w.saveWeekDraft(PUSAT, '2031-01-06', song(['Hosana', 'Malam Kudus']))
+    await w.publishWeek(PUSAT, '2031-01-06')
+    await w.saveWeekDraft(PUSAT, '2031-03-03', song([' hosana ']))
+    await w.publishWeek(PUSAT, '2031-03-03')
+    await w.saveWeekDraft(PUSAT, '2031-04-07', song(['Draf saja']))
+    await w.saveWeekDraft(PUSAT, '2029-01-01', song(['Terlalu lama']))
+    await w.publishWeek(PUSAT, '2029-01-01')
+    const last = await w.lastSungSongs(PUSAT, '2031-03-10')
+    expect(last.get('hosana')).toBe('2031-03-03')
+    expect(last.get('malam kudus')).toBe('2031-01-06')
+    expect(last.has('draf saja')).toBe(false)
+    expect(last.has('terlalu lama')).toBe(false)
+    expect((await w.lastSungSongs(PUSAT, '2031-03-03')).get('hosana')).toBe('2031-01-06')
+  })
+
   it('menerbitkan minggu tanpa draf → false', async () => {
     expect(await (await load()).publishWeek(PUSAT, '2032-01-05')).toBe(false)
   })

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { weekContentSchema } from './content'
-import { applyStep, clampStep, LAST_STEP, WIZARD_STEPS } from './wizard'
+import { applyStep, clampStep, LAST_STEP, savesStep, WIZARD_STEPS } from './wizard'
 
 const fd = (o: Record<string, string>) => {
   const f = new FormData()
@@ -69,11 +69,22 @@ describe('applyStep', () => {
     expect(applyStep(base, 1, fd({}))).toBeNull()
     expect(applyStep(base, 1, fd({ s0_label: 'X', s0_time: '9.30' }))).toBeNull()
   })
-  it('langkah 2: tema, ayat, pengkhotbah per ibadah', () => {
+  it('langkah 1: tema, ayat, pengkhotbah ikut; kolom yang tidak dikirim tidak mengosongkan isian', () => {
+    const keep = applyStep(base, 1, fd({ s0_label: 'Raya I', s0_time: '07:00' }))
+    expect(keep?.services[0]).toMatchObject({ theme: 'T1', scriptureRef: 'A 1:1', preacher: 'P1' })
     const r = applyStep(
       base,
-      2,
-      fd({ s0_theme: 'Baru', s0_scripture: 'B 2:2', s0_preacher: 'Pdt. X', s1_theme: '' }),
+      1,
+      fd({
+        s0_label: 'Raya I',
+        s0_time: '07:00',
+        s0_theme: 'Baru',
+        s0_scripture: 'B 2:2',
+        s0_preacher: 'Pdt. X',
+        s1_label: 'Raya II',
+        s1_time: '09:30',
+        s1_theme: '',
+      }),
     )
     expect(r?.services[0]).toMatchObject({
       theme: 'Baru',
@@ -82,19 +93,18 @@ describe('applyStep', () => {
       time: '07:00',
     })
     expect(r?.services[1].theme).toBe('')
-    expect(r?.liturgicalName).toBe('Lama')
-    expect(applyStep(base, 2, fd({ s0_theme: 'x'.repeat(121) }))).toBeNull()
+    expect(
+      applyStep(base, 1, fd({ s0_label: 'R', s0_time: '07:00', s0_theme: 'x'.repeat(121) })),
+    ).toBeNull()
   })
-  it('langkah 3: lagu per baris dan tautan https', () => {
-    const r = applyStep(
-      base,
-      3,
-      fd({ s0_songs: ' A \n\nB', s0_live: ' https://youtu.be/abcdefghijk ', s1_songs: '' }),
-    )
+  it('langkah 2: lagu per baris (kosong dibuang) dan tautan https', () => {
+    const f = fd({ s0_live: ' https://youtu.be/abcdefghijk ' })
+    for (const v of [' A ', '', 'B']) f.append('s0_song', v)
+    const r = applyStep(base, 2, f)
     expect(r?.services[0].songs).toEqual(['A', 'B'])
     expect(r?.services[0].livestreamUrl).toBe('https://youtu.be/abcdefghijk')
     expect(r?.services[1].songs).toEqual([])
-    expect(applyStep(base, 3, fd({ s0_live: 'http://x.test' }))).toBeNull()
+    expect(applyStep(base, 2, fd({ s0_live: 'http://x.test' }))).toBeNull()
   })
   it('langkah 4: kabar jemaat; jenis salah → null; kosong menghapus semua', () => {
     const r = applyStep(
@@ -106,11 +116,13 @@ describe('applyStep', () => {
     expect(applyStep(base, 4, fd({}))?.announcements).toEqual([])
     expect(applyStep(base, 4, fd({ a0_kind: 'iklan', a0_text: 'x' }))).toBeNull()
   })
-  it('langkah pratinjau tidak mengubah isi; nilai berkas diabaikan', () => {
-    expect(applyStep(base, 5, fd({}))).toEqual(base)
-    const f = fd({})
+  it('langkah tanpa isian tidak mengubah isi; nilai berkas diabaikan', () => {
+    for (const n of [3, 5, 6]) expect(applyStep(base, n, fd({}))).toEqual(base)
+    expect(savesStep(1) && savesStep(2) && savesStep(4)).toBe(true)
+    expect(savesStep(3) || savesStep(5) || savesStep(6) || savesStep(9)).toBe(false)
+    const f = fd({ s0_label: 'Raya I', s0_time: '07:00' })
     f.set('s0_theme', new File(['x'], 'x.txt'))
-    expect(applyStep(base, 2, f)?.services[0].theme).toBe('')
+    expect(applyStep(base, 1, f)?.services[0].theme).toBe('')
   })
 })
 

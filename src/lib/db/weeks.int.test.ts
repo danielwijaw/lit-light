@@ -79,6 +79,21 @@ describe('weeks di Postgres sungguhan', () => {
     expect((await w.listPublishedWeeks(PUSAT, 1)).length).toBe(1)
   })
 
+  it('lagu terakhir dinyanyikan dari minggu terbit 12 bulan terakhir', async () => {
+    await seedDemo(db.pool, { withAdmin: false })
+    const w = await import('@/lib/data/weeks')
+    const song = (s: string[]) => ({ ...draft, services: [{ ...draft.services[0], songs: s }] })
+    await w.saveWeekDraft(PUSAT, '2031-01-06', song(['Hosana']))
+    await w.publishWeek(PUSAT, '2031-01-06')
+    await w.saveWeekDraft(PUSAT, '2031-03-03', song(['hosana ']))
+    await w.publishWeek(PUSAT, '2031-03-03')
+    await w.saveWeekDraft(PUSAT, '2029-01-01', song(['Lama']))
+    await w.publishWeek(PUSAT, '2029-01-01')
+    const last = await w.lastSungSongs(PUSAT, '2031-03-10')
+    expect(last.get('hosana')).toBe('2031-03-03')
+    expect(last.has('lama')).toBe(false)
+  })
+
   it('basis data menolak minggu yang bukan Senin', async () => {
     await seedDemo(db.pool, { withAdmin: false })
     await expect(

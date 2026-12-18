@@ -45,6 +45,10 @@ function Glyphs({ time }: { time: string }) {
   )
 }
 
+/** Bagian yang sedang diisi di wizard Siapkan Minggu (pratinjau pengurus): diberi garis kuning. */
+export type Highlight = 'tema' | 'lagu' | 'petugas' | 'kabar'
+const HL = 'outline outline-2 outline-offset-[3px] outline-accent rounded-md'
+
 const btn =
   'press inline-flex min-h-[48px] flex-1 items-center justify-center gap-[0.4444rem] rounded-[0.7778rem] px-[0.8889rem] text-px16 font-bold'
 
@@ -72,9 +76,11 @@ export function MingguIni(props: {
   branches?: string[]
   /** Hanya untuk pratinjau pengurus (memperlihatkan nama yang akan tampil publik); beranda sendiri tidak memuatnya. */
   roster?: { roleName: string; names: string[] }[]
+  highlight?: Highlight
 }) {
   const { church, startsOn, week, menu = [], welcome, agenda = [], devotional = null } = props
-  const { birthdays = [], komselCount = 0, branches = [], roster = [] } = props
+  const { birthdays = [], komselCount = 0, branches = [], roster = [], highlight } = props
+  const hl = (k: Highlight) => (highlight === k ? HL : '')
 
   const slots = week
     ? week.services.map((s) => ({ time: s.time, label: s.label }))
@@ -122,7 +128,7 @@ export function MingguIni(props: {
           </div>
 
           {lead && (lead.theme || lead.scriptureRef || lead.preacher) && (
-            <div className="flex flex-col gap-[0.3333rem]">
+            <div className={`flex flex-col gap-[0.3333rem] ${hl('tema')}`}>
               {lead.theme && (
                 <p className="text-px26 font-extrabold leading-tight text-white">{lead.theme}</p>
               )}
@@ -149,7 +155,7 @@ export function MingguIni(props: {
           </div>
 
           {songs.length > 0 && (
-            <div>
+            <div className={hl('lagu')}>
               <h2 className="mb-[0.3333rem] text-px15 font-normal text-board-muted">
                 Lagu pujian minggu ini
               </h2>
@@ -191,7 +197,7 @@ export function MingguIni(props: {
         </section>
 
         {roster.length > 0 && (
-          <section aria-labelledby="petugas" className={sec}>
+          <section aria-labelledby="petugas" className={`${sec} ${hl('petugas')}`}>
             <h2 id="petugas" className={h2}>
               Petugas Minggu ini
             </h2>
@@ -286,7 +292,7 @@ export function MingguIni(props: {
         )}
 
         {hasKabar && (
-          <section aria-labelledby="kabar" className={sec}>
+          <section aria-labelledby="kabar" className={`${sec} ${hl('kabar')}`}>
             <h2 id="kabar" className={h2}>
               Kabar jemaat
             </h2>

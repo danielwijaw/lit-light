@@ -14,6 +14,7 @@ vi.mock('@/lib/data/church', () => ({ getChurchProfile: async () => DEMO_CHURCH 
 vi.mock('@/lib/data/weeks', () => ({
   getPrimaryBranchId: async () => 'b1',
   getWeekRecord: (...a: unknown[]) => getWeekRecord(...a),
+  lastSungSongs: async () => new Map([['terang dunia', '2026-12-07']]),
 }))
 vi.mock('@/lib/data/pages', () => ({
   listMenu: async () => [{ slug: 'tentang-kami', title: 'Tentang Kami' }],
@@ -146,21 +147,30 @@ describe('/admin/minggu (wizard)', () => {
       published: null,
       publishedAt: null,
     })
+    const one = await wizard({ minggu: '2026-12-14', langkah: '1' })
+    expect(one).toContain('name="s0_theme"')
+    expect(one).toContain('name="s1_preacher"')
     const two = await wizard({ minggu: '2026-12-14', langkah: '2' })
-    expect(two).toContain('name="s0_theme"')
-    expect(two).toContain('name="s1_preacher"')
+    expect(two).toContain('name="s0_song"')
+    expect(two).toContain('Hapus lagu 1')
+    expect(two).toContain('Tambah lagu')
+    expect(two).toContain('Pernah dinyanyikan')
+    expect(two).toContain('terakhir Minggu, 13 Desember 2026')
+    expect(two).toContain('name="s1_live"')
     expect(two).toContain('Kembali')
-    const three = await wizard({ minggu: '2026-12-14', langkah: '3' })
-    expect(three).toContain('name="s0_songs"')
-    expect(three).toContain('name="s1_live"')
+    expect(two).toContain('Lanjut ke petugas')
     const four = await wizard({ minggu: '2026-12-14', langkah: '4' })
     expect(four).toContain('name="a4_text"')
-    expect(four).not.toContain('Lanjut ke pratinjau')
     expect(four).toContain('Sukacita')
-    expect(await wizard({ minggu: '2026-12-14', langkah: '5' })).toContain('Lanjut ke pratinjau')
+    const five = await wizard({ minggu: '2026-12-14', langkah: '5' })
+    expect(five).toContain('/admin/renungan')
+    expect(five).toContain('Lanjut ke pokok doa')
+    const six = await wizard({ minggu: '2026-12-14', langkah: '6' })
+    expect(six).toContain('/admin/doa')
+    expect(six).toContain('>Terbitkan<')
   })
   it('langkah petugas: daftar dengan status & izin tampil; kosong → petunjuk; pratinjau & WA hanya yang berizin', async () => {
-    expect(await wizard({ minggu: '2026-12-14', langkah: '5' })).toContain(
+    expect(await wizard({ minggu: '2026-12-14', langkah: '3' })).toContain(
       'Belum ada petugas dijadwalkan',
     )
     rosterOverview.mockResolvedValue([
@@ -196,7 +206,7 @@ describe('/admin/minggu (wizard)', () => {
         ],
       },
     ])
-    const html = await wizard({ minggu: '2026-12-14', langkah: '5' })
+    const html = await wizard({ minggu: '2026-12-14', langkah: '3' })
     expect(rosterOverview).toHaveBeenCalledWith('b1', '2026-12-20')
     expect(html).toContain('Budi Santoso · Bersedia · tampil di situs')
     expect(html).toContain('Ani Wijaya · Belum konfirmasi · tidak ditampilkan')
@@ -208,6 +218,7 @@ describe('/admin/minggu (wizard)', () => {
       published: content,
       publishedAt: 'x',
     })
+    expect(await wizard({ minggu: '2026-12-14', langkah: '3' })).toContain('outline-accent')
     const preview = await wizard({ minggu: '2026-12-14', langkah: '6' })
     expect(preview).toContain('Petugas Minggu ini')
     expect(preview).toContain('Budi S.')
@@ -232,6 +243,7 @@ describe('/admin/minggu (wizard)', () => {
     expect(html).toContain('Belum terlihat oleh jemaat')
     expect(html).toContain('>Terbitkan<')
     expect(html).not.toContain('Simpan dan keluar')
+    expect(html).not.toContain('outline-accent')
   })
   it('pratinjau: sudah terbit → "Terbitkan perubahan"; tanpa week.publish → catatan', async () => {
     getWeekRecord.mockResolvedValue({

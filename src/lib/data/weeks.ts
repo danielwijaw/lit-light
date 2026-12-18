@@ -145,3 +145,43 @@ export async function listPublishedWeeks(
     liturgicalName: x.liturgical_name ? String(x.liturgical_name) : '',
   }))
 }
+
+/**
+ * Kapan tiap lagu terakhir dinyanyikan pada minggu terbit sebelum `before` (12 bulan terakhir), untuk catatan
+ * "Pernah dinyanyikan" di wizard. Kunci = judul huruf kecil.
+ */
+export async function lastSungSongs(
+  branchId: string,
+  before: string,
+): Promise<Map<string, string>> {
+  const since = new Date(`${before}T00:00:00Z`)
+  since.setUTCFullYear(since.getUTCFullYear() - 1)
+  const from = since.toISOString().slice(0, 10)
+  let weeks: { startsOn: string; content: WeekContent }[]
+  if (getEnv().USE_MOCK_DATA) {
+    ensureMockSeed()
+    weeks = [...mock.entries()]
+      .filter(([k, w]) => k.startsWith(`${branchId}|`) && w.published)
+      .map(([, w]) => ({ startsOn: w.startsOn, content: w.published as WeekContent }))
+  } else {
+    const r = await getPool().query(
+      `SELECT starts_on::text AS starts_on, published FROM weeks
+        WHERE branch_id = $1 AND published IS NOT NULL AND starts_on >= $2 AND starts_on < $3`,
+      [branchId, from, before],
+    )
+    weeks = r.rows.map((x) => ({
+      startsOn: String(x.starts_on),
+      content: weekContentSchema.parse(x.published),
+    }))
+  }
+  const last = new Map<string, string>()
+  for (const w of weeks) {
+    if (w.startsOn >= before || w.startsOn < from) continue
+    for (const svc of w.content.services)
+      for (const song of svc.songs) {
+        const k = song.trim().toLowerCase()
+        if ((last.get(k) ?? '') < w.startsOn) last.set(k, w.startsOn)
+      }
+  }
+  return last
+}

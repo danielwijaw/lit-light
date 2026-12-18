@@ -11,7 +11,7 @@ import { getGrants } from '@/lib/data/grants'
 import { getWeekRecord, publishWeek, saveWeekDraft } from '@/lib/data/weeks'
 import { addDays, isMonday } from '@/lib/weeks/content'
 import { initialContent, parseWeekForm } from '@/lib/weeks/form'
-import { applyStep, clampStep, FIELD_STEPS, LAST_STEP } from '@/lib/weeks/wizard'
+import { applyStep, clampStep, savesStep, LAST_STEP } from '@/lib/weeks/wizard'
 
 const BACK = '/admin/minggu'
 
@@ -79,7 +79,7 @@ export async function wizardAction(formData: FormData) {
     throw e
   }
 
-  if (step <= FIELD_STEPS) {
+  if (savesStep(step)) {
     const [record, previous, church] = await Promise.all([
       getWeekRecord(branchId, startsOn),
       getWeekRecord(branchId, addDays(startsOn, -7)),

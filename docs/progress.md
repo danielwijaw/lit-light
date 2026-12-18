@@ -5,9 +5,9 @@
 
 ## 0. Resume
 
-- **Status (18 Des 2026):** Fase 0–8 selesai di kode (kecuali sisa kecil di bawah); `pnpm verify` hijau (945 tes, coverage 96,6%). Commit lokal, belum ada push. Sedang **Fase 9: tampilan 1:1 dengan kanvas desain v2** (D-62). 9a–9g selesai (token, font, ukuran huruf, gerak, profil gereja + tema, komsel, beranda arah A, halaman publik lain). Dokumen sudah selaras dengan kanvas (`design.md` §2–4a, §8).
+- **Status (18 Des 2026):** Fase 0–8 selesai di kode (kecuali sisa kecil di bawah); `pnpm verify` hijau (949 tes, coverage 96,6%). Commit lokal, belum ada push. Sedang **Fase 9: tampilan 1:1 dengan kanvas desain v2** (D-62). 9a–9h selesai (token, font, ukuran huruf, gerak, profil gereja + tema, komsel, beranda arah A, halaman publik lain). Dokumen sudah selaras dengan kanvas (`design.md` §2–4a, §8).
 - **Demo:** `USE_MOCK_DATA=true` di `.env.local` (sudah) → `pnpm build && pnpm start` → `/admin`: masuk `admin@demo.litlight.test` / `demo-lit-light-2026` (ditampilkan juga di halaman masuk saat mode mock). Diuji manual di browser: salah sandi, masuk, dasbor, keluar.
-- **Tugas berikutnya:** Fase 9, urut: **9h** Siapkan Minggu 3 kolom → 9i → … → 9k (daftar di §2). Tiap fase: pasang tampilan dari artboard, banding berdampingan, `pnpm verify`, commit lokal. Fase 9 belum selesai: 9h–9k. `PublicHeader`/`PublicFooter` (header Aa+menu, footer) siap dipakai halaman publik lain di 9e; footer global di `layout.tsx` disembunyikan di beranda lewat `body:has([data-home])`. `countActiveKomsel` belum ada; di 9d hitung dari `listActiveKomsel()` (ada di `getPublicKomsel`). Profil gereja (kota, alamat, jam kantor, WA kantor, penyambut, `logoPath`) dan `theme` sudah ada di `getChurchProfile()`; tinggal ditampilkan di 9d. Kelas gerak `.press`/`.press-sm`/`.stagger`/`.pop` sudah ada, tinggal dipasang di komponen 9d–9i.
+- **Tugas berikutnya:** Fase 9, urut: **9i** wizard awal (Pilih warna, Susun halaman, kartu "Lanjutkan persiapan situs") → 9j → … → 9k (daftar di §2). Tiap fase: pasang tampilan dari artboard, banding berdampingan, `pnpm verify`, commit lokal. Fase 9 belum selesai: 9i–9k. `PublicHeader`/`PublicFooter` (header Aa+menu, footer) siap dipakai halaman publik lain di 9e; footer global di `layout.tsx` disembunyikan di beranda lewat `body:has([data-home])`. `countActiveKomsel` belum ada; di 9d hitung dari `listActiveKomsel()` (ada di `getPublicKomsel`). Profil gereja (kota, alamat, jam kantor, WA kantor, penyambut, `logoPath`) dan `theme` sudah ada di `getChurchProfile()`; tinggal ditampilkan di 9d. Kelas gerak `.press`/`.press-sm`/`.stagger`/`.pop` sudah ada, tinggal dipasang di komponen 9d–9i.
 - **Sisa kecil di luar Fase 9:** petugas di warta, anak → family tree, cetak surat/sertifikat, nikah di warta, push ke pengurus, opsi satu rumah tangga, OG image beranda/renungan, cache offline, UI kelola peran (agar perubahan peran masuk audit), push untuk usulan maker-checker.
 - **Penghalang rilis v1.0 (owner men-tag):** wizard awal di UI (9i), penyimpanan berkas (9j, juga membuka 6c warta manual), Playwright e2e belum pernah dijalankan, CI GitHub belum terbukti hijau, SW/push belum diuji di perangkat.
 - **Menunggu owner:** (1) setelah repo dibuat di GitHub: isi About (deskripsi "Pelita kecil untuk gereja kecil — aplikasi gereja open source untuk gereja kecil di Indonesia", topics: `church`, `gereja`, `church-management`, `nextjs`, `neon`, `pwa`, `indonesia`, `open-source`), unggah `assets/brand/social-preview.png` di Settings → Social preview, (2) pertanyaan terbuka §3 (tidak memblokir Fase 0; nomor 6–7 perlu dijawab sebelum Fase 1).
@@ -166,7 +166,7 @@
   - [x] 9e Halaman publik lain 1:1: Pertama kali + kartu tamu, Keuangan, Renungan huruf besar, Ajukan pelayanan (G8–G11)
   - [x] 9f Keluaran: Warta story, Tayang 16:9, halaman Sudah terbit (G12, G13, G15)
   - [x] 9g Kerangka admin 1:1 (sidebar, kartu, lencana) + Masuk; semua layar admin lain ikut (G16, G17)
-  - [ ] 9h Siapkan Minggu 3 kolom + 6 langkah + pratinjau HP + simpan otomatis (G14)
+  - [x] 9h Siapkan Minggu 3 kolom + 6 langkah + pratinjau HP + simpan otomatis (G14)
   - [ ] 9i Wizard awal "Persiapan situs" 5 langkah (termasuk Pilih warna) + Susun halaman 1:1 (G18, G19); menutup penghalang v1.0 "wizard awal"
   - [ ] 9j Penyimpanan berkas + unggah foto + slot foto + warta manual 6c (G20)
   - [ ] 9k Audit akhir: banding berdampingan semua 15 artboard, aksesibilitas, E2E Playwright pertama
@@ -211,6 +211,7 @@
 - 2026-12-17 — Halaman tambahan v1 (D-32): blok, template, `/[slug]`, menu, editor admin, migrasi 007; 280+ tes, diuji di browser (tambah blok, terbit tertahan bila belum lengkap, terbit memperbarui halaman publik).
 - 2026-12-18 — Keuangan 7d (D-60): laporan gabungan lintas cabang + CSV; 831 tes, coverage 96.7%. Fase 7 selesai.
 - 2026-12-18 — Dokumen diselaraskan dengan kanvas (huruf sangat besar 22px, Barlow/Literata, status Resume) + aturan gerak D-63 (`design.md` §4a, fase 9a2).
+- 2026-12-18 — 9h selesai: wizard Siapkan Minggu 3 kolom, 6 langkah baru (`wizard.ts`), `SongList`, `lastSungSongs`, prop `highlight` di `MingguIni`; 949 tes; dicek di browser 1400 px (mobile belum).
 - 2026-12-18 — 9g selesai: sidebar admin (`admin/layout.tsx`, `AdminNav`), dasbor kartu, Masuk/Verifikasi `AuthShell`; dicek di browser 1280/390 px; 945 tes, coverage 96,7%.
 - 2026-12-18 — 9f selesai: story warta per kelompok kartu (tema gereja), Tayang sesuai kanvas (+F layar penuh), `/admin/minggu/terbit` 3 kartu; 941 tes, coverage 96,6%.
 - 2026-12-18 — 9e selesai: Pertama kali (5 tanya-jawab, chip minat), Keuangan (kartu laporan, batang, Unduh/Salin), Renungan (A/A/A, kolom `prayer`, migrasi 029), Ajukan satu halaman; foto menunggu 9j; 935 tes, coverage 96,6%.
