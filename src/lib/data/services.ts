@@ -2,14 +2,13 @@ import { randomUUID } from 'node:crypto'
 import { getPool } from '@/lib/db/client'
 import { hashToken, newToken } from '@/lib/devices/token'
 import { getEnv } from '@/lib/env'
+import { getRetention } from '@/lib/data/retention'
 import { setMemberMilestone } from '@/lib/data/members'
 import {
   DEFAULT_TYPES,
   isClosed,
   KIND_FIELD,
   NEXT_STATUS,
-  REQUEST_CLOSED_RETENTION_DAYS,
-  REQUEST_OPEN_RETENTION_MONTHS,
   REQUEST_THROTTLE_PER_MINUTE,
   type RequestInput,
   type RequestStatus,
@@ -291,7 +290,7 @@ export async function createRequest(
   if (!type || !type.active) return { status: 'not_found' }
   const token = newToken()
   const tokenHash = hashToken(token)
-  const purgeAfter = addMonths(now, REQUEST_OPEN_RETENTION_MONTHS)
+  const purgeAfter = addMonths(now, (await getRetention(branchId)).requestOpenMonths)
   if (isMock()) {
     const recent = requests.filter(
       (r) => r.branchId === branchId && now.getTime() - Date.parse(r.createdAt) < 60_000,
@@ -430,7 +429,7 @@ export async function setRequestStatus(
   if (!NEXT_STATUS[cur.status].includes(status)) return 'bad_transition'
   if (status === 'dijadwalkan' && !scheduledOn) return 'need_date'
   const closing = isClosed(status)
-  const purge = addDays(now, REQUEST_CLOSED_RETENTION_DAYS)
+  const purge = addDays(now, (await getRetention(branchId)).requestClosedDays)
   if (isMock()) {
     const r = requests.find((x) => x.id === id)!
     r.status = status

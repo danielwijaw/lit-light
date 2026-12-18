@@ -1,13 +1,16 @@
 import Link from 'next/link'
 import { connection } from 'next/server'
 import { getChurchProfile } from '@/lib/data/church'
-import { GUEST_RETENTION_MONTHS } from '@/lib/guests/schema'
-import { PRAYER_CLOSED_RETENTION_DAYS, PRAYER_OPEN_RETENTION_MONTHS } from '@/lib/prayer/schema'
+import { getRetention } from '@/lib/data/retention'
+import { getPrimaryBranchId } from '@/lib/data/weeks'
+import { RETENTION_DEFAULTS } from '@/lib/retention/schema'
 
 /** Kebijakan Privasi (template): nama gereja diisi otomatis; masa simpan diambil dari konstanta kode. */
 export async function PrivasiContent() {
   await connection()
   const church = (await getChurchProfile())?.name ?? 'gereja kami'
+  const branchId = await getPrimaryBranchId()
+  const r = branchId ? await getRetention(branchId) : RETENTION_DEFAULTS
   return (
     <main className="mx-auto flex max-w-2xl flex-col gap-6 px-6 py-16 text-lg">
       <h1 className="text-3xl font-semibold text-primary">Kebijakan Privasi</h1>
@@ -45,10 +48,14 @@ export async function PrivasiContent() {
         <h2 className="text-2xl font-semibold text-primary">Berapa lama disimpan</h2>
         <ul className="list-disc pl-6">
           <li>
-            Permohonan doa dihapus otomatis {PRAYER_CLOSED_RETENTION_DAYS} hari setelah ditutup, dan
-            paling lama {PRAYER_OPEN_RETENTION_MONTHS} bulan bila tidak ditutup.
+            Permohonan doa dihapus otomatis {r.prayerClosedDays} hari setelah ditutup, dan paling
+            lama {r.prayerOpenMonths} bulan bila tidak ditutup.
           </li>
-          <li>Kartu tamu dihapus otomatis setelah {GUEST_RETENTION_MONTHS} bulan.</li>
+          <li>Kartu tamu dihapus otomatis setelah {r.guestMonths} bulan.</li>
+          <li>
+            Pengajuan layanan dihapus otomatis {r.requestClosedDays} hari setelah selesai, dan
+            paling lama {r.requestOpenMonths} bulan bila tidak ditutup.
+          </li>
           <li>
             Data jemaat disimpan selama Anda terdaftar, dan dihapus atau dianonimkan bila diminta.
           </li>

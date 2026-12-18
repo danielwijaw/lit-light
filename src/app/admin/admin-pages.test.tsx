@@ -125,6 +125,7 @@ describe('/admin', () => {
     const off = renderToStaticMarkup(await AdminHome())
     expect(off).toContain('verifikasi dua langkah')
     expect(off).toContain('belum aktif')
+    expect(off).toContain('/admin/retensi')
     getSession.mockResolvedValue({ user: { id: 'u1', name: 'Budi', twoFactorEnabled: true } })
     const on = renderToStaticMarkup(await AdminHome())
     expect(on).not.toContain('verifikasi dua langkah')

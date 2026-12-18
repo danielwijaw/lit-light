@@ -89,6 +89,13 @@ export default async function AdminHome() {
           </Link>{' '}
           — MFA {mfaOn ? 'aktif ✓' : 'belum aktif'}
         </p>
+        {can(user, 'user.manage', null) && (
+          <p>
+            <Link className="underline" href="/admin/retensi">
+              Masa simpan data
+            </Link>
+          </p>
+        )}
       </section>
 
       {church ? (

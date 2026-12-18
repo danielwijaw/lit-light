@@ -1,3 +1,4 @@
+import { recordAudit } from '@/lib/data/audit'
 import { listPublishedDevotionals } from '@/lib/data/devotionals'
 import { purgeExpiredGuests } from '@/lib/data/guests'
 import { purgeExpiredPrayer } from '@/lib/data/prayer'
@@ -25,6 +26,13 @@ export async function runDaily(now = new Date()): Promise<DailyResult> {
     await purgeExpiredPrayer(now),
     await purgeExpiredRequests(now),
   ]
+  // Jejak penghapusan otomatis (hanya jumlah, tanpa data pribadi); tanpa pelaku karena dijalankan sistem.
+  if (guestsPurged + prayerPurged + requestsPurged > 0)
+    await recordAudit({
+      actorUserId: null,
+      action: 'retention.purged',
+      details: { guests: guestsPurged, prayer: prayerPurged, requests: requestsPurged },
+    })
   let devotionalPush = 'none'
   const branchId = await getPrimaryBranchId()
   if (branchId) {

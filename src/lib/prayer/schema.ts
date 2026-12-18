@@ -9,9 +9,6 @@ export const PRAYER_STATUS_LABELS: Record<PrayerStatus, string> = {
   ditutup: 'Ditutup',
 }
 
-/** Retensi (docs/security.md §4): dihapus 90 hari setelah ditutup; yang tak pernah ditutup, 12 bulan sejak masuk. */
-export const PRAYER_CLOSED_RETENTION_DAYS = 90
-export const PRAYER_OPEN_RETENTION_MONTHS = 12
 /** Batas global per cabang per menit (pengganti rate limit per IP agar IP tidak disimpan). */
 export const PRAYER_THROTTLE_PER_MINUTE = 10
 

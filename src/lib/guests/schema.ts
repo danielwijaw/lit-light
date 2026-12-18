@@ -45,8 +45,6 @@ export const guestInputSchema = z.object({
 })
 export type GuestInput = z.infer<typeof guestInputSchema>
 
-/** Retensi bawaan kartu tamu: 12 bulan (docs/security.md §4). */
-export const GUEST_RETENTION_MONTHS = 12
 /** Tamu yang belum dihubungi lebih dari ini ditandai di antrean (spec §4.11). */
 export const FOLLOW_UP_DAYS = 7
 /** Batas global per cabang per menit — pengganti rate limit per IP agar IP tidak disimpan. */

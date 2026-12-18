@@ -49,9 +49,6 @@ export function leadTimeShort(
 
 export const isClosed = (s: RequestStatus) => s === 'selesai' || s === 'ditolak'
 
-/** Retensi (docs/security.md §4): 90 hari setelah ditutup; yang tak pernah ditutup, 12 bulan sejak masuk. */
-export const REQUEST_CLOSED_RETENTION_DAYS = 90
-export const REQUEST_OPEN_RETENTION_MONTHS = 12
 /** Batas global per cabang per menit (pengganti rate limit per IP agar IP tidak disimpan). */
 export const REQUEST_THROTTLE_PER_MINUTE = 10
 

@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import { getPool } from '@/lib/db/client'
 import { getEnv } from '@/lib/env'
+import { getRetention } from '@/lib/data/retention'
 import {
-  GUEST_RETENTION_MONTHS,
   GUEST_THROTTLE_PER_MINUTE,
   type GuestInput,
   type GuestStatus,
@@ -44,7 +44,7 @@ export async function createGuest(
   input: GuestInput,
   now = new Date(),
 ): Promise<'ok' | 'throttled'> {
-  const purgeAfter = addMonths(now, GUEST_RETENTION_MONTHS)
+  const purgeAfter = addMonths(now, (await getRetention(branchId)).guestMonths)
 
   if (getEnv().USE_MOCK_DATA) {
     const recent = mock.filter(

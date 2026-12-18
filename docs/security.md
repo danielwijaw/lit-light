@@ -49,7 +49,7 @@ Setiap gereja yang memasang Lit Light adalah **pengendali data**; proyek open so
 
 **Otorisasi (terimplementasi):** `can(user, permission, branchId)` di `src/lib/auth/permissions.ts` (deny-by-default, peran tak dikenal ditolak, konten lintas cabang hanya Admin Gereja); helper `authorize()` di `src/lib/auth/authorize.ts` menjalankan authn → authz, mencatat penolakan (`authz.denied`) lalu melempar `ForbiddenError` (fail-closed). Grant dibaca dari `user_roles` (constraint DB: Admin Gereja lintas cabang, peran lain satu cabang, tanpa duplikat). Matriks: `spec.md` §2a. Setiap Server Action: authn → `can(user, permission, branchId)` → zod → eksekusi → audit. RLS Postgres (`app.user_id`, `app.branch_ids` di-set per transaksi) sebagai lapisan kedua.
 
-**Audit log (terimplementasi):** tabel `audit_log` **append-only** (trigger menolak UPDATE/DELETE/TRUNCATE; diuji), tanpa FK ke akun sehingga jejak bertahan setelah akun dihapus. `recordAudit()` (`src/lib/data/audit.ts`) memvalidasi zod: format aksi `domain.nama_aksi`, rincian hanya nilai primitif, dan **menolak kunci yang terlihat seperti data pribadi** (nama, email, telepon, alamat, dll). Sudah tercatat: `auth.login`, `auth.login_failed` (tanpa email), `auth.logout`, `authz.denied`. Pembacaan butuh `audit.read` (Admin Gereja). Yang belum: retensi/pengarsipan, dan pencatatan aksi data (menunggu modulnya).
+**Audit log (terimplementasi):** tabel `audit_log` **append-only** (trigger menolak UPDATE/DELETE/TRUNCATE; diuji), tanpa FK ke akun sehingga jejak bertahan setelah akun dihapus. `recordAudit()` (`src/lib/data/audit.ts`) memvalidasi zod: format aksi `domain.nama_aksi`, rincian hanya nilai primitif, dan **menolak kunci yang terlihat seperti data pribadi** (nama, email, telepon, alamat, dll). Sudah tercatat: `auth.login`, `auth.login_failed` (tanpa email), `auth.logout`, `authz.denied`. Pembacaan butuh `audit.read` (Admin Gereja). Sejak 8c juga: `auth.mfa_*`, `retention.purged`, `retention.settings_saved`, dan aksi data per modul.
 
 **Data pribadi & persetujuan:**
 - Tidak ada NIK/KK/KTP (nomor maupun scan).
@@ -111,11 +111,11 @@ Setiap gereja yang memasang Lit Light adalah **pengendali data**; proyek open so
 - [x] Catatan persetujuan per tujuan + penarikan (D-35; pemakaian sebagai filter publik menyusul)
 - [x] Persetujuan orang tua/wali untuk data anak (D-35: wali harus tertaut di family tree)
 - [x] Ekspor & hapus/anonimkan data satu jemaat (D-37)
-- [ ] Audit log data jemaat, keuangan, QRIS/rekening, role
+- [x] Audit log data jemaat, keuangan, QRIS/rekening, MFA, retensi (ditinjau 8c: semua aksi pengurus mencatat audit). Catatan: peran (`user_roles`) belum punya antarmuka, jadi diubah lewat seed/SQL dan belum terjejak; audit baru ada saat antarmuka peran dibuat
 - [x] MFA (TOTP) tersedia di `/admin/keamanan` (QR + kode cadangan, konfirmasi kode, matikan dengan kata sandi; audit `auth.mfa_enabled/disabled`) + pengingat & lencana untuk Admin Gereja/Bendahara di dasbor (dianjurkan, tidak wajib)
 - [ ] Panduan backup & restore (ekspor di luar Neon; restore Neon hanya 6 jam)
 - [ ] Template notifikasi insiden (selaras PP 33/2026)
-- [ ] Pengaturan retensi (termasuk hapus otomatis permohonan doa & kartu tamu)
+- [x] Pengaturan retensi per cabang `/admin/retensi` (`user.manage`; batas atas 12 bln/365 hari, hanya bisa mempersingkat; berlaku untuk data baru; tertera di `/privasi`). Hapus otomatis oleh cron harian dicatat `retention.purged` (hanya jumlah)
 - [ ] Checklist pendaftaran PSE di panduan instalasi
 
 ## 8. Temuan & pengecualian

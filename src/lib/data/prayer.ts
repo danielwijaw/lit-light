@@ -1,9 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import { getPool } from '@/lib/db/client'
 import { getEnv } from '@/lib/env'
+import { getRetention } from '@/lib/data/retention'
 import {
-  PRAYER_CLOSED_RETENTION_DAYS,
-  PRAYER_OPEN_RETENTION_MONTHS,
   PRAYER_THROTTLE_PER_MINUTE,
   type PrayerInput,
   type PrayerStatus,
@@ -42,7 +41,7 @@ export async function createPrayer(
   input: PrayerInput,
   now = new Date(),
 ): Promise<'ok' | 'throttled'> {
-  const purgeAfter = addMonths(now, PRAYER_OPEN_RETENTION_MONTHS)
+  const purgeAfter = addMonths(now, (await getRetention(branchId)).prayerOpenMonths)
   if (getEnv().USE_MOCK_DATA) {
     const recent = mock.filter(
       (p) => p.branchId === branchId && now.getTime() - Date.parse(p.createdAt) < 60_000,
@@ -126,7 +125,7 @@ export async function setPrayerStatus(
   now = new Date(),
 ): Promise<boolean> {
   const closing = status === 'ditutup'
-  const purgeAfter = addDays(now, PRAYER_CLOSED_RETENTION_DAYS)
+  const purgeAfter = addDays(now, (await getRetention(branchId)).prayerClosedDays)
   if (getEnv().USE_MOCK_DATA) {
     const p = mock.find((x) => x.id === id && x.branchId === branchId)
     if (!p) return false

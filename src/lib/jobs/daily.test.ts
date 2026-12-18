@@ -51,6 +51,9 @@ describe('runDaily', () => {
       rosterReminders: 0,
     })
     expect(sendRosterReminders).toHaveBeenCalledTimes(1)
+    const { listAudit } = await import('@/lib/data/audit')
+    const purged = (await listAudit(10)).find((a) => a.action === 'retention.purged')
+    expect(purged).toMatchObject({ actorUserId: null })
     expect(notifyTopic).toHaveBeenCalledWith(
       expect.objectContaining({
         topic: 'renungan',
