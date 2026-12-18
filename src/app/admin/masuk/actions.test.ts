@@ -2,7 +2,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const signInEmail = vi.fn()
 const signOut = vi.fn()
-vi.mock('@/lib/auth/auth', () => ({ getAuth: () => ({ api: { signInEmail, signOut } }) }))
+const verifyTOTP = vi.fn()
+const verifyBackupCode = vi.fn()
+vi.mock('@/lib/auth/auth', () => ({
+  getAuth: () => ({ api: { signInEmail, signOut, verifyTOTP, verifyBackupCode } }),
+}))
 const recordAudit = vi.fn()
 const getSession = vi.fn()
 vi.mock('@/lib/data/audit', () => ({ recordAudit: (e: unknown) => recordAudit(e) }))
@@ -14,7 +18,7 @@ vi.mock('next/navigation', () => ({
   },
 }))
 
-import { signInAction, signOutAction } from './actions'
+import { signInAction, signOutAction, verifyMfaAction } from './actions'
 
 const form = (email: unknown, password: unknown) => {
   const f = new FormData()
@@ -26,6 +30,8 @@ const form = (email: unknown, password: unknown) => {
 beforeEach(() => {
   signInEmail.mockReset()
   signOut.mockReset()
+  verifyTOTP.mockReset()
+  verifyBackupCode.mockReset()
   recordAudit.mockReset()
   getSession.mockReset()
 })
@@ -55,6 +61,47 @@ describe('signInAction', () => {
     expect(recordAudit).toHaveBeenCalledWith({ actorUserId: 'u1', action: 'auth.login' })
     expect(signInEmail).toHaveBeenCalledWith(
       expect.objectContaining({ body: { email: 'a@b.test', password: 'benar' } }),
+    )
+  })
+})
+
+describe('masuk dengan MFA', () => {
+  const code = (c: string) => {
+    const f = new FormData()
+    f.set('code', c)
+    return f
+  }
+
+  it('akun ber-MFA diarahkan ke kode, belum dicatat masuk', async () => {
+    signInEmail.mockResolvedValue({ twoFactorRedirect: true })
+    await expect(signInAction(form('a@b.test', 'benar'))).rejects.toThrow(
+      'REDIRECT:/admin/masuk/verifikasi',
+    )
+    expect(recordAudit).not.toHaveBeenCalled()
+  })
+
+  it('kode 6 angka → TOTP, berhasil dicatat', async () => {
+    verifyTOTP.mockResolvedValue({ user: { id: 'u1' } })
+    await expect(verifyMfaAction(code('123456'))).rejects.toThrow('REDIRECT:/admin')
+    expect(verifyBackupCode).not.toHaveBeenCalled()
+    expect(recordAudit).toHaveBeenCalledWith({ actorUserId: 'u1', action: 'auth.login' })
+    expect(recordAudit.mock.calls[0]![0].action).toMatch(/^[a-z]+(\.[a-z_]+)+$/)
+  })
+
+  it('kode lain → kode cadangan', async () => {
+    verifyBackupCode.mockResolvedValue({ user: { id: 'u1' } })
+    await expect(verifyMfaAction(code('abcde-12345'))).rejects.toThrow('REDIRECT:/admin')
+    expect(verifyBackupCode).toHaveBeenCalled()
+  })
+
+  it('kode salah atau tidak valid → galat seragam', async () => {
+    verifyTOTP.mockRejectedValue(new Error('INVALID'))
+    await expect(verifyMfaAction(code('123456'))).rejects.toThrow(
+      'REDIRECT:/admin/masuk/verifikasi?galat=1',
+    )
+    expect(recordAudit).toHaveBeenCalledWith({ actorUserId: null, action: 'auth.login_failed' })
+    await expect(verifyMfaAction(code('1'))).rejects.toThrow(
+      'REDIRECT:/admin/masuk/verifikasi?galat=1',
     )
   })
 })

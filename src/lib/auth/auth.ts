@@ -41,7 +41,7 @@ function demoMemoryDb() {
   }
 }
 
-export function authOptions(env: Env): BetterAuthOptions {
+export function authOptions(env: Env) {
   const mock = env.USE_MOCK_DATA
   const google =
     env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET
@@ -67,7 +67,7 @@ export function authOptions(env: Env): BetterAuthOptions {
     },
     rateLimit: { enabled: true, storage: mock ? 'memory' : 'database', window: 60, max: 30 },
     plugins: [twoFactor({ issuer: 'Lit Light' }), nextCookies()],
-  }
+  } satisfies BetterAuthOptions
 }
 
 let instance: ReturnType<typeof createAuth> | undefined

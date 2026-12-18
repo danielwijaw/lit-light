@@ -17,6 +17,11 @@ describe('proxy', () => {
     expect(res.headers.get('cache-control')).toBe('private, no-store')
   })
 
+  it('langkah kode MFA terbuka tanpa cookie sesi', () => {
+    const res = proxy(new NextRequest('http://localhost/admin/masuk/verifikasi'))
+    expect(res.headers.get('location')).toBeNull()
+  })
+
   it('halaman masuk terbuka tanpa sesi dan tetap bernonce', () => {
     const res = proxy(new NextRequest('http://localhost/admin/masuk'))
     expect(res.status).toBe(200)

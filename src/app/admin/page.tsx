@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { isAllBranches, managedBranchId } from '@/lib/auth/branch'
+import { needsMfaReminder } from '@/lib/auth/mfa'
 import { can, ROLE_LABELS } from '@/lib/auth/permissions'
 import { getSession } from '@/lib/auth/session'
 import { countPending } from '@/lib/data/giving'
@@ -42,6 +43,7 @@ export default async function AdminHome() {
     branchId && can(user, 'giving.approve', branchId) ? await countPending(branchId) : 0
   const audit = canReadAudit ? await listAudit(10) : []
   const mock = getEnv().USE_MOCK_DATA
+  const mfaOn = Boolean((session.user as { twoFactorEnabled?: boolean }).twoFactorEnabled)
 
   const branches = isAllBranches(user.grants) ? await listBranches() : []
   return (
@@ -54,6 +56,16 @@ export default async function AdminHome() {
       <h1 className="text-2xl font-semibold text-primary">Shalom, {session.user.name}</h1>
       {branchId && (
         <BranchBar grants={user.grants} branches={branches} current={branchId} back="/admin" />
+      )}
+
+      {needsMfaReminder(user.grants, mfaOn) && (
+        <p role="note" className="rounded-xl bg-accent/20 p-4">
+          Akun Anda memegang data penting. Aktifkan{' '}
+          <Link className="underline" href="/admin/keamanan">
+            verifikasi dua langkah (MFA)
+          </Link>{' '}
+          agar lebih aman.
+        </p>
       )}
 
       <section aria-labelledby="peran" className="flex flex-col gap-1">
@@ -71,6 +83,12 @@ export default async function AdminHome() {
             ))}
           </ul>
         )}
+        <p>
+          <Link className="underline" href="/admin/keamanan">
+            Keamanan akun
+          </Link>{' '}
+          — MFA {mfaOn ? 'aktif ✓' : 'belum aktif'}
+        </p>
       </section>
 
       {church ? (

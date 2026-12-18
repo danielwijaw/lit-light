@@ -119,6 +119,18 @@ describe('/admin', () => {
     expect(html).toContain('17.05 WIB — auth.login')
   })
 
+  it('Admin Gereja tanpa MFA diingatkan; dengan MFA ada penanda aktif', async () => {
+    getChurchProfile.mockResolvedValue(null)
+    getSession.mockResolvedValue({ user: { id: 'u1', name: 'Budi' } })
+    const off = renderToStaticMarkup(await AdminHome())
+    expect(off).toContain('verifikasi dua langkah')
+    expect(off).toContain('belum aktif')
+    getSession.mockResolvedValue({ user: { id: 'u1', name: 'Budi', twoFactorEnabled: true } })
+    const on = renderToStaticMarkup(await AdminHome())
+    expect(on).not.toContain('verifikasi dua langkah')
+    expect(on).toContain('aktif ✓')
+  })
+
   it('admin tanpa aktivitas melihat pesan kosong', async () => {
     getSession.mockResolvedValue({ user: { id: 'u1', name: 'Budi' } })
     getChurchProfile.mockResolvedValue(null)

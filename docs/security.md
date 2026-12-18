@@ -112,7 +112,7 @@ Setiap gereja yang memasang Lit Light adalah **pengendali data**; proyek open so
 - [x] Persetujuan orang tua/wali untuk data anak (D-35: wali harus tertaut di family tree)
 - [x] Ekspor & hapus/anonimkan data satu jemaat (D-37)
 - [ ] Audit log data jemaat, keuangan, QRIS/rekening, role
-- [ ] MFA (TOTP) tersedia + pengingat & lencana untuk role sensitif (dianjurkan, tidak wajib)
+- [x] MFA (TOTP) tersedia di `/admin/keamanan` (QR + kode cadangan, konfirmasi kode, matikan dengan kata sandi; audit `auth.mfa_enabled/disabled`) + pengingat & lencana untuk Admin Gereja/Bendahara di dasbor (dianjurkan, tidak wajib)
 - [ ] Panduan backup & restore (ekspor di luar Neon; restore Neon hanya 6 jam)
 - [ ] Template notifikasi insiden (selaras PP 33/2026)
 - [ ] Pengaturan retensi (termasuk hapus otomatis permohonan doa & kartu tamu)
