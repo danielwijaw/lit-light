@@ -113,10 +113,10 @@ Setiap gereja yang memasang Lit Light adalah **pengendali data**; proyek open so
 - [x] Ekspor & hapus/anonimkan data satu jemaat (D-37)
 - [x] Audit log data jemaat, keuangan, QRIS/rekening, MFA, retensi (ditinjau 8c: semua aksi pengurus mencatat audit). Catatan: peran (`user_roles`) belum punya antarmuka, jadi diubah lewat seed/SQL dan belum terjejak; audit baru ada saat antarmuka peran dibuat
 - [x] MFA (TOTP) tersedia di `/admin/keamanan` (QR + kode cadangan, konfirmasi kode, matikan dengan kata sandi; audit `auth.mfa_enabled/disabled`) + pengingat & lencana untuk Admin Gereja/Bendahara di dasbor (dianjurkan, tidak wajib)
-- [ ] Panduan backup & restore (ekspor di luar Neon; restore Neon hanya 6 jam)
-- [ ] Template notifikasi insiden (selaras PP 33/2026)
+- [x] Panduan backup & restore (ekspor di luar Neon; restore Neon hanya 6 jam): `install.md` §5
+- [x] Template notifikasi insiden (selaras PP 33/2026): `incident.md`
 - [x] Pengaturan retensi per cabang `/admin/retensi` (`user.manage`; batas atas 12 bln/365 hari, hanya bisa mempersingkat; berlaku untuk data baru; tertera di `/privasi`). Hapus otomatis oleh cron harian dicatat `retention.purged` (hanya jumlah)
-- [ ] Checklist pendaftaran PSE di panduan instalasi
+- [x] Checklist pendaftaran PSE di panduan instalasi: `install.md` §6
 
 ## 8. Temuan & pengecualian
 

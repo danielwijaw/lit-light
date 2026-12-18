@@ -54,6 +54,8 @@ Masih tahap perencanaan; baru ada kerangka aplikasi awal. Rencana kerja dan perk
 | [`docs/spec.md`](docs/spec.md) | Fitur dan cara kerja |
 | [`docs/design.md`](docs/design.md) | Arah desain |
 | [`docs/security.md`](docs/security.md) | Keamanan & privasi |
+| [`docs/install.md`](docs/install.md) | Panduan pasang, cadangan & pemulihan |
+| [`docs/incident.md`](docs/incident.md) | Penanganan insiden data pribadi |
 | [`AGENTS.md`](AGENTS.md) | Aturan kerja untuk kontributor dan AI agent |
 
 Teknologi: Next.js · TypeScript · Neon (Postgres) · Better Auth · Tailwind CSS · PWA.

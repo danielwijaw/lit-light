@@ -1,0 +1,102 @@
+# Panduan pasang Lit Light
+
+> Pemilik topik: memasang, menjalankan, mencadangkan, dan memulihkan satu instalasi gereja. Untuk pengurus gereja atau relawan yang membantu; langkah dengan terminal ditandai. Keamanan dan kewajiban PDP: [`security.md`](security.md). Bila terjadi kebocoran data: [`incident.md`](incident.md).
+
+Kebutuhan: akun GitHub, Vercel, dan Neon (paket gratis cukup untuk gereja kecil), dan satu komputer dengan Node (versi di `.nvmrc`) dan pnpm 12 untuk langkah 3. **Aktifkan verifikasi dua langkah di ketiga akun itu** sebelum mulai.
+
+## 1. Database (Neon)
+
+1. Buat project Neon, region **aws-ap-southeast-1** (Singapura).
+2. Salin *connection string* (pilih yang *pooled*). Inilah `DATABASE_URL`. Perlakukan seperti kata sandi.
+
+## 2. Aplikasi (Vercel)
+
+1. *Fork* repositori ini di GitHub, lalu impor ke Vercel.
+2. Isi *Environment Variables* (jangan pernah memasukkannya ke Git):
+
+| Nama | Isi |
+|---|---|
+| `USE_MOCK_DATA` | `false` |
+| `DATABASE_URL` | dari langkah 1 |
+| `BETTER_AUTH_SECRET` | acak ≥ 32 karakter (`openssl rand -base64 32`). **Simpan di pengelola kata sandi:** bila hilang, semua sesi dan MFA tidak bisa dipakai lagi |
+| `NEXT_PUBLIC_APP_URL` | alamat situs, mis. `https://gereja.example` |
+| `CRON_SECRET` | acak ≥ 32 karakter; Vercel mengirimnya otomatis ke pekerjaan harian |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | opsional, untuk notifikasi (`pnpm exec web-push generate-vapid-keys`) |
+
+3. `vercel.json` sudah menjadwalkan `/api/cron/harian` pukul 05.00 WIB (22.00 UTC): menghapus data yang lewat masa simpan dan mengirim renungan pagi.
+
+## 3. Isi database (terminal, sekali)
+
+```bash
+pnpm install --frozen-lockfile
+```
+
+Buat `.env.local` berisi `USE_MOCK_DATA=false` dan `DATABASE_URL` yang sama, lalu:
+
+```bash
+pnpm db:migrate
+```
+
+```bash
+pnpm db:init --gereja "Nama Gereja" --nama "Nama Admin" --email admin@gereja.example
+```
+
+`db:init` membuat satu gereja, satu cabang ("Pusat"), dan satu Admin Gereja. Perintah ini **menolak berjalan** bila database sudah berisi gereja, jadi tidak bisa menimpa data. Kata sandi sementara tampil sekali di layar: simpan, lalu ganti. **Jangan** pakai `pnpm db:seed` di database asli; itu data demo fiktif.
+
+## 4. Pertama kali masuk
+
+1. Buka `/admin/masuk`, masuk dengan email dan kata sandi sementara.
+2. Buka **Keamanan akun** (`/admin/keamanan`) dan aktifkan MFA; simpan kode cadangan di tempat aman.
+3. Buka **Masa simpan data** (`/admin/retensi`) dan sesuaikan bila ingin lebih singkat. Teks di `/privasi` mengikutinya.
+4. Dua Admin Gereja dianjurkan: perubahan rekening dan QRIS persembahan butuh persetujuan admin kedua.
+
+## 5. Cadangan dan pemulihan
+
+Pemulihan instan Neon paket gratis hanya mencakup **6 jam terakhir**, jadi bukan cadangan. Buat cadangan sendiri **minimal seminggu sekali**, simpan di luar Neon.
+
+Cadangan (terminal; perlu klien Postgres 16 ke atas):
+
+```bash
+pg_dump "$DATABASE_URL" --no-owner -Fc -f lit-light-$(date +%F).dump
+```
+
+File ini berisi data jemaat. **Enkripsi sebelum disimpan** (contoh dengan `age`; boleh alat lain yang setara):
+
+```bash
+age -p -o lit-light-$(date +%F).dump.age lit-light-$(date +%F).dump && rm lit-light-$(date +%F).dump
+```
+
+Simpan hasilnya di dua tempat berbeda (mis. penyimpanan pribadi pengurus dan hard disk gereja), simpan 8 minggu terakhir, dan simpan frasa sandinya terpisah dari berkasnya.
+
+Pemulihan (ke database **baru** supaya yang lama tidak tertimpa):
+
+1. Buat branch/project Neon baru, salin *connection string*-nya sebagai `URL_BARU`.
+2. Dekripsi, lalu muat:
+
+```bash
+age -d -o pulih.dump lit-light-2027-01-03.dump.age
+```
+
+```bash
+pg_restore --no-owner -d "$URL_BARU" pulih.dump
+```
+
+3. Ganti `DATABASE_URL` di Vercel ke `URL_BARU`, *redeploy*, lalu cek `/admin/masuk` dan satu halaman data. `BETTER_AUTH_SECRET` harus **sama** dengan sebelumnya.
+4. Hapus `pulih.dump` setelah selesai.
+
+**Latih pemulihannya** setiap 3 bulan di database percobaan. Cadangan yang tak pernah dicoba belum bisa dianggap cadangan.
+
+## 6. Sebelum situs dibuka untuk jemaat
+
+- [ ] MFA aktif untuk Admin Gereja dan Bendahara
+- [ ] `/privasi` terbaca benar dan masa simpan sesuai keputusan gereja
+- [ ] Rekening/QRIS dicek dua orang, nama penerima sama dengan nama gereja
+- [ ] Satu kali cadangan dan satu kali latihan pemulihan berhasil
+- [ ] Cron harian terjadwal (Vercel → Cron Jobs) dan `CRON_SECRET` terisi
+- [ ] Pengurus tahu isi [`incident.md`](incident.md) dan siapa yang dihubungi saat ada insiden
+- [ ] **Pendaftaran PSE:** periksa apakah instalasi gereja Anda termasuk Penyelenggara Sistem Elektronik lingkup privat yang wajib terdaftar (Permenkominfo 5/2020, PP 71/2019), melalui sumber resmi Komdigi. Dokumen ini bukan nasihat hukum; tiap gereja menilai sendiri atau bertanya ke sinode/penasihat hukum.
+- [ ] Bila ada data anak, persetujuan orang tua/wali tertaut di pohon keluarga (aturan PP 33/2026 berlaku efektif 16 Jan 2027)
+
+## 7. Pembaruan
+
+Perbarui dari upstream, lihat daftar perubahan, jalankan `pnpm db:migrate` bila ada migrasi baru, lalu *redeploy*. Pasang patch keamanan Next.js dan dependensi segera setelah terbit (lihat [`security.md`](security.md)).
