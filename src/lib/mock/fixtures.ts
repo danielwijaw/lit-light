@@ -1,3 +1,5 @@
+import type { ThemeId } from '@/lib/theme/presets'
+
 // Data FIKTIF untuk demo/presentasi. Tidak ada data jemaat asli. Dipakai oleh mode mock (USE_MOCK_DATA=true)
 // dan `pnpm db:seed`.
 
@@ -34,6 +36,13 @@ export const DEMO_CHURCH = {
   id: '00000000-0000-4000-8000-000000000001',
   name: 'Gereja Pelita Kasih (Demo)',
   tagline: 'Contoh data fiktif untuk memperlihatkan Lit Light.',
+  city: 'Kota Contoh',
+  address: 'Jl. Contoh No. 1, Kota Contoh',
+  officeHours: 'Senin–Jumat, 09.00–15.00',
+  officeWa: '6281234567890',
+  greeterName: 'Tim Penyambut',
+  logoPath: null as string | null,
+  theme: 'laut' as ThemeId, // demo = preset Laut (D-62)
   serviceTimes: [
     { dayOfWeek: 0, startTime: '07:00', label: 'Ibadah Raya I' },
     { dayOfWeek: 0, startTime: '09:30', label: 'Ibadah Raya II' },

@@ -91,6 +91,13 @@ export default async function AdminHome() {
         </p>
         {can(user, 'user.manage', null) && (
           <p>
+            <Link className="underline" href="/admin/profil">
+              Profil gereja
+            </Link>
+          </p>
+        )}
+        {can(user, 'user.manage', null) && (
+          <p>
             <Link className="underline" href="/admin/retensi">
               Masa simpan data
             </Link>

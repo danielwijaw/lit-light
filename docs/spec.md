@@ -245,7 +245,7 @@ Anggaran (diukur di HP Android kelas menengah, 4G): beranda publik **LCP ≤ 2,0
 
 ## 6. Skema (ringkas)
 ```
-churches, church_settings (theme jsonb), branches (theme_override jsonb)
+churches (name, tagline, city, address, office_hours, office_wa, greeter_name, logo_path, theme = id preset; D-64), branches (theme_override jsonb, menyusul)
 members, member_branches, households (v1 kode: `members.household_id`, tanpa tabel `household_members`; D-34)
 relationships (parent_of / spouse_of)
 consents (member_id, purpose, granted_by_member_id, method, granted_at, revoked_at)

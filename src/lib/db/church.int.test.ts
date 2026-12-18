@@ -36,6 +36,34 @@ describe('profil gereja dari Postgres sungguhan', () => {
     const profile = await getChurchProfile()
     expect(profile?.name).toBe(DEMO_CHURCH.name)
     expect(profile?.serviceTimes).toEqual(DEMO_CHURCH.serviceTimes)
+    expect(profile).toMatchObject({
+      city: DEMO_CHURCH.city,
+      officeWa: DEMO_CHURCH.officeWa,
+      theme: 'laut',
+      logoPath: null,
+    })
+  })
+
+  it('simpan profil mengubah kolom; gereja baru bawaan Pelita; tema tak dikenal ditolak CHECK', async () => {
+    await db.pool.query("INSERT INTO churches (id, name) VALUES (gen_random_uuid(), 'Baru')")
+    const { getChurchProfile, saveChurchProfile } = await import('@/lib/data/church')
+    expect((await getChurchProfile())?.theme).toBe('pelita')
+    await saveChurchProfile({
+      name: 'Baru 2',
+      tagline: '',
+      city: 'Bogor',
+      address: 'Jl. A',
+      officeHours: '',
+      officeWa: '62812345678',
+      greeterName: 'Sari',
+      theme: 'senja',
+    })
+    expect(await getChurchProfile()).toMatchObject({
+      name: 'Baru 2',
+      city: 'Bogor',
+      theme: 'senja',
+    })
+    await expect(db.pool.query("UPDATE churches SET theme = 'ungu'")).rejects.toThrow()
   })
 
   it('seed idempotent: dijalankan dua kali tidak menggandakan jadwal', async () => {

@@ -49,6 +49,7 @@ describe('migrasi pada Postgres sungguhan (PGlite)', () => {
       '024_giving.sql',
       '025_giving_qris.sql',
       '026_retention.sql',
+      '027_church_profile.sql',
     ])
     expect(await tables()).toEqual(
       expect.arrayContaining([

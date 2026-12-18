@@ -184,9 +184,85 @@ html[data-size='sangat-besar'] {
   font-size: 137.5%;
 }
 
+/*
+ * Gerak (D-63, design.md §4a). Semua transition/animation HARUS di dalam blok prefers-reduced-motion
+ * (dijaga src/app/motion.test.ts); hanya transform + opacity. Komponen memakai kelas ini, bukan transition sendiri.
+ */
+:root {
+  --ll-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ll-ease-io: cubic-bezier(0.45, 0, 0.25, 1);
+  --ll-dur-touch: 140ms;
+  --ll-dur-ui: 200ms;
+  --ll-dur-panel: 240ms;
+  --ll-dur-board: 380ms;
+}
+
 @media (prefers-reduced-motion: no-preference) {
+  .press {
+    transition: transform var(--ll-dur-touch) var(--ll-ease-out);
+  }
+  .press:active {
+    transform: scale(0.97);
+  }
+  .press-sm:active {
+    transform: scale(0.96);
+  }
+  .press-sm {
+    transition: transform var(--ll-dur-touch) var(--ll-ease-out);
+  }
+
+  /* Isi tampil dulu (tanpa fill 'forwards'); maksimal 6 anak pertama, jeda 45 ms. */
+  .stagger > :nth-child(-n + 6) {
+    animation: ll-rise var(--ll-dur-ui) var(--ll-ease-out) backwards;
+  }
+  .stagger > :nth-child(2) {
+    animation-delay: 45ms;
+  }
+  .stagger > :nth-child(3) {
+    animation-delay: 90ms;
+  }
+  .stagger > :nth-child(4) {
+    animation-delay: 135ms;
+  }
+  .stagger > :nth-child(5) {
+    animation-delay: 180ms;
+  }
+  .stagger > :nth-child(6) {
+    animation-delay: 225ms;
+  }
+
+  /* Menu/popover tumbuh dari tombolnya: atur --pop-origin (mis. "top right") di pemanggil. */
+  .pop {
+    transform-origin: var(--pop-origin, top left);
+    animation: ll-pop var(--ll-dur-panel) var(--ll-ease-out);
+  }
+
   .board-flip {
-    animation: board-flip 600ms ease-out;
+    animation: board-flip var(--ll-dur-board) var(--ll-ease-out);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stagger > :nth-child(-n + 6),
+  .pop,
+  .board-flip {
+    animation: ll-fade 100ms linear;
+  }
+}
+@keyframes ll-rise {
+  from {
+    transform: translateY(6px);
+    opacity: 0;
+  }
+}
+@keyframes ll-pop {
+  from {
+    transform: scale(0.95);
+    opacity: 0;
+  }
+}
+@keyframes ll-fade {
+  from {
+    opacity: 0;
   }
 }
 @keyframes board-flip {

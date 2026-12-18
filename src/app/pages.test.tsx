@@ -1,6 +1,10 @@
 import { Suspense } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+
+const theme = vi.hoisted(() => ({ value: 'laut' }))
+vi.mock('@/lib/data/church', () => ({ getChurchTheme: async () => theme.value }))
+
 import Home from './page'
 import RootLayout, { metadata } from './layout'
 
@@ -11,14 +15,14 @@ describe('halaman', () => {
     expect(renderToStaticMarkup(tree.props.fallback)).toContain('Memuat')
   })
 
-  it('layout memakai bahasa Indonesia dan membungkus isi', () => {
+  it('layout memakai bahasa Indonesia, tema gereja, dan membungkus isi', async () => {
     const html = renderToStaticMarkup(
-      <RootLayout>
-        <p>isi</p>
-      </RootLayout>,
+      await RootLayout({
+        children: <p>isi</p>,
+      }),
     )
     expect(html).toContain('lang="id"')
-    expect(html).toContain('data-theme="pelita"')
+    expect(html).toContain('data-theme="laut"')
     expect(html).toContain('var-test') // variabel font terpasang di <html>
     expect(html).toContain('<p>isi</p>')
     expect(metadata.title).toBe('Lit Light')

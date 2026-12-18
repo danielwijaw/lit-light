@@ -13,9 +13,22 @@ import type { Queryable } from './migrate'
 /** Mengisi data demo FIKTIF ke Postgres (idempotent). Akun admin demo hanya bila diminta eksplisit. */
 export async function seedDemo(db: Queryable, options: { withAdmin: boolean }) {
   await db.query(
-    `INSERT INTO churches (id, name, tagline) VALUES ($1, $2, $3)
-     ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, tagline = EXCLUDED.tagline`,
-    [DEMO_CHURCH.id, DEMO_CHURCH.name, DEMO_CHURCH.tagline],
+    `INSERT INTO churches (id, name, tagline, city, address, office_hours, office_wa, greeter_name, theme)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+     ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, tagline = EXCLUDED.tagline,
+       city = EXCLUDED.city, address = EXCLUDED.address, office_hours = EXCLUDED.office_hours,
+       office_wa = EXCLUDED.office_wa, greeter_name = EXCLUDED.greeter_name, theme = EXCLUDED.theme`,
+    [
+      DEMO_CHURCH.id,
+      DEMO_CHURCH.name,
+      DEMO_CHURCH.tagline,
+      DEMO_CHURCH.city,
+      DEMO_CHURCH.address,
+      DEMO_CHURCH.officeHours,
+      DEMO_CHURCH.officeWa,
+      DEMO_CHURCH.greeterName,
+      DEMO_CHURCH.theme,
+    ],
   )
   await db.query('DELETE FROM service_times WHERE church_id = $1', [DEMO_CHURCH.id])
   for (const t of DEMO_CHURCH.serviceTimes) {
