@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="Lisensi MIT" src="https://img.shields.io/badge/lisensi-MIT-8A5A36"></a>
-  <img alt="Status: perencanaan" src="https://img.shields.io/badge/status-perencanaan-E8A33D">
+  <img alt="Status: pra-rilis" src="https://img.shields.io/badge/status-pra--rilis-E8A33D">
   <a href="https://trakteer.id/danielwijaw"><img alt="Dukung lewat Trakteer" src="https://img.shields.io/badge/dukung-Trakteer-C0392B"></a>
 </p>
 
@@ -23,7 +23,7 @@
 
 Banyak gereja kecil masih mengurus data jemaat di buku tulis, membuat warta mingguan sendiri di Canva, dan mengingatkan jadwal pelayanan satu per satu lewat WhatsApp. Lit Light ingin meringankan pekerjaan itu: satu aplikasi sederhana yang **gratis**, **bisa dipasang sendiri**, dan **cukup mudah untuk dipakai pengurus dari segala usia**.
 
-## Yang sedang disiapkan
+## Fitur
 
 - **Minggu Ini** — sekretariat mengisi sekali tiap minggu (tema, lagu, petugas, pengumuman); situs, warta, teks WhatsApp, dan slide proyektor langsung jadi
 - **Situs gereja** yang berganti isi tiap pekan, dengan halaman tambahan dan pilihan warna
@@ -47,7 +47,7 @@ Jemaat tidak perlu membuat akun. Pengurus yang mengelola, jemaat cukup membuka.
 
 ## Status
 
-Masih tahap perencanaan; baru ada kerangka aplikasi awal. Rencana kerja dan perkembangan terbaru ada di [`docs/progress.md`](docs/progress.md).
+Pra-rilis (menuju v1.0): seluruh fitur di atas sudah dibangun dan lolos tes otomatis, tetapi belum dipakai gereja sungguhan dan notifikasi belum diuji di banyak perangkat. Cara memasangnya ada di [`docs/install.md`](docs/install.md); rencana kerja dan perkembangan terbaru di [`docs/progress.md`](docs/progress.md).
 
 | Dokumen | Isi |
 |---|---|

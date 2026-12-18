@@ -25,7 +25,10 @@ const literata = Literata({
   display: 'swap',
 })
 
+// Dasar URL gambar OG/Twitter (kartu warta dll.): tanpa ini tautan yang dibagikan menunjuk ke localhost.
+// NEXT_PUBLIC_* non-rahasia, dibaca langsung agar `next build` tak butuh env lengkap di sini.
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000'),
   title: 'Lit Light',
   description: 'Pelita kecil untuk gereja kecil.',
   icons: { apple: '/apple-touch-icon.png' },

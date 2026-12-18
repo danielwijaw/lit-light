@@ -10,7 +10,7 @@
 - **Tugas berikutnya:** (1) persiapan rilis v1.0 (slot foto Pertama kali D-67 dan Keuangan D-68 sudah selesai; G20 tuntas); (2) persiapan rilis v1.0 (penghalang di bawah dan §2). 6c warta manual sudah selesai (D-66).
 - **Catatan teknis:** `PublicHeader`/`PublicFooter` dipakai semua halaman publik; footer global di `layout.tsx` disembunyikan di beranda lewat `body:has([data-home])`. Kelas gerak `.press`/`.press-sm`/`.stagger`/`.pop` tersedia di `globals.css`.
 - **Sisa kecil di luar Fase 9:** petugas di warta, anak → family tree, cetak surat/sertifikat, nikah di warta, push ke pengurus, opsi satu rumah tangga, OG image beranda/renungan, cache offline, UI kelola peran (agar perubahan peran masuk audit), push untuk usulan maker-checker.
-- **Penghalang rilis v1.0 (owner men-tag):** CI GitHub belum terbukti hijau, SW/push belum diuji di perangkat, Vercel Blob nyata belum dicoba (butuh token).
+- **Penghalang rilis v1.0 (owner men-tag):** (1) **CI GitHub merah di `main`** sejak sebelum Fase 9: build tanpa env (`BETTER_AUTH_SECRET`, `NEXT_PUBLIC_APP_URL`) dan `pnpm audit` high pada `zod` lewat `@vercel/blob`. Keduanya sudah diperbaiki di kode (env placeholder di `ci.yml`, override `zod` di `pnpm-workspace.yaml`) dan terbukti di salinan bersih tanpa `.env.local`; **belum terbukti di GitHub sampai owner push dan CI hijau**. (2) Aktifkan **Dependency graph** di Settings → Advanced Security: job Dependency review gagal `Forbidden` tanpa itu. (3) SW/push belum diuji di perangkat nyata. (4) Vercel Blob nyata belum dicoba (butuh token). (5) Cabang Dependabot (eslint 10, TypeScript 7, tooling) belum ditinjau; jangan digabung tanpa `pnpm verify`.
 - **Menunggu owner:** (1) setelah repo dibuat di GitHub: isi About (deskripsi "Pelita kecil untuk gereja kecil — aplikasi gereja open source untuk gereja kecil di Indonesia", topics: `church`, `gereja`, `church-management`, `nextjs`, `neon`, `pwa`, `indonesia`, `open-source`), unggah `assets/brand/social-preview.png` di Settings → Social preview, (2) pertanyaan terbuka §3 (tidak memblokir Fase 0; nomor 6–7 perlu dijawab sebelum Fase 1).
 
 ## 1. Keputusan (final kecuali owner mengubah)
@@ -159,7 +159,8 @@
   - [x] 8c Audit log ditinjau + jejak penghapusan otomatis; retensi dapat diatur per cabang (D-61, migrasi `026_retention`)
   - [x] 8d Panduan pasang + backup/restore + PSE (`docs/install.md`), template insiden (`docs/incident.md`), `pnpm db:init` (gereja + Admin pertama, menolak bila sudah ada gereja), `vercel.json` cron harian; data demo = mode mock / `db:seed` (sudah ada)
   - [ ] Rilis v1.0 (owner): menunggu sisa di bawah, lalu tag oleh owner
-    - Penghalang v1.0 yang jujur: CI GitHub belum terbukti hijau, SW/push belum diuji di perangkat, Vercel Blob nyata belum dicoba. (Wizard awal, e2e Playwright, dan penyimpanan berkas sudah selesai di 9i/9k/9j.)
+    - Penghalang v1.0 yang jujur: lihat §0 (CI merah di GitHub kini diperbaiki di kode, menunggu push; Dependency graph; SW/push di perangkat; Blob nyata). Wizard awal, e2e Playwright, dan penyimpanan berkas sudah selesai di 9i/9k/9j.
+    - Persiapan rilis (18 Des): audit CI (`gh run list`), perbaikan CI + audit dependensi, `metadataBase` untuk gambar OG, README pra-rilis, e2e 29 lulus. Versi `package.json` tetap 0.1.0 sampai owner menaikkannya saat tag.
 
 - [ ] **Fase 9** — Kesesuaian 1:1 dengan kanvas desain v2 (aturan: tanpa beda; gap G1–G20 di `design.md` §8)
   - [x] 9a Fondasi: 16 token per preset persis kanvas (`soft`, `line`, `board*`, `onAccent`, dll; kontras AA dites), font via `next/font` (Plus Jakarta Sans, Barlow Condensed, Literata; CSP tak berubah), kelas `.num`/`.tile`, `TextSizeControl` (Aa: Normal 16/Besar 18 bawaan/Sangat besar 22px, localStorage). Tombol/kartu/chip dibuat di fase yang memakainya (bukan di muka); G1–G3 selesai (G3 tombol baru terpasang di 9d)
@@ -202,6 +203,7 @@
 
 ## 5. Log sesi
 
+- 2026-12-18 — Persiapan v1.0: CI di `main` ternyata merah (env build + audit `zod`) → diperbaiki dan disimulasikan di salinan bersih; `metadataBase` agar OG tak ke localhost; README pra-rilis; e2e 29 lulus. Sisa penghalang di §0 hanya bisa dilakukan owner.
 - 2026-12-18 — Slot foto Keuangan (D-68): migrasi 032 `photo`, formulir terbit ringkasan dengan foto, tampil di `/keuangan`; spec §4.7 dan design G9/G20 diselaraskan. G20 tuntas.
 - 2026-12-18 — Slot foto Pertama kali (D-67): `photo` di `church_welcome`, editor `/admin/sambutan`, foto di `/pertama-kali`; spec §4.11 dan design G8/G20 diselaraskan.
 - 2026-12-18 — 6c selesai (D-66): `manualPages` di isi minggu, langkah 5 wizard dengan unggah foto, tampil di `/warta`; formulir panjang tidak menghapusnya; spec §4.8/design §5b diselaraskan.

@@ -28,7 +28,12 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Placeholder non-rahasia: `next build` merender halaman dan butuh env valid (mode mock, tanpa database).
       - run: pnpm verify
+        env:
+          USE_MOCK_DATA: 'true'
+          BETTER_AUTH_SECRET: ci-placeholder-ci-placeholder-ci-0000
+          NEXT_PUBLIC_APP_URL: http://localhost:3000
 
   audit:
     name: Dependency audit
