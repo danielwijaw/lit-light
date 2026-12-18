@@ -62,6 +62,7 @@ export function Wizard(props: {
   preview: {
     church: {
       name: string
+      logoMediaId?: string | null
       city: string
       address: string
       officeHours: string

@@ -30,7 +30,7 @@ export async function initChurch(
   const churchId = randomUUID()
   const userId = randomUUID()
   const hash = await hashPassword(password)
-  await db.query('INSERT INTO churches (id, name, tagline) VALUES ($1, $2, $3)', [
+  await db.query('INSERT INTO churches (id, name, tagline, setup_step) VALUES ($1, $2, $3, 0)', [
     churchId,
     v.churchName,
     '',

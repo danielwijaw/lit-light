@@ -7,6 +7,7 @@ import { getSession } from '@/lib/auth/session'
 import { churchProfileFromForm } from '@/lib/church/schema'
 import { recordAudit } from '@/lib/data/audit'
 import { saveChurchProfile } from '@/lib/data/church'
+import { applyLogoForm } from '@/lib/media/logo'
 
 const BASE = '/admin/profil'
 
@@ -22,7 +23,9 @@ export async function saveChurchProfileAction(formData: FormData) {
   const parsed = churchProfileFromForm(formData)
   if (!parsed.success) redirect(`${BASE}?galat=isian`)
   await saveChurchProfile(parsed.data)
+  const logoError = await applyLogoForm(formData, session.user.id)
   updateTag('church')
+  updateTag('home')
   // Tanpa isi profil (alamat, nomor) di audit: hanya tema.
   await recordAudit({
     actorUserId: session.user.id,
@@ -30,5 +33,5 @@ export async function saveChurchProfileAction(formData: FormData) {
     targetType: 'church',
     details: { theme: parsed.data.theme },
   })
-  redirect(`${BASE}?ok=1`)
+  redirect(logoError ? `${BASE}?galat=logo-${logoError}` : `${BASE}?ok=1`)
 }

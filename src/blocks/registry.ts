@@ -4,6 +4,7 @@ import * as contact from './contact/schema'
 import * as faq from './faq/schema'
 import * as guestCard from './guest-card/schema'
 import * as person from './person/schema'
+import * as photo from './photo/schema'
 import * as quote from './quote/schema'
 import * as text from './text/schema'
 import * as whatsapp from './whatsapp/schema'
@@ -16,6 +17,8 @@ import { Render as GuestRender } from './guest-card/Render'
 import { Editor as GuestEditor } from './guest-card/Editor'
 import { Render as PersonRender } from './person/Render'
 import { Editor as PersonEditor } from './person/Editor'
+import { Render as PhotoRender } from './photo/Render'
+import { Editor as PhotoEditor } from './photo/Editor'
 import { Render as QuoteRender } from './quote/Render'
 import { Editor as QuoteEditor } from './quote/Editor'
 import { Render as TextRender } from './text/Render'
@@ -25,10 +28,11 @@ import { Editor as WaEditor } from './whatsapp/Editor'
 import { Render as YtRender } from './youtube/Render'
 import { Editor as YtEditor } from './youtube/Editor'
 
-// Katalog blok v1 (spec §4.1). Tanpa blok gambar/galeri (penyimpanan file belum ada) dan tanpa blok persembahan (§4.7).
+// Katalog blok v1 (spec §4.1). Blok Foto memakai penyimpanan berkas (9j); tanpa galeri dan tanpa blok persembahan (§4.7).
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const defs: BlockDef<any>[] = [
   { type: 'text', label: 'Teks', ...text, Render: TextRender, Editor: TextEditor },
+  { type: 'photo', label: 'Foto', ...photo, Render: PhotoRender, Editor: PhotoEditor },
   { type: 'quote', label: 'Kutipan ayat', ...quote, Render: QuoteRender, Editor: QuoteEditor },
   { type: 'youtube', label: 'Video YouTube', ...youtube, Render: YtRender, Editor: YtEditor },
   { type: 'whatsapp', label: 'Tombol WhatsApp', ...whatsapp, Render: WaRender, Editor: WaEditor },

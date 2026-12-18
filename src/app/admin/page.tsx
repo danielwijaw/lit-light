@@ -79,6 +79,28 @@ export default async function AdminHome() {
         <BranchBar grants={user.grants} branches={branches} current={branchId} back="/admin" />
       )}
 
+      {church && church.setupStep < 5 && can(user, 'user.manage', null) && (
+        <section
+          aria-labelledby="persiapan"
+          className="flex flex-wrap items-center justify-between gap-4 rounded-[1.1111rem] bg-board px-6 py-5 text-on-board"
+        >
+          <div>
+            <h2 id="persiapan" className="text-xl font-bold">
+              Lanjutkan persiapan situs
+            </h2>
+            <p className="text-board-soft">
+              {church.setupStep} dari 5 langkah selesai. Beranda sudah jadi setelah semuanya terisi.
+            </p>
+          </div>
+          <Link
+            href="/admin/persiapan"
+            className="inline-flex min-h-12 items-center rounded-[0.875rem] bg-accent px-6 font-bold text-on-accent"
+          >
+            Lanjutkan
+          </Link>
+        </section>
+      )}
+
       <div className="grid gap-5 [grid-template-columns:repeat(auto-fit,minmax(17.5rem,1fr))]">
         <section aria-labelledby="peran" className={card}>
           <h2 id="peran" className="text-xl font-bold">

@@ -85,6 +85,20 @@ describe('/admin', () => {
     expect(html).not.toContain('Mode demo')
   })
 
+  it('kartu "Lanjutkan persiapan situs" hanya untuk Admin Gereja sebelum wizard selesai', async () => {
+    getSession.mockResolvedValue({ user: { name: 'Budi' } })
+    getChurchProfile.mockResolvedValue({ name: 'G', serviceTimes: [], setupStep: 2 })
+    const html = renderToStaticMarkup(await AdminHome())
+    expect(html).toContain('Lanjutkan persiapan situs')
+    expect(html).toContain('2 dari 5 langkah selesai')
+    expect(html).toContain('href="/admin/persiapan"')
+    getChurchProfile.mockResolvedValue({ name: 'G', serviceTimes: [], setupStep: 5 })
+    expect(renderToStaticMarkup(await AdminHome())).not.toContain('Lanjutkan persiapan situs')
+    getChurchProfile.mockResolvedValue({ name: 'G', serviceTimes: [], setupStep: 2 })
+    getGrants.mockResolvedValue([{ role: 'secretary', branchId: 'b1' }])
+    expect(renderToStaticMarkup(await AdminHome())).not.toContain('Lanjutkan persiapan situs')
+  })
+
   it('mode mock menampilkan banner demo; tanpa data gereja menampilkan ajakan', async () => {
     mock = true
     getSession.mockResolvedValue({ user: { name: 'Budi' } })

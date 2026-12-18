@@ -41,7 +41,7 @@ describe('getChurchProfile', () => {
             office_hours: 'Sen–Jum',
             office_wa: '6281234567890',
             greeter_name: 'Bu Sari',
-            logo_path: 'logo.png',
+            logo_media_id: '11111111-1111-4111-8111-111111111111',
             theme: 'zaitun',
           },
         ],
@@ -61,8 +61,10 @@ describe('getChurchProfile', () => {
       officeHours: 'Sen–Jum',
       officeWa: '6281234567890',
       greeterName: 'Bu Sari',
-      logoPath: 'logo.png',
+      logoMediaId: '11111111-1111-4111-8111-111111111111',
       theme: 'zaitun',
+      textScale: 'besar',
+      setupStep: 5,
       serviceTimes: [{ dayOfWeek: 0, startTime: '07:00', label: 'Ibadah Raya' }],
     })
     expect(query.mock.calls[1][1]).toEqual(['c1'])
@@ -79,7 +81,7 @@ describe('getChurchProfile', () => {
     expect(await getChurchProfile()).toMatchObject({
       city: '',
       officeWa: '',
-      logoPath: null,
+      logoMediaId: null,
       theme: 'pelita',
     })
   })
@@ -98,6 +100,7 @@ describe('getChurchProfile', () => {
       officeWa: '',
       greeterName: '',
       theme: 'senja' as const,
+      textScale: 'besar' as const,
     }
     await m.saveChurchProfile(input)
     expect(await m.getChurchProfile()).toMatchObject({ name: 'Baru', theme: 'senja' })
@@ -125,9 +128,10 @@ describe('getChurchProfile', () => {
       officeWa: '62812',
       greeterName: 'G',
       theme: 'laut',
+      textScale: 'besar',
     })
     expect(query.mock.calls[0][0]).toContain('UPDATE churches')
-    expect(query.mock.calls[0][1]).toEqual(['N', 'T', 'C', 'A', 'H', '62812', 'G', 'laut'])
+    expect(query.mock.calls[0][1]).toEqual(['N', 'T', 'C', 'A', 'H', '62812', 'G', 'laut', 'besar'])
   })
 
   it('getChurchTheme: tema profil; tanpa gereja atau gagal baca → Pelita', async () => {
@@ -156,5 +160,51 @@ describe('getChurchProfile', () => {
       DATABASE_URL: 'postgresql://u:p@host.example/db',
     })
     expect(await getChurchProfile()).toBeNull()
+  })
+})
+
+describe('wizard awal: setupStep, jadwal ibadah, ukuran huruf', () => {
+  it('mode mock: kemajuan tidak pernah mundur; jadwal diganti; reset mengembalikan fixture', async () => {
+    vi.resetModules()
+    for (const [k, v] of Object.entries({ ...base, USE_MOCK_DATA: 'true' })) vi.stubEnv(k, v)
+    const m = await import('./church')
+    expect((await m.getChurchProfile())?.setupStep).toBe(5)
+    await m.setSetupStep(2)
+    expect((await m.getChurchProfile())?.setupStep).toBe(5)
+    await m.saveServiceTimes([{ dayOfWeek: 6, startTime: '17:00', label: 'Youth' }])
+    const p = await m.getChurchProfile()
+    expect(p?.serviceTimes).toEqual([{ dayOfWeek: 6, startTime: '17:00', label: 'Youth' }])
+    expect(p?.textScale).toBe('besar')
+    expect(await m.getChurchTextScale()).toBe('besar')
+    m.resetMockChurch()
+    expect((await m.getChurchProfile())?.serviceTimes).toHaveLength(DEMO_CHURCH.serviceTimes.length)
+    expect(query).not.toHaveBeenCalled()
+  })
+
+  it('mode database: GREATEST untuk kemajuan, satu pernyataan atomik untuk jadwal; ukuran huruf bawaan saat gagal baca', async () => {
+    query.mockResolvedValue({ rows: [] })
+    vi.resetModules()
+    for (const [k, v] of Object.entries({
+      ...base,
+      USE_MOCK_DATA: 'false',
+      DATABASE_URL: 'postgresql://u:p@host.example/db',
+    }))
+      vi.stubEnv(k, v)
+    const m = await import('./church')
+    await m.setSetupStep(3)
+    expect(query.mock.calls[0][0]).toContain('GREATEST')
+    expect(query.mock.calls[0][1]).toEqual([3])
+    await m.saveServiceTimes([
+      { dayOfWeek: 0, startTime: '07:00', label: 'A' },
+      { dayOfWeek: 3, startTime: '19:00', label: 'B' },
+    ])
+    expect(query.mock.calls[1][0]).toContain('DELETE FROM service_times')
+    expect(query.mock.calls[1][1]).toEqual([
+      [0, 3],
+      ['07:00', '19:00'],
+      ['A', 'B'],
+    ])
+    query.mockRejectedValue(new Error('db mati'))
+    expect(await m.getChurchTextScale()).toBe('besar')
   })
 })

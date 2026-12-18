@@ -4,6 +4,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react'
 import {
   announceTextSize,
   applyTextSize,
+  churchDefaultSize,
   DEFAULT_TEXT_SIZE,
   readTextSize,
   saveTextSize,
@@ -23,7 +24,7 @@ const GLYPH: Record<TextSize, string> = {
 export function TextSizeControl({ inline = false }: { inline?: boolean }) {
   const size = useSyncExternalStore(
     (cb) => subscribeTextSize(window, cb),
-    () => readTextSize(localStorage),
+    () => readTextSize(localStorage, churchDefaultSize(document.documentElement)),
     () => DEFAULT_TEXT_SIZE,
   )
   const [open, setOpen] = useState(false)

@@ -13,7 +13,7 @@ const FIXED_LINKS = [
   ['/notifikasi', 'Notifikasi & pasang aplikasi'],
 ] as const
 
-/** Ikon pelita (logo bawaan) berwarna tema; logo unggahan menyusul bersama penyimpanan berkas (9j). */
+/** Ikon pelita (logo bawaan) berwarna tema. */
 export function LampMark({ size = 34 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 128 128" aria-hidden="true">
@@ -30,14 +30,31 @@ export function LampMark({ size = 34 }: { size?: number }) {
   )
 }
 
+/** Logo gereja: unggahan (dilayani `/media/<id>`) atau lambang pelita bawaan. Teks alternatif kosong: nama gereja ada di sebelahnya. */
+export function ChurchLogo({ mediaId, size = 34 }: { mediaId?: string | null; size?: number }) {
+  if (!mediaId) return <LampMark size={size} />
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- gambar sudah di-encode WebP dan diperkecil di server
+    <img
+      src={`/media/${mediaId}`}
+      alt=""
+      width={size}
+      height={size}
+      className="rounded-[0.5rem] object-cover"
+    />
+  )
+}
+
 /** Header publik (kanvas BerandaA): logo, nama + kota, Aa, menu yang tumbuh dari tombolnya. */
 export function PublicHeader({
   churchName,
   city,
+  logoMediaId = null,
   menu = [],
 }: {
   churchName: string
   city: string
+  logoMediaId?: string | null
   menu?: MenuItem[]
 }) {
   const link =
@@ -45,7 +62,7 @@ export function PublicHeader({
   return (
     <header className="flex items-center justify-between px-[1.1111rem] py-[0.7778rem]">
       <Link href="/" className="flex min-h-[48px] items-center gap-[0.5556rem]">
-        <LampMark />
+        <ChurchLogo mediaId={logoMediaId} />
         <span className="text-px16 font-extrabold leading-tight">
           {churchName}
           {city && <span className="block text-px13 font-medium text-muted">{city}</span>}

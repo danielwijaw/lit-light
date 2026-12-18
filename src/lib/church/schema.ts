@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { normalizeWa } from '@/lib/guests/schema'
+import { TEXT_SIZES } from '@/lib/text-size'
 import { THEME_IDS } from '@/lib/theme/presets'
 
 const text = (max: number) => z.string().trim().max(max)
@@ -20,6 +21,7 @@ export const churchProfileSchema = z.object({
     }),
   greeterName: text(80),
   theme: z.enum(THEME_IDS),
+  textScale: z.preprocess((v) => (v === '' ? undefined : v), z.enum(TEXT_SIZES).default('besar')),
 })
 
 export type ChurchProfileInput = z.output<typeof churchProfileSchema>

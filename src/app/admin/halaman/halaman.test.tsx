@@ -28,6 +28,11 @@ vi.mock('@/lib/data/pages', () => ({
   unpublishPage: (...a: unknown[]) => pages.unpublishPage(...a),
   deletePage: (...a: unknown[]) => pages.deletePage(...a),
 }))
+const uploadImage = vi.fn()
+vi.mock('@/lib/media/upload', async (orig) => ({
+  ...(await orig<typeof import('@/lib/media/upload')>()),
+  uploadImage: (...a: unknown[]) => uploadImage(...a),
+}))
 vi.mock('@/lib/data/weeks', () => ({ getPrimaryBranchId: async () => 'b1' }))
 vi.mock('@/lib/auth/authorize', async (orig) => ({
   ...(await orig<typeof import('@/lib/auth/authorize')>()),
@@ -154,10 +159,14 @@ describe('/admin/halaman/[id]', () => {
       }),
     )
     const html = await editRender(ID, { ok: 'terbit', galat: 'lengkap' })
-    expect(html).toContain('1. Teks')
-    expect(html).toContain('2. Tombol WhatsApp')
+    expect(html).toContain('value="pick:0"')
+    expect(html).toContain('Tombol WhatsApp')
     expect(html).toContain('belum lengkap')
     expect(html).toContain('name="b1_wa"')
+    expect(html).toContain('Ubah: Teks')
+    expect(html).toContain('aria-label="Pratinjau"')
+    expect(html).toContain('Tampilan HP')
+    expect(html).toContain('Batalkan</a>')
     expect(html).toContain('value="add:faq"')
     expect(html).toContain('value="up:1"')
     expect(html).toContain('Terbitkan perubahan')
@@ -237,6 +246,39 @@ describe('savePageAction', () => {
     const saved = pages.savePageDraft.mock.calls[0][1]
     expect(saved.blocks.map((b: { type: string }) => b.type)).toEqual(['text', 'faq'])
     expect(recordAudit).not.toHaveBeenCalled()
+  })
+  it('memilih bagian menyimpan draf dan mengingat pilihan; tambah memilih bagian baru', async () => {
+    await expect(savePageAction(textForm({ op: 'pick:0' }))).rejects.toThrow('ok=draf&bagian=0')
+    expect(recordAudit).not.toHaveBeenCalled()
+    await expect(savePageAction(textForm({ op: 'add:faq' }))).rejects.toThrow('ok=draf&bagian=1')
+    await expect(savePageAction(textForm({ bagian: '0' }))).rejects.toThrow('ok=draf&bagian=0')
+    await expect(savePageAction(textForm({ bagian: 'x' }))).rejects.toThrow(/ok=draf$/)
+  })
+  it('foto baru di blok Foto diunggah dan id-nya masuk ke blok; ditolak → galat foto, bagian lain tersimpan', async () => {
+    const f = textForm({ count: '2', b1_type: 'photo', b1_id: 'p1', b1_alt: 'Jemaat' })
+    f.set('b1_file', new File(['x'], 'foto.png'))
+    uploadImage.mockResolvedValueOnce({
+      ok: true,
+      id: '11111111-1111-4111-8111-111111111111',
+      width: 800,
+      height: 600,
+    })
+    await expect(savePageAction(f)).rejects.toThrow('ok=draf')
+    expect(uploadImage).toHaveBeenCalledWith(expect.any(File), 'photo', 'u1')
+    const saved = pages.savePageDraft.mock.calls.at(-1)![1]
+    expect(saved.blocks[1]).toMatchObject({
+      type: 'photo',
+      props: { mediaId: '11111111-1111-4111-8111-111111111111', width: 800, height: 600 },
+    })
+    const g = textForm({ count: '2', b1_type: 'photo', b1_id: 'p1' })
+    g.set('b1_file', new File(['x'], 'foto.png'))
+    uploadImage.mockResolvedValueOnce({ ok: false, error: 'ukuran' })
+    await expect(savePageAction(g)).rejects.toThrow('galat=foto-ukuran')
+    expect(pages.savePageDraft).toHaveBeenCalledTimes(2)
+    const none = textForm({ count: '1' })
+    none.set('b0_file', new File(['x'], 'bukan-foto.png')) // blok teks: berkas diabaikan
+    await expect(savePageAction(none)).rejects.toThrow('ok=draf')
+    expect(uploadImage).toHaveBeenCalledTimes(2)
   })
   it('operasi blok tetap jalan walau judul kosong (judul lama dipakai)', async () => {
     await expect(savePageAction(textForm({ title: '', op: 'delete:0' }))).rejects.toThrow('ok=draf')

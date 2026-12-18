@@ -10,6 +10,7 @@ import { jam, type WeekContent } from '@/lib/weeks/content'
 type Church = {
   name: string
   city: string
+  logoMediaId?: string | null
   address: string
   officeHours: string
   officeWa: string
@@ -106,7 +107,12 @@ export function MingguIni(props: {
 
   return (
     <div data-home className="mx-auto flex max-w-[26.6667rem] flex-col text-base leading-normal">
-      <PublicHeader churchName={church.name} city={church.city} menu={menu} />
+      <PublicHeader
+        churchName={church.name}
+        city={church.city}
+        logoMediaId={church.logoMediaId}
+        menu={menu}
+      />
 
       <main className="flex flex-col">
         <section

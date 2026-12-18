@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test'
 
-// Berjalan di mode mock (USE_MOCK_DATA=true). Belum dijalankan: browser Playwright belum terpasang.
+// Berjalan di mode mock (USE_MOCK_DATA=true).
 test('tamu mengisi kartu tamu dari beranda', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('link', { name: /Baru pertama kali/ }).click()
+  await page.getByRole('link', { name: /kenalan dengan kami/ }).click()
   await expect(page.getByRole('heading', { level: 1, name: /senang sekali/i })).toBeVisible()
 
   await page.getByLabel('Nama panggilan').fill('Tamu Uji')

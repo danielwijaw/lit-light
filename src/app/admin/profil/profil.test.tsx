@@ -10,6 +10,7 @@ const h = vi.hoisted(() => ({
   getChurchProfile: vi.fn(),
   recordAudit: vi.fn(),
   updateTag: vi.fn(),
+  applyLogoForm: vi.fn(),
 }))
 vi.mock('@/lib/auth/session', () => ({ getSession: () => h.getSession() }))
 vi.mock('@/lib/data/grants', () => ({ getGrants: (...a: unknown[]) => h.getGrants(...a) }))
@@ -21,6 +22,7 @@ vi.mock('@/lib/data/church', () => ({
   saveChurchProfile: (...a: unknown[]) => h.saveChurchProfile(...a),
   getChurchProfile: () => h.getChurchProfile(),
 }))
+vi.mock('@/lib/media/logo', () => ({ applyLogoForm: (...a: unknown[]) => h.applyLogoForm(...a) }))
 vi.mock('@/lib/data/audit', () => ({ recordAudit: (e: unknown) => h.recordAudit(e) }))
 vi.mock('next/cache', () => ({ updateTag: (t: string) => h.updateTag(t) }))
 vi.mock('next/navigation', () => ({
@@ -41,6 +43,7 @@ const INPUT = {
   officeWa: '081234567890',
   greeterName: 'Bu Sari',
   theme: 'laut',
+  textScale: 'besar',
 }
 const form = (o: Record<string, unknown> = INPUT) => {
   const f = new FormData()
@@ -54,7 +57,8 @@ beforeEach(() => {
     if (k !== 'Forbidden') (m as ReturnType<typeof vi.fn>).mockReset()
   h.getSession.mockResolvedValue({ user: { id: 'u1' } })
   h.getGrants.mockResolvedValue(admin)
-  h.getChurchProfile.mockResolvedValue({ ...INPUT, officeWa: '6281234567890', logoPath: null })
+  h.applyLogoForm.mockResolvedValue(null)
+  h.getChurchProfile.mockResolvedValue({ ...INPUT, officeWa: '6281234567890', logoMediaId: null })
 })
 
 describe('saveChurchProfileAction', () => {
@@ -81,9 +85,35 @@ describe('saveChurchProfileAction', () => {
       expect.objectContaining({ name: 'GKI Contoh', officeWa: '6281234567890', theme: 'laut' }),
     )
     expect(h.updateTag).toHaveBeenCalledWith('church')
+    expect(h.updateTag).toHaveBeenCalledWith('home')
+    expect(h.applyLogoForm).toHaveBeenCalledWith(expect.any(FormData), 'u1')
     const e = h.recordAudit.mock.calls[0]![0]
     expect(e.action).toMatch(/^[a-z]+(\.[a-z_]+)+$/)
     expect(e).toMatchObject({ actorUserId: 'u1', details: { theme: 'laut' } })
+  })
+})
+
+describe('logo di formulir profil', () => {
+  it('unggahan ditolak → profil tetap tersimpan, pesan galat logo tampil', async () => {
+    h.applyLogoForm.mockResolvedValue('format')
+    await expect(saveChurchProfileAction(form())).rejects.toThrow('galat=logo-format')
+    expect(h.saveChurchProfile).toHaveBeenCalled()
+    const html = renderToStaticMarkup(
+      await ProfilPage({ searchParams: Promise.resolve({ galat: 'logo-format' }) }),
+    )
+    expect(html).toContain('SVG tidak diterima')
+    expect(html).toContain('name="logo"')
+    expect(html).not.toContain('name="logoRemove"') // belum ada logo unggahan
+  })
+  it('dengan logo unggahan: pratinjau dan pilihan kembali ke lambang pelita', async () => {
+    h.getChurchProfile.mockResolvedValue({
+      ...INPUT,
+      officeWa: '6281234567890',
+      logoMediaId: '11111111-1111-4111-8111-111111111111',
+    })
+    const html = renderToStaticMarkup(await ProfilPage({ searchParams: Promise.resolve({}) }))
+    expect(html).toContain('src="/media/11111111-1111-4111-8111-111111111111"')
+    expect(html).toContain('name="logoRemove"')
   })
 })
 
@@ -108,7 +138,8 @@ describe('halaman profil gereja', () => {
     const html = await page({ ok: '1' })
     expect(html).toContain('value="Bogor"')
     expect(html).toContain('<option value="laut" selected="">Laut</option>')
-    expect(html.match(/<option /g)).toHaveLength(6)
+    expect(html.match(/<option /g)).toHaveLength(9) // 6 warna + 3 ukuran huruf
+    expect(html).toContain('Ukuran huruf bawaan')
     expect(html).toContain('Tersimpan')
     expect(await page({ galat: 'izin' })).toContain('tidak punya izin')
     expect(await page({ galat: 'isian' })).toContain('belum valid')

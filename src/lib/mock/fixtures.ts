@@ -41,7 +41,7 @@ export const DEMO_CHURCH = {
   officeHours: 'Senin–Jumat, 09.00–15.00',
   officeWa: '6281234567890',
   greeterName: 'Tim Penyambut',
-  logoPath: null as string | null,
+  logoMediaId: null as string | null,
   theme: 'laut' as ThemeId, // demo = preset Laut (D-62)
   serviceTimes: [
     { dayOfWeek: 0, startTime: '07:00', label: 'Ibadah Raya I' },

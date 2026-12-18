@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { Barlow_Condensed, Literata, Plus_Jakarta_Sans } from 'next/font/google'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
-import { getChurchTheme } from '@/lib/data/church'
+import { getChurchTextScale, getChurchTheme } from '@/lib/data/church'
 import './globals.css'
 
 // Font kanvas desain v2, di-host sendiri oleh Next (tanpa permintaan ke Google saat dibuka; CSP tidak berubah).
@@ -33,11 +33,13 @@ export const metadata: Metadata = {
 
 // Tema per gereja dari `churches.theme` (di-cache; fallback Pelita).
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const theme = await getChurchTheme()
+  const [theme, textScale] = await Promise.all([getChurchTheme(), getChurchTextScale()])
   return (
     <html
       lang="id"
       data-theme={theme}
+      data-size={textScale}
+      data-default-size={textScale}
       className={`${jakarta.variable} ${barlow.variable} ${literata.variable}`}
     >
       <body className="min-h-screen">

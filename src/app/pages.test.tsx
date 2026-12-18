@@ -3,7 +3,10 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 
 const theme = vi.hoisted(() => ({ value: 'laut' }))
-vi.mock('@/lib/data/church', () => ({ getChurchTheme: async () => theme.value }))
+vi.mock('@/lib/data/church', () => ({
+  getChurchTheme: async () => theme.value,
+  getChurchTextScale: async () => 'sangat-besar',
+}))
 
 import Home from './page'
 import KomselPage from './komsel/page'
@@ -30,6 +33,7 @@ describe('halaman', () => {
     )
     expect(html).toContain('lang="id"')
     expect(html).toContain('data-theme="laut"')
+    expect(html).toContain('data-size="sangat-besar"')
     expect(html).toContain('var-test') // variabel font terpasang di <html>
     expect(html).toContain('<p>isi</p>')
     expect(metadata.title).toBe('Lit Light')

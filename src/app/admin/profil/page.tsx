@@ -4,7 +4,9 @@ import { can } from '@/lib/auth/permissions'
 import { getSession } from '@/lib/auth/session'
 import { getChurchProfile } from '@/lib/data/church'
 import { getGrants } from '@/lib/data/grants'
+import { TEXT_SIZES, TEXT_SIZE_LABELS } from '@/lib/text-size'
 import { THEMES, THEME_IDS } from '@/lib/theme/presets'
+import { LogoField, LOGO_GALAT } from '@/components/LogoField'
 import { saveChurchProfileAction } from './actions'
 
 export const instant = false
@@ -50,10 +52,7 @@ export default async function ProfilPage({
   return (
     <main className="mx-auto flex max-w-2xl flex-col gap-6 px-6 py-16">
       <h1 className="text-2xl font-semibold text-primary">Profil gereja</h1>
-      <p>
-        Tampil di beranda, footer, dan keluaran gereja. Logo bisa diunggah setelah penyimpanan
-        berkas siap.
-      </p>
+      <p>Tampil di beranda, footer, dan keluaran gereja.</p>
       {ok && (
         <p role="status" className="rounded-xl bg-accent/20 p-4">
           Tersimpan.
@@ -63,10 +62,11 @@ export default async function ProfilPage({
         <p role="alert" className="rounded-xl bg-red-100 p-4 text-red-900">
           {galat === 'izin'
             ? 'Anda tidak punya izin untuk ini.'
-            : 'Isian belum valid. Cek nama dan nomor WhatsApp.'}
+            : (LOGO_GALAT[galat] ?? 'Isian belum valid. Cek nama dan nomor WhatsApp.')}
         </p>
       )}
       <form action={saveChurchProfileAction} className="flex flex-col gap-4">
+        <LogoField mediaId={church.logoMediaId} />
         {FIELDS.map(([key, label, type, max, required]) => (
           <label key={key} className="flex flex-col gap-1">
             {label}
@@ -90,6 +90,20 @@ export default async function ProfilPage({
             {THEME_IDS.map((id) => (
               <option key={id} value={id}>
                 {THEMES[id].label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1">
+          Ukuran huruf bawaan untuk jemaat
+          <select
+            name="textScale"
+            defaultValue={church.textScale}
+            className="min-h-12 rounded-xl border border-primary/40 bg-white px-4"
+          >
+            {TEXT_SIZES.map((s) => (
+              <option key={s} value={s}>
+                {TEXT_SIZE_LABELS[s]}
               </option>
             ))}
           </select>

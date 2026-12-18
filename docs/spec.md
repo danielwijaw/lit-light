@@ -219,7 +219,7 @@ Pencari komsel dengan geolokasi · info Sekolah Minggu untuk orang tua · catat 
 | App | Next.js 16 App Router, TypeScript strict, Server Components + Server Actions |
 | DB | Neon Postgres `aws-ap-southeast-1` (database saja), `@neondatabase/serverless`, migrasi SQL bernomor, tanpa ORM. Otorisasi di layer server (`can()`), RLS sebagai lapisan kedua |
 | Auth pengurus | Better Auth self-managed di Next.js (tabel di Postgres Neon): email+password (tanpa sign-up publik)/Google, magic link setelah ada penyedia email; MFA (TOTP) sangat dianjurkan untuk role sensitif, tidak wajib (D-15, D-16) |
-| File | `src/lib/storage`, antarmuka S3-compatible (D-19; penyedia belum final) |
+| File | `src/lib/storage` (`put/get/remove`), Vercel Blob private + memori untuk demo (D-19); gambar WebP lewat `/media/<id>`, metadata di tabel `media` |
 | Jobs | Vercel Cron/Schedules atau penjadwal luar memanggil endpoint ber-secret (D-19) |
 | PWA | manifest, service worker (offline: jadwal, warta & renungan terakhir), Web Push |
 | UI | Tailwind v4 + design tokens, react-hook-form + zod |
@@ -258,7 +258,7 @@ devotionals, announcements (kind: umum/sukacita/dukacita), prayer_items
 bulletins (week_id), bulletin_blocks
 guests (branch_id, nickname, wa?, companions, interests[], consent_at, status, contacted_at, purge_after), church_welcome (jawaban halaman Pertama kali, jsonb), prayer_requests (body, name?, wa?, share_in_bulletin, status, purge_after)
 finance_public_summaries (branch_id, period, totals jsonb, stories jsonb, published_by, published_at)
-church_settings.giving_visibility (publik/tautan/sembunyi), church_settings.denomination_template
+churches.setup_step (kemajuan wizard awal 0–5), churches.text_scale (ukuran huruf bawaan jemaat); church_settings.giving_visibility (publik/tautan/sembunyi), church_settings.denomination_template
 giving_channels (qris/bank, payload, merchant_name, nmid, status), giving_channel_approvals
 finance_categories, finance_transactions, finance_periods
 users (Better Auth), user_roles (branch_id; peran & izin di kode, §2a), branches, audit_log (append-only)

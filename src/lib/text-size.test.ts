@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   DEFAULT_TEXT_SIZE,
   isTextSize,
+  churchDefaultSize,
   readTextSize,
   saveTextSize,
   TEXT_SIZE_KEY,
@@ -22,6 +23,15 @@ describe('ukuran huruf', () => {
     saveTextSize(s, 'sangat-besar')
     expect(s.getItem(TEXT_SIZE_KEY)).toBe('sangat-besar')
     expect(readTextSize(s)).toBe('sangat-besar')
+  })
+  it('tanpa pilihan jemaat, ukuran bawaan gereja berlaku; <html data-default-size> dibaca aman', () => {
+    expect(readTextSize(mem(), 'sangat-besar')).toBe('sangat-besar')
+    const s = mem()
+    saveTextSize(s, 'normal')
+    expect(readTextSize(s, 'sangat-besar')).toBe('normal')
+    expect(churchDefaultSize({ dataset: { defaultSize: 'normal' } })).toBe('normal')
+    expect(churchDefaultSize({ dataset: { defaultSize: 'x' } })).toBe(DEFAULT_TEXT_SIZE)
+    expect(churchDefaultSize({ dataset: {} })).toBe(DEFAULT_TEXT_SIZE)
   })
   it('nilai tak dikenal diabaikan; penyimpanan yang error tidak membuat gagal', () => {
     const s = mem()

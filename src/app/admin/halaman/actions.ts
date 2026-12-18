@@ -3,7 +3,7 @@
 import { updateTag } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
-import { applyOp, blocksFromForm, looseBlocks, parseBlocks } from '@/blocks/registry'
+import { applyOp, blocksFromForm, looseBlocks, MAX_BLOCKS, parseBlocks } from '@/blocks/registry'
 import { isTemplateId, TEMPLATES } from '@/blocks/templates'
 import { authorize, ForbiddenError } from '@/lib/auth/authorize'
 import { managedBranchId } from '@/lib/auth/branch'
@@ -19,6 +19,7 @@ import {
   savePageDraft,
   unpublishPage,
 } from '@/lib/data/pages'
+import { pickedFile, uploadImage } from '@/lib/media/upload'
 import { slugify, slugSchema } from '@/lib/pages/slug'
 
 const LIST = '/admin/halaman'
@@ -131,6 +132,20 @@ export async function savePageAction(formData: FormData) {
     redirect(`${back}?ok=dibatalkan`)
   }
 
+  // Foto baru dari blok Foto: diunggah dulu, lalu id dan ukurannya ikut sebagai isian blok.
+  let uploadError: string | null = null
+  const count = Math.min(Number(formData.get('count')) || 0, MAX_BLOCKS)
+  for (let i = 0; i < count; i++) {
+    const file = pickedFile(formData.get(`b${i}_file`))
+    if (!file || formData.get(`b${i}_type`) !== 'photo') continue
+    const r = await uploadImage(file, 'photo', session.user.id)
+    if (!r.ok) uploadError = r.error
+    else {
+      formData.set(`b${i}_mediaId`, r.id)
+      formData.set(`b${i}_width`, String(r.width))
+      formData.set(`b${i}_height`, String(r.height))
+    }
+  }
   const { blocks: fromForm } = blocksFromForm(formData)
   const blocks = op ? applyOp(looseBlocks(fromForm), op) : fromForm
   await savePageDraft(page.id, {
@@ -165,5 +180,10 @@ export async function savePageAction(formData: FormData) {
       branchId: page.branchId,
     })
   }
-  redirect(`${back}?ok=draf`)
+  // bagian yang sedang disunting tetap terpilih: pilih (`pick:i`), tambah (bagian baru), atau pilihan sebelumnya
+  const picked = op.startsWith('pick:') ? Number(op.slice(5)) : Number(formData.get('bagian'))
+  const sel = op.startsWith('add:') ? blocks.length - 1 : picked
+  const keep = Number.isInteger(sel) && sel >= 0 ? `&bagian=${sel}` : ''
+  if (uploadError) redirect(`${back}?galat=foto-${uploadError}${keep}`)
+  redirect(`${back}?ok=draf${keep}`)
 }

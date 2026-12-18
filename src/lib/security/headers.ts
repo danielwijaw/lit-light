@@ -24,11 +24,21 @@ export function publicCsp(isDev: boolean): string {
   ])
 }
 
-/** Area pengurus dirender dinamis, jadi memakai nonce ketat tanpa 'unsafe-inline'. */
+/**
+ * Hash skrip inline statis dari shell PPR (penanda waktu bawaan React: `requestAnimationFrame(...)`). Shell statis
+ * dibuat saat build sehingga tak bisa membawa nonce; isinya tetap, jadi cukup di-hash.
+ */
+const PPR_SHELL_SCRIPT_HASH = "'sha256-7mu4H06fwDCjmnxxr/xNHyuQC6pLTHr4M2E4jXw5WZs='"
+
+/**
+ * Area pengurus: nonce + hash tanpa 'unsafe-inline'. Tanpa 'strict-dynamic': shell PPR statis memuat <script src>
+ * tanpa nonce, yang dengan strict-dynamic diblokir (JS pengurus mati, security.md F-03); 'self' cukup karena
+ * skrip hanya dari origin kita.
+ */
 export function adminCsp(nonce: string, isDev: boolean): string {
   return toPolicy([
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ''}`,
+    `script-src 'self' 'nonce-${nonce}' ${PPR_SHELL_SCRIPT_HASH}${isDev ? " 'unsafe-eval'" : ''}`,
     `style-src 'self' 'nonce-${nonce}'`,
     "img-src 'self' blob: data:",
     "font-src 'self'",

@@ -19,7 +19,9 @@ describe('adminCsp', () => {
   it('memakai nonce dan tanpa unsafe-inline', () => {
     const csp = adminCsp('abc123', false)
     expect(csp).toContain("'nonce-abc123'")
-    expect(csp).toContain("'strict-dynamic'")
+    // Regresi F-03: strict-dynamic memblokir <script src> tanpa nonce dari shell PPR statis.
+    expect(csp).not.toContain('strict-dynamic')
+    expect(csp).toMatch(/script-src 'self' 'nonce-abc123' 'sha256-[A-Za-z0-9+/=]+'/)
     expect(csp).not.toContain('unsafe-inline')
     expect(csp).not.toContain('unsafe-eval')
   })

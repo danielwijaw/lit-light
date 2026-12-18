@@ -21,6 +21,9 @@ describe('initChurch', () => {
     expect(r).toEqual({ status: 'ok', password: 'sandi-uji-panjang-1' })
     const roles = await db.pool.query('SELECT role, branch_id FROM user_roles')
     expect(roles.rows).toEqual([{ role: 'church_admin', branch_id: null }])
+    expect((await db.pool.query('SELECT setup_step FROM churches')).rows).toEqual([
+      { setup_step: 0 },
+    ])
     const branches = await db.pool.query('SELECT name FROM branches')
     expect(branches.rows).toEqual([{ name: 'Pusat' }])
     const acc = await db.pool.query(

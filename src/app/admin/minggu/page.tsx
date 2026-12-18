@@ -185,6 +185,7 @@ export default async function SiapkanMinggu({
             preview={{
               church: {
                 name: church?.name ?? 'Lit Light',
+                logoMediaId: church?.logoMediaId ?? null,
                 city: church?.city ?? '',
                 address: church?.address ?? '',
                 officeHours: church?.officeHours ?? '',

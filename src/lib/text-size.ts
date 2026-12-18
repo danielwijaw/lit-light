@@ -13,13 +13,23 @@ export const TEXT_SIZE_LABELS: Record<TextSize, string> = {
 
 export const isTextSize = (v: unknown): v is TextSize => TEXT_SIZES.includes(v as TextSize)
 
-export function readTextSize(storage: Pick<Storage, 'getItem'>): TextSize {
+/** Pilihan di peramban; bila belum ada, ukuran bawaan gereja (`fallback`). */
+export function readTextSize(
+  storage: Pick<Storage, 'getItem'>,
+  fallback: TextSize = DEFAULT_TEXT_SIZE,
+): TextSize {
   try {
     const v = storage.getItem(TEXT_SIZE_KEY)
-    return isTextSize(v) ? v : DEFAULT_TEXT_SIZE
+    return isTextSize(v) ? v : fallback
   } catch {
-    return DEFAULT_TEXT_SIZE
+    return fallback
   }
+}
+
+/** Ukuran bawaan gereja yang dipasang layout di `<html data-default-size>`. */
+export function churchDefaultSize(root: { dataset: DOMStringMap }): TextSize {
+  const v = root.dataset.defaultSize
+  return isTextSize(v) ? v : DEFAULT_TEXT_SIZE
 }
 
 export function saveTextSize(storage: Pick<Storage, 'setItem'>, size: TextSize) {

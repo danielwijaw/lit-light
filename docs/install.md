@@ -20,6 +20,7 @@ Kebutuhan: akun GitHub, Vercel, dan Neon (paket gratis cukup untuk gereja kecil)
 | `DATABASE_URL` | dari langkah 1 |
 | `BETTER_AUTH_SECRET` | acak ≥ 32 karakter (`openssl rand -base64 32`). **Simpan di pengelola kata sandi:** bila hilang, semua sesi dan MFA tidak bisa dipakai lagi |
 | `NEXT_PUBLIC_APP_URL` | alamat situs, mis. `https://gereja.example` |
+| `BLOB_READ_WRITE_TOKEN` | token store Vercel Blob (buat store **private**); tanpa ini logo/foto tidak bisa diunggah |
 | `CRON_SECRET` | acak ≥ 32 karakter; Vercel mengirimnya otomatis ke pekerjaan harian |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | opsional, untuk notifikasi (`pnpm exec web-push generate-vapid-keys`) |
 

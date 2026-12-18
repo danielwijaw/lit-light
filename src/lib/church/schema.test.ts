@@ -10,6 +10,7 @@ const base = {
   officeWa: '0812 3456 7890',
   greeterName: '',
   theme: 'laut',
+  textScale: 'besar',
 }
 const form = (o: Record<string, string>) => {
   const f = new FormData()

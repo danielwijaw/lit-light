@@ -23,9 +23,10 @@ const editor = (type: string, props: unknown) => {
 }
 
 describe('katalog blok', () => {
-  it('delapan blok v1; tidak ada blok persembahan', () => {
+  it('sembilan blok; tidak ada blok persembahan', () => {
     expect(BLOCK_TYPES).toEqual([
       'text',
+      'photo',
       'quote',
       'youtube',
       'whatsapp',
@@ -45,6 +46,34 @@ describe('katalog blok', () => {
 })
 
 describe('Render', () => {
+  it('foto: gambar dari /media dengan ukuran dan teks alternatif; tiga tampilan; id harus uuid', () => {
+    const base = {
+      mediaId: '11111111-1111-4111-8111-111111111111',
+      width: 800,
+      height: 600,
+      alt: 'Jemaat berkumpul',
+      caption: 'Natal 2025',
+      layout: 'atas',
+    }
+    const atas = render('photo', base)
+    expect(atas).toContain('src="/media/11111111-1111-4111-8111-111111111111"')
+    expect(atas).toContain('alt="Jemaat berkumpul"')
+    expect(atas).toContain('width="800"')
+    expect(atas).toContain('Natal 2025')
+    expect(render('photo', { ...base, layout: 'samping', caption: '' })).toContain('sm:w-1/2')
+    expect(render('photo', { ...base, layout: 'penuh' })).toContain('aspect-[16/9]')
+    for (const bad of [{ mediaId: 'x' }, { alt: '' }, { width: 0 }, { layout: 'x' }])
+      expect(BLOCKS.photo.schema.safeParse({ ...base, ...bad }).success).toBe(false)
+    expect(BLOCKS.photo.fromForm((f) => ({ width: '10', layout: '' })[f] ?? '')).toMatchObject({
+      width: 10,
+      layout: 'atas',
+    })
+    const ed = editor('photo', { ...base })
+    expect(ed).toContain('name="b0_file"')
+    expect(ed).toContain('Ganti foto')
+    expect(ed).toContain('name="b0_mediaId"')
+    expect(editor('photo', BLOCKS.photo.defaults)).toContain('Pilih foto')
+  })
   it('teks: paragraf, judul; HTML mentah di-escape', () => {
     const html = render('text', { heading: 'Judul', body: 'A\n\n<script>alert(1)</script>' })
     expect(html).toContain('<h2')

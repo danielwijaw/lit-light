@@ -40,7 +40,8 @@ describe('profil gereja dari Postgres sungguhan', () => {
       city: DEMO_CHURCH.city,
       officeWa: DEMO_CHURCH.officeWa,
       theme: 'laut',
-      logoPath: null,
+      textScale: 'besar',
+      logoMediaId: null,
     })
   })
 
@@ -57,11 +58,13 @@ describe('profil gereja dari Postgres sungguhan', () => {
       officeWa: '62812345678',
       greeterName: 'Sari',
       theme: 'senja',
+      textScale: 'besar',
     })
     expect(await getChurchProfile()).toMatchObject({
       name: 'Baru 2',
       city: 'Bogor',
       theme: 'senja',
+      textScale: 'besar',
     })
     await expect(db.pool.query("UPDATE churches SET theme = 'ungu'")).rejects.toThrow()
   })
@@ -71,5 +74,25 @@ describe('profil gereja dari Postgres sungguhan', () => {
     await seedDemo(db.pool, { withAdmin: false })
     const count = await db.pool.query('SELECT count(*)::int AS n FROM service_times')
     expect(count.rows[0].n).toBe(DEMO_CHURCH.serviceTimes.length)
+  })
+
+  it('jadwal ibadah diganti atomik; kemajuan wizard hanya naik; gereja dari db:init mulai di 0', async () => {
+    await seedDemo(db.pool, { withAdmin: false })
+    const m = await import('@/lib/data/church')
+    expect((await m.getChurchProfile())?.setupStep).toBe(5)
+    await m.saveServiceTimes([
+      { dayOfWeek: 6, startTime: '17:00', label: 'Youth' },
+      { dayOfWeek: 0, startTime: '08:00', label: 'Raya' },
+    ])
+    expect((await m.getChurchProfile())?.serviceTimes).toEqual([
+      { dayOfWeek: 0, startTime: '08:00', label: 'Raya' },
+      { dayOfWeek: 6, startTime: '17:00', label: 'Youth' },
+    ])
+    await db.pool.query('UPDATE churches SET setup_step = 1, text_scale = $1', ['sangat-besar'])
+    await m.setSetupStep(3)
+    await m.setSetupStep(2)
+    const p = await m.getChurchProfile()
+    expect(p).toMatchObject({ setupStep: 3, textScale: 'sangat-besar' })
+    await expect(db.pool.query("UPDATE churches SET text_scale = 'raksasa'")).rejects.toThrow()
   })
 })

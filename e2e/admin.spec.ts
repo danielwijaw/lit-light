@@ -8,7 +8,7 @@ test('pengurus demo masuk, melihat dasbor, lalu keluar', async ({ page }) => {
   await page.getByLabel('Email').fill('admin@demo.litlight.test')
   await page.getByLabel('Kata sandi').fill('salah-salah-salah')
   await page.getByRole('button', { name: 'Masuk' }).click()
-  await expect(page.getByRole('alert')).toContainText('belum tepat')
+  await expect(page.locator('p[role=alert]')).toContainText('belum tepat')
 
   await page.getByLabel('Email').fill('admin@demo.litlight.test')
   await page.getByLabel('Kata sandi').fill('demo-lit-light-2026')
