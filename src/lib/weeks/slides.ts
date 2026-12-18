@@ -1,6 +1,7 @@
 import { jam, sundayLabel, type WeekContent } from './content'
 
-export type Slide = { kicker: string; title: string; lines: string[] }
+/** `tag` = penanda kategori di pojok kanan atas layar tayang (kanvas Tayang). */
+export type Slide = { kicker: string; title: string; lines: string[]; tag: string }
 
 /** Slide pengumuman untuk mode tayang (proyektor sebelum ibadah). Hanya isi yang sudah terbit. */
 export function buildSlides(
@@ -11,9 +12,10 @@ export function buildSlides(
 ): Slide[] {
   const slides: Slide[] = [
     {
-      kicker: churchName,
-      title: sundayLabel(startsOn),
-      lines: week.liturgicalName ? [week.liturgicalName] : [],
+      kicker: sundayLabel(startsOn),
+      title: week.liturgicalName || churchName,
+      lines: [],
+      tag: 'Minggu Ini',
     },
   ]
 
@@ -22,7 +24,7 @@ export function buildSlides(
       Boolean,
     )
     if (s.songs.length) lines.push(`Lagu: ${s.songs.join(', ')}`)
-    slides.push({ kicker: `Pukul ${jam(s.time)}`, title: s.label, lines })
+    slides.push({ kicker: `Pukul ${jam(s.time)}`, title: s.label, lines, tag: 'Ibadah' })
   }
 
   if (roster.length)
@@ -30,45 +32,14 @@ export function buildSlides(
       kicker: 'Petugas',
       title: 'Petugas pelayanan',
       lines: roster.map((r) => `${r.roleName}: ${r.names.join(', ')}`),
+      tag: 'Petugas',
     })
 
   for (const a of week.announcements) {
     const kicker =
       a.kind === 'sukacita' ? 'Sukacita' : a.kind === 'dukacita' ? 'Dukacita' : 'Pengumuman'
-    slides.push({ kicker, title: a.text, lines: [] })
+    slides.push({ kicker, title: a.text, lines: [], tag: 'Kabar jemaat' })
   }
-  return slides
-}
-
-const TGL = new Intl.DateTimeFormat('id-ID', {
-  timeZone: 'UTC',
-  weekday: 'long',
-  day: 'numeric',
-  month: 'long',
-})
-
-/** Slide untuk gambar story warta: slide tayang + pokok doa + ulang tahun (semuanya sudah disaring izin). */
-export function storySlides(
-  churchName: string,
-  startsOn: string,
-  week: WeekContent,
-  extra: {
-    roster?: { roleName: string; names: string[] }[]
-    prayers?: string[]
-    birthdays?: { date: string; names: string[] }[]
-  } = {},
-): Slide[] {
-  const slides = buildSlides(churchName, startsOn, week, extra.roster ?? [])
-  if (extra.prayers?.length)
-    slides.push({ kicker: 'Warta', title: 'Pokok doa', lines: extra.prayers })
-  if (extra.birthdays?.length)
-    slides.push({
-      kicker: 'Warta',
-      title: 'Ulang tahun minggu ini',
-      lines: extra.birthdays.map(
-        (b) => `${TGL.format(new Date(`${b.date}T00:00:00Z`))}: ${b.names.join(', ')}`,
-      ),
-    })
   return slides
 }
 

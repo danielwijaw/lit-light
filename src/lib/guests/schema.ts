@@ -1,12 +1,28 @@
 import { z } from 'zod'
 
-export const INTERESTS = ['komsel', 'pelayanan', 'didoakan', 'dihubungi_pendeta'] as const
+export const INTERESTS = [
+  'komsel',
+  'kelas_anak',
+  'didoakan',
+  'dihubungi_pendeta',
+  'pelayanan',
+] as const
 export type Interest = (typeof INTERESTS)[number]
 export const INTEREST_LABELS: Record<Interest, string> = {
   komsel: 'Ingin ikut komsel',
+  kelas_anak: 'Ingin tahu kelas anak',
   pelayanan: 'Ingin melayani',
   didoakan: 'Ingin didoakan',
   dihubungi_pendeta: 'Ingin dihubungi pendeta',
+}
+
+/** Label chip di kartu tamu (kanvas PertamaKali); label antrean pengurus tetap INTEREST_LABELS. */
+export const INTEREST_CHIPS: Record<Interest, string> = {
+  komsel: 'Komsel dekat rumah',
+  kelas_anak: 'Kelas anak',
+  didoakan: 'Didoakan',
+  dihubungi_pendeta: 'Ngobrol dengan pendeta',
+  pelayanan: 'Ikut melayani',
 }
 
 export const GUEST_STATUSES = ['baru', 'dihubungi', 'selesai'] as const

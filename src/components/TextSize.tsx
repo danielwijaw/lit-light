@@ -20,7 +20,7 @@ const GLYPH: Record<TextSize, string> = {
 }
 
 /** Tombol "Aa" di header (kanvas BerandaA): membuka pilihan Normal/Besar/Sangat besar; dipakai seluruh situs publik. */
-export function TextSizeControl() {
+export function TextSizeControl({ inline = false }: { inline?: boolean }) {
   const size = useSyncExternalStore(
     (cb) => subscribeTextSize(window, cb),
     () => readTextSize(localStorage),
@@ -37,6 +37,32 @@ export function TextSizeControl() {
     announceTextSize(window)
   }
 
+  const group = (
+    <div
+      role="group"
+      aria-label="Ukuran huruf"
+      className={
+        inline
+          ? 'flex gap-1 rounded-[14px] bg-soft p-1'
+          : 'absolute right-0 top-14 z-10 flex gap-1 rounded-[14px] bg-soft p-1 shadow-lg'
+      }
+    >
+      {TEXT_SIZES.map((s) => (
+        <button
+          key={s}
+          type="button"
+          aria-pressed={size === s}
+          aria-label={TEXT_SIZE_LABELS[s]}
+          onClick={() => pick(s)}
+          className={`h-11 w-11 rounded-[10px] ${GLYPH[s]} ${size === s ? 'bg-primary text-on-primary' : 'text-ink'}`}
+        >
+          A
+        </button>
+      ))}
+    </div>
+  )
+  if (inline) return group
+
   return (
     <div className="relative">
       <button
@@ -48,26 +74,7 @@ export function TextSizeControl() {
       >
         Aa
       </button>
-      {open && (
-        <div
-          role="group"
-          aria-label="Ukuran huruf"
-          className="absolute right-0 top-14 z-10 flex gap-1 rounded-[14px] bg-soft p-1 shadow-lg"
-        >
-          {TEXT_SIZES.map((s) => (
-            <button
-              key={s}
-              type="button"
-              aria-pressed={size === s}
-              aria-label={TEXT_SIZE_LABELS[s]}
-              onClick={() => pick(s)}
-              className={`h-11 w-11 rounded-[10px] ${GLYPH[s]} ${size === s ? 'bg-primary text-on-primary' : 'text-ink'}`}
-            >
-              A
-            </button>
-          ))}
-        </div>
-      )}
+      {open && group}
     </div>
   )
 }

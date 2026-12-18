@@ -148,7 +148,7 @@ Blok dinamis (kalender, warta terbaru, daftar cabang + peta) menyusul; komsel: h
   - Output publik (sesuai persetujuan) + otomatis ke warta.
 
 ### 4.6 Renungan, pengumuman, pokok doa
-- Renungan: judul, tanggal tayang, referensi ayat + kutipan pendek + atribusi, isi, penulis, gambar; publish terjadwal; push pagi (default 05.00).
+- Renungan: judul, tanggal tayang, referensi ayat + kutipan pendek + atribusi, isi, "doa hari ini" (opsional, `prayer`), penulis, gambar; publish terjadwal; push pagi (default 05.00).
 - Pengumuman: periode tampil, cabang, tampil di situs/warta, push opsional.
 - Pokok doa: daftar mingguan, masuk warta (bagian dari Minggu Ini §4.0).
 - **Lagu minggu ini:** per ibadah, berupa nomor + buku lagu (KJ, PKJ, NKB, Buku Ende, dll; daftar singkatan bisa ditambah) **atau** judul lagu pujian. Tanpa lirik (hak cipta). Supaya jemaat bisa bersiap.
@@ -186,8 +186,8 @@ Persembahan adalah hak gereja, tapi isu uang gereja sensitif di Indonesia; prins
 Web Push + VAPID; jam tenang 21.00–05.00; pengiriman terjadwal via cron. **Tidak ada topik persembahan/keuangan** (§4.7).
 
 ### 4.11 Pertama kali datang & kartu tamu
-- Halaman `/pertama-kali` (tautan menonjol di beranda): gaya ibadah & lama ibadah, pakaian, bahasa, anak (ada kelas/ruang?), parkir & akses (kursi roda), "apa yang terjadi saat datang", kontak WA penyambut. Diisi lewat wizard awal; jawaban pendek.
-- **Kartu tamu** (opsional, tanpa login): nama panggilan, no. WA (opsional), "datang dengan siapa", minat (komsel, pelayanan, didoakan, dihubungi pendeta), persetujuan. Masuk **antrean tindak lanjut** pengurus (`guest.manage`): Baru → Sudah dihubungi → Selesai; pengingat bila >7 hari belum dihubungi. Data dihapus otomatis setelah N bulan bila tidak menjadi jemaat (`security.md` §4).
+- Halaman `/pertama-kali` (tautan menonjol di beranda): lima tanya-jawab (gaya + lama ibadah, pakaian, anak, parkir & akses, perlu memberi persembahan?) dan kontak WA penyambut (nama penyambut dari profil gereja). Bahasa dan "saat Anda tiba" tetap disimpan tetapi tidak ditampilkan (9e). Diisi lewat wizard awal; jawaban pendek.
+- **Kartu tamu** (opsional, tanpa login): nama panggilan, no. WA (opsional), minat sebagai chip (komsel, kelas anak, didoakan, ngobrol dengan pendeta, ikut melayani), persetujuan. Kolom "datang dengan siapa" tidak lagi ada di form (kolom `companions` tetap ada di database). Masuk **antrean tindak lanjut** pengurus (`guest.manage`): Baru → Sudah dihubungi → Selesai; pengingat bila >7 hari belum dihubungi. Data dihapus otomatis setelah N bulan bila tidak menjadi jemaat (`security.md` §4).
 
 ### 4.12 Minta didoakan
 - Form publik tanpa login: isi doa (dibatasi panjangnya), nama (opsional/anonim), no. WA (opsional, bila ingin dihubungi), pilihan "boleh dimasukkan pokok doa warta tanpa detail pribadi".

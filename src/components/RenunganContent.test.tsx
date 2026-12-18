@@ -43,6 +43,9 @@ describe('Renungan publik', () => {
     expect(html).toContain('Alkitab TB')
     expect(html).toContain('Tim Renungan Demo')
     expect(html).toContain('Bagikan ke WhatsApp')
+    expect(html).toContain('Doa hari ini')
+    expect(html).toContain('aria-label="Ukuran huruf"')
+    expect(html).toContain('href="/renungan"')
     expect(html).toContain(encodeURIComponent(`http://localhost:3000/renungan/${DEMO}`))
   })
   it('detail: draf, terjadwal, atau tak ada → notFound', async () => {
@@ -56,6 +59,7 @@ describe('Renungan publik', () => {
       verseAttribution: '',
       body: '',
       author: '',
+      prayer: '',
       status: 'draf' as const,
       scope: 'church' as const,
       ...o,

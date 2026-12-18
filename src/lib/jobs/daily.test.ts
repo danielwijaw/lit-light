@@ -84,6 +84,7 @@ describe('runDaily', () => {
       verseAttribution: '',
       body: '',
       author: '',
+      prayer: '',
       status: 'terbit',
       scope: 'church',
     })

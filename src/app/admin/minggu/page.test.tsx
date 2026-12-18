@@ -102,12 +102,14 @@ describe('/admin/minggu', () => {
       published: content,
       publishedAt: 'x',
     })
-    const html = await render({ minggu: '2026-12-14', ok: 'terbit' })
+    await expect(render({ minggu: '2026-12-14', ok: 'terbit' })).rejects.toThrow(
+      'REDIRECT:/admin/minggu/terbit?minggu=2026-12-14',
+    )
+    const html = await render({ minggu: '2026-12-14' })
     expect(html).toContain('Teks WhatsApp')
     expect(html).toContain('https://wa.me/?text=')
     expect(html).toContain('Warta lengkap: https://gereja.example/warta/')
     expect(html).toContain('href="/tayang"')
-    expect(html).toContain('Sudah terbit')
     expect(html).toContain('Terang yang tidak padam')
     expect(await render({ ok: 'draf' })).toContain('Draf tersimpan')
     expect(await render({ galat: 'isian' })).toContain('jam harus HH:MM')
@@ -238,9 +240,7 @@ describe('/admin/minggu (wizard)', () => {
       published: content,
       publishedAt: 'x',
     })
-    expect(await wizard({ minggu: '2026-12-14', langkah: '6', ok: 'terbit' })).toContain(
-      'Terbitkan perubahan',
-    )
+    expect(await wizard({ minggu: '2026-12-14', langkah: '6' })).toContain('Terbitkan perubahan')
     getGrants.mockResolvedValue([{ role: 'pastor', branchId: 'b1' }])
     expect(await wizard({ minggu: '2026-12-14', langkah: '6' })).toContain(
       'penerbitan oleh Admin Gereja atau Sekretaris',

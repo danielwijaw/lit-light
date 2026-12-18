@@ -22,48 +22,50 @@ describe('HomeContent', () => {
     const html = renderToStaticMarkup(await HomeContent())
     expect(html).toContain('Gereja Pelita Kasih (Demo)')
     expect(html).toContain('Terang yang tidak padam')
-    expect(html).toContain('Renungan terbaru')
-    expect(html).toContain('Bersih-bersih gereja')
-    expect(html).toContain('Khotbah terbaru')
+    expect(html).toContain('Renungan hari ini')
     expect(html).toContain('Cukup untuk hari ini')
+    expect(html).toContain('Kota Contoh')
+    expect(html).toContain('Ada 4 komsel di Kota Contoh')
+    expect(html).toContain('Baru pertama kali datang?')
+    expect(html).toContain('Doa Tengah Minggu')
+    expect(html).toContain('https://wa.me/?text=')
+    expect(html).toContain('Cabang lain')
     const { cacheTag } = await import('next/cache')
-    expect(cacheTag).toHaveBeenCalledWith('home', 'menu', 'devotionals', 'announcements', 'sermons')
+    expect(cacheTag).toHaveBeenCalledWith(
+      'home',
+      'menu',
+      'devotionals',
+      'church',
+      'komsel',
+      'calendar',
+    )
     expect(cacheTag).toHaveBeenCalledWith(expect.stringMatching(/^week:/))
   })
 
-  it('petugas berizin tampil di beranda (diambil langsung, hanya nama tampilan); tanpa persetujuan tidak', async () => {
+  it('ulang tahun berizin tampil di Kabar jemaat (diambil langsung, hanya nama tampilan); tanpa persetujuan tidak', async () => {
     const { HomeContent } = await load({ USE_MOCK_DATA: 'true' })
-    const { addDays, weekStart } = await import('@/lib/weeks/content')
-    const min = await import('@/lib/data/ministry')
+    // Andi Contoh lahir 3 Mei (mock); 2027-05-03 adalah Senin.
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-05-05T05:00:00Z') })
     const members = await import('@/lib/data/members')
     const family = await import('@/lib/data/family')
     const { getPrimaryBranchId } = await import('@/lib/data/weeks')
     const branch = (await getPrimaryBranchId())!
-    min.resetMockMinistry()
     family.resetMockFamily()
     const andi = (await members.searchMembers(branch, 'Andi'))[0].id
-    const siti = (await members.searchMembers(branch, 'Siti'))[0].id
-    await min.createRole(branch, { name: 'Singer', headcount: 3 })
-    const [role] = await min.listRoles(branch)
-    const sunday = addDays(weekStart(new Date()), 6)
-    for (const m of [andi, siti]) {
-      await min.addToPool(branch, role.id, m)
-      await min.assign(branch, role.id, m, sunday)
-    }
-    expect(renderToStaticMarkup(await HomeContent())).not.toContain('Petugas Minggu ini')
+    expect(renderToStaticMarkup(await HomeContent())).not.toContain('Berulang tahun pekan ini')
     await family.grantConsent(
       branch,
       andi,
-      { purpose: 'warta', method: 'lisan', grantedBy: null },
+      { purpose: 'ulang_tahun', method: 'lisan', grantedBy: null },
       'u1',
     )
     const html = renderToStaticMarkup(await HomeContent())
-    expect(html).toContain('Petugas Minggu ini')
+    expect(html).toContain('Berulang tahun pekan ini')
     expect(html).toContain('Andi C.')
-    expect(html).not.toContain('Siti')
     expect(html).not.toContain('Andi Contoh')
     const { cacheTag } = await import('next/cache')
-    expect(cacheTag).not.toHaveBeenCalledWith(expect.stringContaining('roster'))
+    expect(cacheTag).not.toHaveBeenCalledWith(expect.stringContaining('birthday'))
+    vi.useRealTimers()
   })
 
   it('gereja belum diatur → pesan sederhana', async () => {

@@ -42,7 +42,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     >
       <body className="min-h-screen">
         {children}
-        <footer className="px-6 py-6 text-center text-base print:hidden">
+        <footer className="site-footer px-6 py-6 text-center text-base print:hidden">
           <Link className="underline" href="/privasi">
             Kebijakan Privasi
           </Link>

@@ -4,11 +4,11 @@ import { expect, test } from '@playwright/test'
 test('tamu mengisi kartu tamu dari beranda', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('link', { name: /Baru pertama kali/ }).click()
-  await expect(page.getByRole('heading', { level: 1, name: /pertama kali datang/i })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: /senang sekali/i })).toBeVisible()
 
   await page.getByLabel('Nama panggilan').fill('Tamu Uji')
-  await page.getByLabel(/Saya setuju data ini disimpan/).check()
-  await page.getByRole('button', { name: 'Kirim kartu tamu' }).click()
+  await page.getByLabel(/Saya setuju data ini dipakai/).check()
+  await page.getByRole('button', { name: 'Kirim ke penyambut' }).click()
 
   await expect(page.getByRole('status')).toContainText('Terima kasih')
   // data pribadi tidak boleh ada di URL

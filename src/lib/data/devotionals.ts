@@ -21,6 +21,7 @@ function ensureSeed() {
     verseAttribution: 'Alkitab TB © LAI',
     body: 'Contoh renungan fiktif untuk demo. Gembala yang baik tahu apa yang kita butuhkan, bahkan sebelum kita memintanya.',
     author: 'Tim Renungan Demo',
+    prayer: 'Tuhan, pakai hidupku hari ini menjadi terang kecil bagi orang di dekatku. Amin.',
     status: 'terbit',
   })
 }
@@ -40,6 +41,7 @@ const content = (i: DevotionalInput): Omit<Devotional, 'id' | 'branchId'> => ({
   verseAttribution: i.verseAttribution,
   body: i.body,
   author: i.author,
+  prayer: i.prayer,
   status: i.status,
 })
 
@@ -54,10 +56,11 @@ const toDevotional = (r: Record<string, unknown>): Devotional => ({
   verseAttribution: String(r.verse_attribution),
   body: String(r.body),
   author: String(r.author),
+  prayer: String(r.prayer ?? ''),
   status: r.status === 'terbit' ? 'terbit' : 'draf',
 })
 const COLUMNS = `id, branch_id, title, publish_on::text AS publish_on, verse_ref, verse_quote,
-                 verse_attribution, body, author, status`
+                 verse_attribution, body, author, prayer, status`
 
 /** Untuk pengurus: renungan cabang itu + seluruh gereja, tanggal terbaru dulu (maks. 200). Pemanggil memeriksa izin. */
 export async function listDevotionals(branchId: string): Promise<Devotional[]> {
@@ -98,8 +101,8 @@ export async function createDevotional(
     return id
   }
   const r = await getPool().query(
-    `INSERT INTO devotionals (branch_id, title, publish_on, verse_ref, verse_quote, verse_attribution, body, author, status)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
+    `INSERT INTO devotionals (branch_id, title, publish_on, verse_ref, verse_quote, verse_attribution, body, author, prayer, status)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id`,
     [
       branchId,
       input.title,
@@ -109,6 +112,7 @@ export async function createDevotional(
       input.verseAttribution,
       input.body,
       input.author,
+      input.prayer,
       input.status,
     ],
   )
@@ -126,7 +130,7 @@ export async function updateDevotional(id: string, input: DevotionalInput): Prom
   }
   const r = await getPool().query(
     `UPDATE devotionals SET title = $2, publish_on = $3, verse_ref = $4, verse_quote = $5,
-            verse_attribution = $6, body = $7, author = $8, status = $9, updated_at = now()
+            verse_attribution = $6, body = $7, author = $8, prayer = $9, status = $10, updated_at = now()
       WHERE id = $1 RETURNING id`,
     [
       id,
@@ -137,6 +141,7 @@ export async function updateDevotional(id: string, input: DevotionalInput): Prom
       input.verseAttribution,
       input.body,
       input.author,
+      input.prayer,
       input.status,
     ],
   )

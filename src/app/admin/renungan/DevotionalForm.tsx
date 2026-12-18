@@ -70,6 +70,16 @@ export function DevotionalForm({
         />
       </label>
       <label className="flex flex-col gap-1">
+        <span className="font-semibold">Doa hari ini (opsional)</span>
+        <textarea
+          name="prayer"
+          maxLength={500}
+          rows={3}
+          defaultValue={d?.prayer}
+          className={inputClass}
+        />
+      </label>
+      <label className="flex flex-col gap-1">
         <span className="font-semibold">Penulis</span>
         <input name="author" maxLength={80} defaultValue={d?.author} className={inputClass} />
       </label>

@@ -4,7 +4,7 @@ import { listBulletinPrayers } from '@/lib/data/prayer'
 import { publicRoster } from '@/lib/data/roster'
 import { getPrimaryBranchId, getPublishedWeek, listPublishedWeeks } from '@/lib/data/weeks'
 import { addDays, isMonday } from '@/lib/weeks/content'
-import { storySlides } from '@/lib/weeks/slides'
+import { paginate, storySections } from '@/lib/weeks/story'
 
 /**
  * Warta lengkap untuk gambar (story/OG). Tanpa cache bersama: petugas, ulang tahun, dan pokok doa
@@ -31,6 +31,6 @@ export async function loadWarta(startsOn?: string) {
     church,
     startsOn: target,
     week,
-    slides: storySlides(church.name, target, week, { roster, prayers, birthdays }),
+    pages: paginate(storySections(week, { roster, prayers, birthdays })),
   }
 }

@@ -18,5 +18,10 @@ export async function TayangContent() {
     )
   }
   const roster = branchId ? await publicRoster(branchId, addDays(startsOn, 6)) : []
-  return <TayangPlayer slides={buildSlides(church.name, startsOn, week, roster)} />
+  return (
+    <TayangPlayer
+      churchName={church.name}
+      slides={buildSlides(church.name, startsOn, week, roster)}
+    />
+  )
 }

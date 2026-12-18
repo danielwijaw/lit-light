@@ -1,13 +1,20 @@
 import { cacheLife, cacheTag } from 'next/cache'
 import { connection } from 'next/server'
 import { MingguIni } from './MingguIni'
+import { occurrences } from '@/lib/calendar/events'
 import { getChurchProfile } from '@/lib/data/church'
-import { listPublishedSermons } from '@/lib/data/sermons'
-import { listActiveAnnouncements } from '@/lib/data/announcements'
+import { listBranches } from '@/lib/data/branches'
 import { listPublishedDevotionals } from '@/lib/data/devotionals'
+import { listEvents } from '@/lib/data/events'
+import { listActiveKomsel } from '@/lib/data/komsel'
 import { listMenu } from '@/lib/data/pages'
+import { publicBirthdays } from '@/lib/data/birthdays'
+import { getWelcome } from '@/lib/data/welcome'
 import { getPrimaryBranchId, getPublishedWeek } from '@/lib/data/weeks'
-import { publicRoster } from '@/lib/data/roster'
+import { getEnv } from '@/lib/env'
+import { devotionalWhatsappText } from '@/lib/devotionals/schema'
+import { speechText } from '@/lib/devotionals/speech'
+import { excerpt } from '@/lib/home/format'
 import { addDays, jakartaDate, weekStart } from '@/lib/weeks/content'
 
 /**
@@ -17,25 +24,51 @@ import { addDays, jakartaDate, weekStart } from '@/lib/weeks/content'
 export async function getHomeData(startsOn: string, today = jakartaDate(new Date())) {
   'use cache'
   cacheLife('days')
-  cacheTag('home', 'menu', 'devotionals', 'announcements', 'sermons')
-  const [church, branchId, menu] = await Promise.all([
+  cacheTag('home', 'menu', 'devotionals', 'church', 'komsel', 'calendar')
+  const [church, branchId, menu, welcome, branches, komsel] = await Promise.all([
     getChurchProfile(),
     getPrimaryBranchId(),
     listMenu(),
+    getWelcome(),
+    listBranches(),
+    listActiveKomsel(),
   ])
   if (branchId) cacheTag(`week:${branchId}`)
   const published = branchId ? await getPublishedWeek(branchId, startsOn) : null
   const [latest] = await listPublishedDevotionals(branchId, today, 1)
-  const [sermon] = await listPublishedSermons(branchId, 1)
-  const active = await listActiveAnnouncements(branchId, today, 3)
+  const agenda = occurrences(await listEvents(branchId), today, addDays(startsOn, 6))
+    .slice(0, 4)
+    .map((o) => ({
+      id: `${o.event.id}-${o.date}`,
+      date: o.date,
+      title: o.event.title,
+      time: o.event.startTime,
+      location: o.event.location,
+    }))
   return {
     church,
     branchId,
     week: published?.content ?? null,
     menu,
-    sermon: sermon ? { id: sermon.id, title: sermon.title } : null,
-    announcements: active.map((a) => ({ id: a.id, kind: a.kind, title: a.title })),
-    devotional: latest ? { id: latest.id, title: latest.title, verseRef: latest.verseRef } : null,
+    welcome: {
+      dress: welcome.dress,
+      duration: welcome.duration,
+      kids: welcome.kids,
+      access: welcome.access,
+    },
+    branches: branches.map((b) => b.name),
+    komselCount: komsel.length,
+    agenda,
+    devotional: latest
+      ? {
+          id: latest.id,
+          title: latest.title,
+          verseRef: latest.verseRef,
+          verseQuote: latest.verseQuote,
+          excerpt: excerpt(latest.body),
+          speech: speechText(latest),
+        }
+      : null,
   }
 }
 
@@ -43,13 +76,9 @@ export async function HomeContent() {
   // Dirender saat diminta (bukan saat build): data bergantung pada database/mock dan tanggal hari ini.
   await connection()
   const startsOn = weekStart(new Date())
-  const { church, branchId, week, menu, devotional, announcements, sermon } = await getHomeData(
-    startsOn,
-    jakartaDate(new Date()),
-  )
-
-  // Petugas diambil langsung (tanpa cache bersama) agar penarikan persetujuan berlaku seketika.
-  const roster = branchId && week ? await publicRoster(branchId, addDays(startsOn, 6)) : []
+  const today = jakartaDate(new Date())
+  const data = await getHomeData(startsOn, today)
+  const { church, branchId, week } = data
 
   if (!church) {
     return (
@@ -59,18 +88,35 @@ export async function HomeContent() {
       </main>
     )
   }
+
+  // Ulang tahun diambil langsung (tanpa cache bersama) agar penarikan persetujuan berlaku seketika.
+  const birthdays = branchId
+    ? (await publicBirthdays(branchId, startsOn)).flatMap((d) => d.names)
+    : []
+
+  const devotional = data.devotional && {
+    ...data.devotional,
+    waUrl: `https://wa.me/?text=${encodeURIComponent(
+      devotionalWhatsappText(
+        church.name,
+        data.devotional,
+        `${getEnv().NEXT_PUBLIC_APP_URL.replace(/\/$/, '')}/renungan/${data.devotional.id}`,
+      ),
+    )}`,
+  }
+
   return (
     <MingguIni
-      churchName={church.name}
-      tagline={church.tagline}
+      church={church}
       startsOn={startsOn}
       week={week}
-      routine={church.serviceTimes}
-      menu={menu}
+      menu={data.menu}
+      welcome={data.welcome}
+      agenda={data.agenda}
       devotional={devotional}
-      announcements={announcements}
-      sermon={sermon}
-      roster={roster}
+      birthdays={birthdays}
+      komselCount={data.komselCount}
+      branches={data.branches}
     />
   )
 }

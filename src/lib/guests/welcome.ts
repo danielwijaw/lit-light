@@ -10,6 +10,7 @@ export const welcomeSchema = z.object({
   language: t(200),
   kids: t(300),
   access: t(300),
+  giving: t(300),
   whenArrive: t(400),
   waContact: z.string().regex(/^(628\d{7,12})?$/),
 })
@@ -22,6 +23,7 @@ export const DEFAULT_WELCOME: Welcome = {
   language: 'Bahasa Indonesia.',
   kids: 'Tanyakan kepada penyambut tentang kelas atau ruang untuk anak.',
   access: 'Tanyakan kepada penyambut tentang parkir dan akses kursi roda.',
+  giving: 'Tidak perlu. Tamu datang saja, kami senang Bapak/Ibu hadir.',
   whenArrive:
     'Penyambut di pintu akan menyapa dan mengantar Anda ke tempat duduk. Tidak ada yang wajib Anda lakukan.',
   waContact: '',

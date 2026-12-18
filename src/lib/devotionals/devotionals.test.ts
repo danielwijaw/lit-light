@@ -64,5 +64,15 @@ describe('speech', () => {
       'T\n\nR. Q\n\nB\n\nOleh A.',
     )
     expect(speechText({ title: 'T', verseRef: '', verseQuote: '', body: '', author: '' })).toBe('T')
+    expect(
+      speechText({
+        title: 'T',
+        verseRef: '',
+        verseQuote: '',
+        body: '',
+        author: '',
+        prayer: 'Amin',
+      }),
+    ).toBe('T\n\nDoa hari ini. Amin')
   })
 })

@@ -16,6 +16,7 @@ const input = (o = {}) => ({
   verseAttribution: 'TB',
   body: 'Isi',
   author: 'Penulis',
+  prayer: '',
   status: 'terbit' as const,
   scope: 'branch' as const,
   ...o,

@@ -46,6 +46,8 @@ export default async function SiapkanMinggu({
   const branchId = await managedBranchId(user.grants)
   const startsOn = query.minggu && isMonday(query.minggu) ? query.minggu : weekStart(new Date())
 
+  if (query.ok === 'terbit' && branchId) redirect(`/admin/minggu/terbit?minggu=${startsOn}`)
+
   if (!branchId || !can(user, 'announcement.write', branchId)) {
     return (
       <main className="mx-auto max-w-2xl px-6 py-16">
@@ -101,11 +103,9 @@ export default async function SiapkanMinggu({
         </Link>
       </nav>
 
-      {query.ok && (
+      {query.ok === 'draf' && (
         <p role="status" className="rounded-xl bg-accent/20 p-4">
-          {query.ok === 'terbit'
-            ? 'Sudah terbit. Beranda diperbarui.'
-            : 'Draf tersimpan. Belum terlihat oleh jemaat.'}
+          Draf tersimpan. Belum terlihat oleh jemaat.
         </p>
       )}
       {query.galat && (
@@ -172,9 +172,14 @@ export default async function SiapkanMinggu({
             published={Boolean(record?.published)}
             roster={overview}
             preview={{
-              churchName: church?.name ?? 'Lit Light',
-              tagline: church?.tagline ?? '',
-              routine: church?.serviceTimes ?? [],
+              church: {
+                name: church?.name ?? 'Lit Light',
+                city: church?.city ?? '',
+                address: church?.address ?? '',
+                officeHours: church?.officeHours ?? '',
+                officeWa: church?.officeWa ?? '',
+                serviceTimes: church?.serviceTimes ?? [],
+              },
               menu,
             }}
           />

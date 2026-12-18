@@ -97,3 +97,14 @@ describe('CSV', () => {
     expect(toCsv([['a', 1], []])).toBe('a,1\r\n\r\n')
   })
 })
+
+describe('rupiahRingkas', () => {
+  it('ringkas per skala', async () => {
+    const { rupiahRingkas } = await import('./schema')
+    expect(rupiahRingkas(48_600_000)).toBe('Rp48,6 jt')
+    expect(rupiahRingkas(1_200_000_000)).toBe('Rp1,2 mi')
+    expect(rupiahRingkas(500_000)).toBe('Rp500 rb')
+    expect(rupiahRingkas(900)).toBe('Rp 900')
+    expect(rupiahRingkas(-2_000_000)).toBe('-Rp2 jt')
+  })
+})

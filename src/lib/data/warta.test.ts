@@ -23,7 +23,7 @@ describe('loadWarta', () => {
     const now = content.weekStart(new Date())
     const a = await warta.loadWarta(now)
     expect(a?.startsOn).toBe(now)
-    expect(a?.slides.length).toBeGreaterThan(2)
+    expect(a?.pages.length).toBeGreaterThan(0)
     expect(a?.church.name).toContain('Pelita')
     expect((await warta.loadWarta())?.startsOn).toBe(now)
     expect((await warta.loadWarta('ngawur'))?.startsOn).toBe(now)

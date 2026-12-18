@@ -57,9 +57,14 @@ export function Wizard(props: {
   published: boolean
   roster: RosterRole[]
   preview: {
-    churchName: string
-    tagline: string
-    routine: { dayOfWeek: number; startTime: string; label: string }[]
+    church: {
+      name: string
+      city: string
+      address: string
+      officeHours: string
+      officeWa: string
+      serviceTimes: { dayOfWeek: number; startTime: string; label: string }[]
+    }
     menu: MenuItem[]
   }
 }) {
@@ -256,11 +261,9 @@ export function Wizard(props: {
               {/* inert: tautan di pratinjau tidak bisa diklik atau difokuskan */}
               <div inert>
                 <MingguIni
-                  churchName={preview.churchName}
-                  tagline={preview.tagline}
+                  church={preview.church}
                   startsOn={startsOn}
                   week={content}
-                  routine={preview.routine}
                   menu={preview.menu}
                   roster={roster
                     .map((r) => ({

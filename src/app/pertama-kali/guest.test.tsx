@@ -68,10 +68,14 @@ describe('PertamaKali', () => {
   }
   it('menampilkan jawaban, form, persetujuan, honeypot tersembunyi', () => {
     const html = renderToStaticMarkup(<PertamaKali {...props} />)
-    expect(html).toContain('Baru pertama kali datang?')
-    expect(html).toContain('Berapa lama')
+    expect(html).toContain('Senang sekali Bapak/Ibu mau datang')
+    expect(html).toContain('Seperti apa ibadahnya?')
+    expect(html).toContain('Sekitar 90 menit.')
+    expect(html).toContain('Perlu memberi persembahan?')
     expect(html).toContain('name="nickname"')
-    expect(html).toContain('dihapus otomatis setelah 12 bulan')
+    expect(html).toContain('Kelas anak')
+    expect(html).not.toContain('name="companions"')
+    expect(html).toContain('Dihapus otomatis bila tidak dipakai dalam 12 bulan')
     expect(html).toContain('aria-hidden="true"')
     expect(html).not.toContain('wa.me')
   })
@@ -79,11 +83,18 @@ describe('PertamaKali', () => {
     const html = renderToStaticMarkup(
       <PertamaKali
         {...props}
+        greeterName="Kak Ester"
         welcome={{ ...DEFAULT_WELCOME, waContact: '628100000000', dress: '' }}
       />,
     )
     expect(html).toContain('https://wa.me/628100000000')
-    expect(html).not.toContain('>Pakaian<')
+    expect(html).toContain('Kak Ester,')
+    expect(html).not.toContain('Pakai baju apa?')
+    expect(
+      renderToStaticMarkup(
+        <PertamaKali {...props} welcome={{ ...DEFAULT_WELCOME, waContact: '628100000000' }} />,
+      ),
+    ).not.toContain('Kak Ester')
   })
   it('sesudah kirim → ucapan terima kasih tanpa form; galat tampil', () => {
     expect(renderToStaticMarkup(<PertamaKali {...props} terima />)).not.toContain('<form')

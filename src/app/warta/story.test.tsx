@@ -15,13 +15,10 @@ import { GET } from './[tanggal]/story/[n]/route'
 import OgLatest from './opengraph-image'
 
 const data = {
-  church: { name: 'Gereja Uji' },
+  church: { name: 'Gereja Uji', theme: 'laut' },
   startsOn: '2026-12-14',
   week: { liturgicalName: 'Adven III' },
-  slides: [
-    { kicker: 'a', title: 'A', lines: [] },
-    { kicker: 'b', title: 'B', lines: [] },
-  ],
+  pages: [{ sections: [] }, { sections: [] }],
 }
 const get = (tanggal: string, n: string) =>
   GET(new Request('http://x'), { params: Promise.resolve({ tanggal, n }) })
@@ -35,7 +32,11 @@ beforeEach(() => {
 describe('rute gambar story', () => {
   it('slide yang ada → gambar; di luar rentang, tanggal tak cocok/rusak, n rusak → 404', async () => {
     expect((await get('2026-12-14', '2')).status).toBe(200)
-    expect(storyImage).toHaveBeenCalledWith(data.slides[1], 1, 2)
+    expect(storyImage).toHaveBeenCalledWith(data.pages[1], 1, 2, {
+      churchName: 'Gereja Uji',
+      startsOn: '2026-12-14',
+      theme: 'laut',
+    })
     for (const [t, n] of [
       ['2026-12-14', '3'],
       ['2026-12-14', '0'],

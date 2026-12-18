@@ -10,6 +10,7 @@ export async function PertamaKaliContent({ terima, galat }: { terima: boolean; g
   return (
     <PertamaKali
       churchName={church?.name ?? 'Lit Light'}
+      greeterName={church?.greeterName || undefined}
       welcome={welcome}
       terima={terima}
       galat={galat}

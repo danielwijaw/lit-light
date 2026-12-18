@@ -21,6 +21,7 @@ const input = (o: Partial<DevotionalInput> = {}): DevotionalInput => ({
   verseAttribution: '',
   body: '',
   author: '',
+  prayer: '',
   status: 'terbit',
   scope: 'branch',
   ...o,

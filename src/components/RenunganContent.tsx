@@ -11,7 +11,9 @@ import { speechText } from '@/lib/devotionals/speech'
 import { getEnv } from '@/lib/env'
 import { jakartaDate } from '@/lib/weeks/content'
 import { Dengarkan } from './Dengarkan'
+import { PageHeader } from './PageHeader'
 import { SiteNav } from './SiteNav'
+import { TextSizeControl } from './TextSize'
 
 const TANGGAL = new Intl.DateTimeFormat('id-ID', {
   timeZone: 'Asia/Jakarta',
@@ -99,42 +101,60 @@ export async function RenunganList() {
 
 export async function RenunganDetail({ id }: { id: string }) {
   await connection()
-  const { churchName, item, menu } = await getDevotionalPage(id, jakartaDate(new Date()))
+  const { churchName, item } = await getDevotionalPage(id, jakartaDate(new Date()))
   if (!item) notFound()
   const url = `${getEnv().NEXT_PUBLIC_APP_URL.replace(/\/$/, '')}/renungan/${item.id}`
   const wa = `https://wa.me/?text=${encodeURIComponent(devotionalWhatsappText(churchName, item, url))}`
+  const btn =
+    'press flex min-h-[60px] items-center justify-center gap-2.5 rounded-2xl font-extrabold'
 
+  // Skala kanvas HurufBesar dirancang pada akar 22px ("Sangat besar"): ukuran dalam rem = px/22.
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-6 px-4 py-6">
-      <Header churchName={churchName} menu={menu} />
-      <main className="flex flex-col gap-6">
-        <article className="flex flex-col gap-4">
-          <p className="text-sm">{label(item.publishOn)}</p>
-          <h1 className="text-3xl font-bold">{item.title}</h1>
-          {item.verseRef && (
-            <blockquote className="rounded-2xl bg-card p-4">
-              <p className="font-semibold text-primary">{item.verseRef}</p>
-              {item.verseQuote && <p className="text-lg">&ldquo;{item.verseQuote}&rdquo;</p>}
-              {item.verseAttribution && <p className="text-sm">{item.verseAttribution}</p>}
-            </blockquote>
-          )}
-          {item.body && <p className="whitespace-pre-line text-lg leading-relaxed">{item.body}</p>}
-          {item.author && <p className="italic">— {item.author}</p>}
-        </article>
-        <div className="flex flex-wrap gap-3">
-          <Dengarkan text={speechText(item)} />
-          <a
-            href={wa}
-            rel="noopener noreferrer"
-            className="inline-flex min-h-12 items-center rounded-xl bg-primary px-6 text-on-primary"
-          >
-            Bagikan ke WhatsApp
-          </a>
-        </div>
-        <Link href="/renungan" className="inline-flex min-h-12 items-center self-start underline">
+    <div className="mx-auto max-w-[26.6667rem]">
+      <PageHeader title="Renungan" href="/renungan">
+        <TextSizeControl inline />
+      </PageHeader>
+      <article className="stagger flex flex-col gap-[0.8182rem] px-[0.9091rem] pb-8 pt-2 leading-[1.6]">
+        <p className="text-[0.8182rem] text-muted">{label(item.publishOn)}</p>
+        <h1 className="text-[1.5455rem] font-extrabold leading-[1.2]">{item.title}</h1>
+        {item.verseRef && (
+          <p className="text-[0.9091rem] font-bold text-muted">
+            {item.verseRef}
+            {item.verseAttribution && (
+              <span className="ml-2 text-[0.7273rem] font-normal">{item.verseAttribution}</span>
+            )}
+          </p>
+        )}
+        <Dengarkan
+          text={speechText(item)}
+          label="Dengarkan renungan"
+          icon
+          className={`${btn} bg-primary text-on-primary`}
+        />
+        {item.verseQuote && <blockquote>&ldquo;{item.verseQuote}&rdquo;</blockquote>}
+        {item.body && <p className="whitespace-pre-line">{item.body}</p>}
+        {item.prayer && (
+          <div className="rounded-2xl bg-card px-[0.8182rem] py-[0.7273rem] text-[0.9545rem]">
+            <b>Doa hari ini</b>
+            <br />
+            {item.prayer}
+          </div>
+        )}
+        {item.author && <p className="italic text-muted">— {item.author}</p>}
+        <a
+          href={wa}
+          rel="noopener noreferrer"
+          className={`${btn} bg-soft text-[0.9091rem] text-on-soft`}
+        >
+          Bagikan ke WhatsApp
+        </a>
+        <Link
+          href="/renungan"
+          className="inline-flex min-h-[48px] items-center self-start underline"
+        >
           Renungan lainnya
         </Link>
-      </main>
+      </article>
     </div>
   )
 }

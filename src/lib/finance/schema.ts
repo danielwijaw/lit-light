@@ -54,6 +54,17 @@ export const openingSchema = z.object({
 
 export const rupiah = (n: number) => `${n < 0 ? '-' : ''}Rp ${Math.abs(n).toLocaleString('id-ID')}`
 
+/** Rupiah ringkas untuk angka besar di kartu laporan: "Rp48,6 jt", "Rp1,2 mi", "Rp500 rb". */
+export function rupiahRingkas(n: number): string {
+  const abs = Math.abs(n)
+  const fmt = (v: number) => v.toLocaleString('id-ID', { maximumFractionDigits: 1 })
+  const sign = n < 0 ? '-' : ''
+  if (abs >= 1e9) return `${sign}Rp${fmt(abs / 1e9)} mi`
+  if (abs >= 1e6) return `${sign}Rp${fmt(abs / 1e6)} jt`
+  if (abs >= 1e3) return `${sign}Rp${fmt(abs / 1e3)} rb`
+  return rupiah(n)
+}
+
 /** Bulan sebelumnya/berikutnya dari "YYYY-MM". */
 export function shiftMonth(month: string, delta: number): string {
   const [y, m] = month.split('-').map(Number)

@@ -23,11 +23,11 @@ vi.mock('next/navigation', () => ({
   },
 }))
 
-import { AjukanForm, AjukanList, StatusPengajuan } from '@/components/AjukanContent'
+import { Ajukan, StatusPengajuan } from '@/components/AjukanContent'
 import { newToken } from '@/lib/devices/token'
 import { submitRequestAction } from './actions'
 import AjukanPage from './page'
-import AjukanFormPage from './[id]/page'
+import AjukanLamaPage from './[id]/page'
 import StatusPage from './status/[token]/page'
 
 const ID = '11111111-1111-4111-8111-111111111111'
@@ -76,16 +76,16 @@ describe('submitRequestAction', () => {
     )
     expect(createRequest).not.toHaveBeenCalled()
     getPrimaryBranchId.mockResolvedValue(null)
-    await expect(submitRequestAction(form(ok))).rejects.toThrow('galat=layanan')
+    await expect(submitRequestAction(form(ok))).rejects.toThrow('&galat=layanan')
     getPrimaryBranchId.mockResolvedValue('b1')
     getType.mockResolvedValue(null)
     await expect(submitRequestAction(form(ok))).rejects.toThrow('REDIRECT:/ajukan')
     getType.mockResolvedValue({ ...type, active: false })
     await expect(submitRequestAction(form(ok))).rejects.toThrow('REDIRECT:/ajukan')
     getType.mockResolvedValue(type)
-    await expect(submitRequestAction(form({ ...ok, consent: '' }))).rejects.toThrow('galat=isian')
+    await expect(submitRequestAction(form({ ...ok, consent: '' }))).rejects.toThrow('&galat=isian')
     createRequest.mockResolvedValue({ status: 'throttled' })
-    await expect(submitRequestAction(form(ok))).rejects.toThrow('galat=ramai')
+    await expect(submitRequestAction(form(ok))).rejects.toThrow('&galat=ramai')
     createRequest.mockResolvedValue({ status: 'not_found' })
     await expect(submitRequestAction(form(ok))).rejects.toThrow('REDIRECT:/ajukan')
   })
@@ -93,29 +93,33 @@ describe('submitRequestAction', () => {
 
 describe('halaman publik', () => {
   it('daftar: jenis aktif; kosong → pesan; tanpa cabang', async () => {
-    const html = renderToStaticMarkup(await AjukanList())
+    const html = renderToStaticMarkup(await Ajukan({}))
     expect(html).toContain('Baptis Anak')
-    expect(html).toContain(`/ajukan/${ID}`)
+    expect(html).toContain(`/ajukan?jenis=${ID}`)
     expect(html).toContain('30 hari')
     listTypes.mockResolvedValue([])
-    expect(renderToStaticMarkup(await AjukanList())).toContain('Belum ada layanan')
+    expect(renderToStaticMarkup(await Ajukan({}))).toContain('Belum ada layanan')
     getPrimaryBranchId.mockResolvedValue(null)
-    expect(renderToStaticMarkup(await AjukanList())).toContain('Belum ada layanan')
+    expect(renderToStaticMarkup(await Ajukan({}))).toContain('Belum ada layanan')
   })
   it('formulir: syarat, pertanyaan, honeypot, persetujuan; galat; jenis tak ada', async () => {
-    const html = renderToStaticMarkup(await AjukanForm({ id: ID, galat: 'isian' }))
+    const html = renderToStaticMarkup(await Ajukan({ jenis: ID, galat: 'isian' }))
     expect(html).toContain('Akta kelahiran')
     expect(html).toContain('Nama anak')
     expect(html).toContain('name="website"')
     expect(html).toContain('name="consent"')
     expect(html).toContain('role="alert"')
-    expect(renderToStaticMarkup(await AjukanForm({ id: ID, galat: 'aneh' }))).toContain(
+    expect(renderToStaticMarkup(await Ajukan({ jenis: ID, galat: 'aneh' }))).toContain(
       'Terjadi kesalahan',
     )
-    getType.mockResolvedValue(null)
-    expect(renderToStaticMarkup(await AjukanForm({ id: ID }))).toContain('tidak ditemukan')
-    getPrimaryBranchId.mockResolvedValue(null)
-    expect(renderToStaticMarkup(await AjukanForm({ id: ID }))).toContain('tidak ditemukan')
+    const other = { ...type, id: '22222222-2222-4222-8222-222222222222', name: 'Nikah' }
+    listTypes.mockResolvedValue([type, other])
+    const pick = renderToStaticMarkup(await Ajukan({ jenis: other.id }))
+    expect(pick).toContain(`name="typeId" value="${other.id}"`)
+    expect(pick).toContain('aria-current="page"')
+    expect(renderToStaticMarkup(await Ajukan({ jenis: 'tidak-ada' }))).toContain(
+      `name="typeId" value="${ID}"`,
+    )
   })
   it('status: tanpa data pribadi; jadwal tampil; token rusak/tak dikenal', async () => {
     const token = newToken()
@@ -129,9 +133,10 @@ describe('halaman publik', () => {
     expect(html).toContain('Dijadwalkan')
     expect(html).toContain('10 Januari 2027')
     expect(html).toContain('sudah kami terima')
-    expect(renderToStaticMarkup(await StatusPengajuan({ token, baru: false }))).not.toContain(
-      'sudah kami terima',
-    )
+    expect(html).toContain('Kembali ke beranda')
+    const lama = renderToStaticMarkup(await StatusPengajuan({ token, baru: false }))
+    expect(lama).not.toContain('sudah kami terima')
+    expect(lama).toContain('Status pengajuan')
     expect(renderToStaticMarkup(await StatusPengajuan({ token: 'rusak', baru: false }))).toContain(
       'tidak ditemukan',
     )
@@ -141,12 +146,16 @@ describe('halaman publik', () => {
     )
   })
   it('rute: bungkus Suspense; id rusak → 404', async () => {
-    expect(renderToStaticMarkup(AjukanPage())).toContain('Memuat')
-    expect(
-      renderToStaticMarkup(
-        AjukanFormPage({ params: Promise.resolve({ id: ID }), searchParams: Promise.resolve({}) }),
-      ),
-    ).toContain('Memuat')
+    expect(renderToStaticMarkup(AjukanPage({ searchParams: Promise.resolve({}) }))).toContain(
+      'Memuat',
+    )
+    const lama = (id: string) => AjukanLamaPage({ params: Promise.resolve({ id }) }).props
+    expect(renderToStaticMarkup(lama(ID).fallback)).toContain('Memuat')
+    const Resolved = lama(ID).children.type
+    await expect(Resolved({ params: Promise.resolve({ id: ID }) })).rejects.toThrow(
+      `REDIRECT:/ajukan?jenis=${ID}`,
+    )
+    await expect(Resolved({ params: Promise.resolve({ id: 'x' }) })).rejects.toThrow('NOTFOUND')
     expect(
       renderToStaticMarkup(
         StatusPage({ params: Promise.resolve({ token: 'a' }), searchParams: Promise.resolve({}) }),

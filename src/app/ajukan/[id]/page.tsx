@@ -1,16 +1,10 @@
-import type { Metadata } from 'next'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { Suspense } from 'react'
-import { AjukanForm } from '@/components/AjukanContent'
 
-export const metadata: Metadata = { title: 'Ajukan layanan — Lit Light', robots: { index: false } }
+type P = { params: Promise<{ id: string }> }
 
-type P = {
-  params: Promise<{ id: string }>
-  searchParams: Promise<{ galat?: string }>
-}
-
-export default function AjukanFormPage(props: P) {
+/** Alamat lama /ajukan/<id> (tautan yang sudah dibagikan) → halaman satu layar. */
+export default function AjukanLamaPage(props: P) {
   return (
     <Suspense fallback={<p className="px-6 py-16">Memuat…</p>}>
       <Resolved {...props} />
@@ -18,8 +12,8 @@ export default function AjukanFormPage(props: P) {
   )
 }
 
-async function Resolved({ params, searchParams }: P) {
+async function Resolved({ params }: P): Promise<React.ReactElement> {
   const { id } = await params
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound()
-  return <AjukanForm id={id} galat={(await searchParams).galat} />
+  return redirect(`/ajukan?jenis=${id}`)
 }

@@ -17,15 +17,25 @@ describe('TayangPlayer', () => {
   it('menampilkan slide pertama dengan penghitung', () => {
     const html = renderToStaticMarkup(
       <TayangPlayer
+        churchName="Gereja Uji"
         slides={[
-          { kicker: 'Gereja', title: 'Minggu, 20 Desember 2026', lines: ['Adven IV'] },
-          { kicker: 'Pukul 07.00', title: 'Raya', lines: [] },
+          {
+            kicker: 'Minggu, 20 Desember',
+            title: 'Adven IV',
+            lines: ['Satu baris'],
+            tag: 'Minggu Ini',
+          },
+          { kicker: 'Pukul 07.00', title: 'Raya', lines: [], tag: 'Ibadah' },
         ]}
       />,
     )
-    expect(html).toContain('Minggu, 20 Desember 2026')
+    expect(html).toContain('Gereja Uji')
+    expect(html).toContain('Minggu, 20 Desember')
     expect(html).toContain('Adven IV')
-    expect(html).toContain('1 / 2')
+    expect(html).toContain('Minggu Ini')
+    expect(html).toContain('Satu baris')
+    expect(html).toContain('aria-label="1 dari 2"')
+    expect(html.match(/w-\[3\.4vw\]/g)).toHaveLength(1)
     expect(html).toContain('aria-live="polite"')
   })
 })
@@ -52,7 +62,7 @@ describe('TayangContent', () => {
     const TayangContent = await load({ USE_MOCK_DATA: 'true' })
     const html = renderToStaticMarkup(await TayangContent())
     expect(html).toContain('Gereja Pelita Kasih (Demo)')
-    expect(html).toContain('1 / ')
+    expect(html).toContain('1 dari ')
   })
 
   it('belum terbit → pesan sederhana', async () => {

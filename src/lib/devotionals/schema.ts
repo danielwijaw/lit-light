@@ -17,6 +17,7 @@ export const devotionalInputSchema = z.object({
   verseAttribution: z.string().trim().max(60),
   body: z.string().trim().max(6000),
   author: z.string().trim().max(80),
+  prayer: z.string().trim().max(500).default(''),
   status: z.enum(['draf', 'terbit']),
   scope: z.enum(['church', 'branch']),
 })

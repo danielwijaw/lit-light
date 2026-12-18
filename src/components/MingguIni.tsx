@@ -1,123 +1,203 @@
 import Link from 'next/link'
+import { Dengarkan } from './Dengarkan'
+import { PublicFooter } from './PublicFooter'
+import { PublicHeader } from './PublicHeader'
 import type { MenuItem } from '@/lib/data/pages'
-import { SiteNav } from './SiteNav'
-import { jam, sundayLabel, type WeekContent } from '@/lib/weeks/content'
+import { dayLabelShort } from '@/lib/home/agenda'
+import { boardSongs, HARI, mapsLink, sundayShort, timeGlyphs } from '@/lib/home/format'
+import { jam, type WeekContent } from '@/lib/weeks/content'
 
-type ServiceTime = { dayOfWeek: number; startTime: string; label: string }
-const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu']
+type Church = {
+  name: string
+  city: string
+  address: string
+  officeHours: string
+  officeWa: string
+  serviceTimes: { dayOfWeek: number; startTime: string; label: string }[]
+}
 
-const KIND_LABEL = { umum: 'Pengumuman', sukacita: 'Sukacita', dukacita: 'Dukacita' } as const
+const KABAR = {
+  dukacita: { label: 'Turut berduka', border: 'border-muted' },
+  sukacita: { label: 'Sukacita', border: 'border-accent' },
+  umum: { label: 'Kabar', border: 'border-accent' },
+} as const
+
+/** Ubin angka papan: tiap digit satu ubin, titik tanpa ubin (kanvas BerandaA). */
+function Glyphs({ time }: { time: string }) {
+  return (
+    <span className="flex gap-[0.1667rem]" aria-label={jam(time)} role="img">
+      {timeGlyphs(time).map((g, i) =>
+        g === '.' ? (
+          <span key={i} className="num self-center text-px30" aria-hidden="true">
+            .
+          </span>
+        ) : (
+          <span
+            key={i}
+            aria-hidden="true"
+            className="tile num h-[2.1111rem] w-[1.3333rem] text-px28"
+          >
+            {g}
+          </span>
+        ),
+      )}
+    </span>
+  )
+}
+
+const btn =
+  'press inline-flex min-h-[48px] flex-1 items-center justify-center gap-[0.4444rem] rounded-[0.7778rem] px-[0.8889rem] text-px16 font-bold'
 
 /**
- * Beranda "Minggu Ini", arah A "Papan" (docs/design.md §5a). Murni presentasi: data masuk lewat props
- * supaya mudah dites dan bisa dipakai ulang untuk pratinjau pengurus.
+ * Beranda "Minggu Ini", arah A "Papan" (docs/design.md §5a, kanvas BerandaA). Murni presentasi:
+ * data masuk lewat props supaya mudah dites dan bisa dipakai ulang untuk pratinjau pengurus.
  */
 export function MingguIni(props: {
-  churchName: string
-  tagline: string
+  church: Church
   startsOn: string
   week: WeekContent | null
-  routine: ServiceTime[]
   menu?: MenuItem[]
-  devotional?: { id: string; title: string; verseRef: string } | null
-  sermon?: { id: string; title: string } | null
-  announcements?: { id: string; kind: string; title: string }[]
+  welcome?: { dress: string; duration: string; kids: string; access: string }
+  agenda?: { id: string; date: string; title: string; time: string; location: string }[]
+  devotional?: {
+    id: string
+    title: string
+    verseRef: string
+    excerpt: string
+    speech: string
+    waUrl: string
+  } | null
+  birthdays?: string[]
+  komselCount?: number
+  branches?: string[]
+  /** Hanya untuk pratinjau pengurus (memperlihatkan nama yang akan tampil publik); beranda sendiri tidak memuatnya. */
   roster?: { roleName: string; names: string[] }[]
 }) {
-  const {
-    churchName,
-    tagline,
-    startsOn,
-    week,
-    routine,
-    menu = [],
-    devotional = null,
-    announcements = [],
-    sermon = null,
-    roster = [],
-  } = props
+  const { church, startsOn, week, menu = [], welcome, agenda = [], devotional = null } = props
+  const { birthdays = [], komselCount = 0, branches = [], roster = [] } = props
+
+  const slots = week
+    ? week.services.map((s) => ({ time: s.time, label: s.label }))
+    : church.serviceTimes.map((t) => ({
+        time: t.startTime,
+        label: `${HARI[t.dayOfWeek]}, ${t.label}`,
+      }))
+  const lead = week?.services.find((s) => s.theme) ?? week?.services[0]
+  const songs = week ? boardSongs(week.services) : []
+  const live = week?.services.find((s) => s.livestreamUrl)?.livestreamUrl
+  const kabar = week?.announcements ?? []
+  const hasKabar = kabar.length > 0 || birthdays.length > 0
+  const facts = welcome
+    ? ([
+        ['Pakaian', welcome.dress],
+        ['Lamanya', welcome.duration],
+        ['Anak', welcome.kids],
+        ['Parkir', welcome.access],
+      ] as const)
+    : []
+  const sec = 'flex flex-col gap-[0.6667rem] px-[1.1111rem] pt-[1.5556rem]'
+  const h2 = 'text-px22 font-extrabold leading-tight'
 
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-8 px-4 py-6">
-      <header>
-        <p className="text-lg font-semibold text-primary">{churchName}</p>
-        {tagline && <p className="text-sm opacity-80">{tagline}</p>}
-        <SiteNav menu={menu} />
-      </header>
+    <div data-home className="mx-auto flex max-w-[26.6667rem] flex-col text-base leading-normal">
+      <PublicHeader churchName={church.name} city={church.city} menu={menu} />
 
-      <main className="flex flex-col gap-8">
+      <main className="flex flex-col">
         <section
           aria-labelledby="papan"
-          className="board-flip rounded-2xl bg-board p-5 text-on-board shadow-sm"
+          className="board-flip mx-[0.7778rem] mt-[0.2222rem] flex flex-col gap-[1rem] rounded-[1.2222rem] bg-board px-[1.1111rem] pb-[1.1111rem] pt-[1.2222rem] text-on-board shadow-[0_1px_0_var(--ll-board-tile),0_10px_24px_-14px_rgb(0_0_0/0.6)]"
         >
-          <h1 id="papan" className="text-2xl font-bold">
-            {sundayLabel(startsOn)}
-          </h1>
-          {week?.liturgicalName && <p className="mt-1 text-on-board/90">{week.liturgicalName}</p>}
-
-          {week ? (
-            <div className="mt-4 flex flex-col gap-5">
-              {week.services.map((s) => (
-                <article
-                  key={`${s.label}-${s.time}`}
-                  aria-label={s.label}
-                  className="flex flex-col gap-1"
-                >
-                  <p className="flex items-baseline gap-3">
-                    <span className="board-figure text-4xl text-accent">{jam(s.time)}</span>
-                    <span className="text-lg font-semibold">{s.label}</span>
-                  </p>
-                  {s.theme && <p className="text-lg">{s.theme}</p>}
-                  {(s.scriptureRef || s.preacher) && (
-                    <p className="opacity-90">
-                      {[s.scriptureRef, s.preacher].filter(Boolean).join(' · ')}
-                    </p>
-                  )}
-                  {s.songs.length > 0 && (
-                    <p className="opacity-90">
-                      <span className="font-semibold">Lagu:</span> {s.songs.join(', ')}
-                    </p>
-                  )}
-                  {s.livestreamUrl && (
-                    <a
-                      href={s.livestreamUrl}
-                      rel="noopener noreferrer"
-                      className="mt-2 inline-flex min-h-12 items-center self-start rounded-xl bg-accent px-5 font-semibold text-ink"
-                    >
-                      Ikut dari rumah
-                    </a>
-                  )}
-                </article>
-              ))}
+          <div className="flex items-end justify-between">
+            <div>
+              <p className="text-px15 text-board-muted">Minggu ini</p>
+              <h1 id="papan" className="num text-px30">
+                {sundayShort(startsOn)}
+              </h1>
             </div>
-          ) : (
-            <div className="mt-4 flex flex-col gap-2">
-              <p className="font-semibold">Jadwal ibadah rutin</p>
-              <ul className="flex flex-col gap-1">
-                {routine.map((t) => (
-                  <li key={`${t.dayOfWeek}-${t.startTime}`} className="flex items-baseline gap-3">
-                    <span className="board-figure text-2xl text-accent">{jam(t.startTime)}</span>
-                    <span>
-                      {HARI[t.dayOfWeek]} — {t.label}
+            {week?.liturgicalName && (
+              <span className="rounded-full bg-accent px-[0.5556rem] py-[0.2222rem] text-px13 font-bold text-on-accent">
+                {week.liturgicalName}
+              </span>
+            )}
+          </div>
+
+          {lead && (lead.theme || lead.scriptureRef || lead.preacher) && (
+            <div className="flex flex-col gap-[0.3333rem]">
+              {lead.theme && (
+                <p className="text-px26 font-extrabold leading-tight text-white">{lead.theme}</p>
+              )}
+              {(lead.scriptureRef || lead.preacher) && (
+                <p className="text-px16 text-board-soft">
+                  {[lead.scriptureRef, lead.preacher && `dibawakan ${lead.preacher}`]
+                    .filter(Boolean)
+                    .join(', ')}
+                </p>
+              )}
+            </div>
+          )}
+
+          <div className={`stagger grid gap-[0.5556rem] ${slots.length > 1 ? 'grid-cols-2' : ''}`}>
+            {slots.map((s) => (
+              <div
+                key={`${s.label}-${s.time}`}
+                className="rounded-[0.7778rem] bg-board-panel p-[0.6667rem]"
+              >
+                <Glyphs time={s.time} />
+                <p className="mt-[0.4444rem] text-px14 text-board-soft">{s.label}</p>
+              </div>
+            ))}
+          </div>
+
+          {songs.length > 0 && (
+            <div>
+              <h2 className="mb-[0.3333rem] text-px15 font-normal text-board-muted">
+                Lagu pujian minggu ini
+              </h2>
+              <ol className="flex list-none flex-col gap-[0.3333rem] p-0 text-px16">
+                {songs.map((song, i) => (
+                  <li key={song} className="flex items-center gap-[0.5556rem]">
+                    <span className="tile num h-7 w-[1.4444rem] text-px20" aria-hidden="true">
+                      {i + 1}
                     </span>
+                    {song}
                   </li>
                 ))}
-              </ul>
+              </ol>
+            </div>
+          )}
+
+          {(church.address || live) && (
+            <div className="flex gap-[0.5556rem]">
+              {church.address && (
+                <a
+                  href={mapsLink(church.address)}
+                  rel="noopener noreferrer"
+                  className={`${btn} bg-accent text-on-accent`}
+                >
+                  Petunjuk arah
+                </a>
+              )}
+              {live && (
+                <a
+                  href={live}
+                  rel="noopener noreferrer"
+                  className={`${btn} text-on-board ring-2 ring-inset ring-board-muted/50`}
+                >
+                  Ikut dari rumah
+                </a>
+              )}
             </div>
           )}
         </section>
 
         {roster.length > 0 && (
-          <section
-            aria-labelledby="petugas"
-            className="flex flex-col gap-1 rounded-2xl bg-card px-5 py-3"
-          >
-            <h2 id="petugas" className="text-sm font-semibold text-primary">
+          <section aria-labelledby="petugas" className={sec}>
+            <h2 id="petugas" className={h2}>
               Petugas Minggu ini
             </h2>
             <ul>
               {roster.map((r) => (
-                <li key={r.roleName} className="text-lg">
+                <li key={r.roleName}>
                   <span className="font-semibold">{r.roleName}:</span> {r.names.join(', ')}
                 </li>
               ))}
@@ -125,94 +205,148 @@ export function MingguIni(props: {
           </section>
         )}
 
-        {week && (
-          <Link
-            href="/warta"
-            className="flex min-h-12 items-center rounded-2xl bg-card px-5 py-3 text-lg font-semibold text-primary underline"
-          >
-            Baca warta lengkap
-          </Link>
-        )}
-
-        <Link
-          href="/pertama-kali"
-          className="flex min-h-12 flex-col justify-center rounded-2xl border-2 border-primary px-5 py-3"
-        >
-          <span className="text-lg font-semibold text-primary">Baru pertama kali?</span>
-          <span>Pakaian, lama ibadah, anak-anak, parkir. Semua terjawab di sini.</span>
-        </Link>
-
-        {announcements.length > 0 && (
-          <section
-            aria-labelledby="pengumuman"
-            className="flex flex-col gap-1 rounded-2xl bg-card px-5 py-3"
-          >
-            <h2 id="pengumuman" className="text-sm font-semibold text-primary">
-              Pengumuman
+        {facts.length > 0 && (
+          <section aria-labelledby="pertama" className={sec}>
+            <h2 id="pertama" className={h2}>
+              Baru pertama kali datang?
             </h2>
-            <ul>
-              {announcements.map((a) => (
-                <li key={a.id} className="text-lg">
-                  {a.title}
-                </li>
+            <p className="text-muted">Tidak perlu kenal siapa pun. Ini yang biasanya ditanyakan:</p>
+            <dl className="grid grid-cols-[96px_1fr] gap-x-[0.6667rem] gap-y-[0.4444rem] text-px16">
+              {facts.map(([k, v]) => (
+                <div key={k} className="contents">
+                  <dt className="font-bold">{k}</dt>
+                  <dd>{v}</dd>
+                </div>
               ))}
-            </ul>
+            </dl>
             <Link
-              href="/pengumuman"
-              className="inline-flex min-h-12 items-center self-start underline"
+              href="/pertama-kali"
+              className="inline-flex min-h-[48px] items-center font-semibold text-primary"
             >
-              Semua pengumuman
+              Selengkapnya, dan kenalan dengan kami
             </Link>
           </section>
         )}
 
-        {sermon && (
-          <Link
-            href="/khotbah"
-            className="flex min-h-12 flex-col justify-center rounded-2xl bg-card px-5 py-3"
-          >
-            <span className="text-sm font-semibold text-primary">Khotbah terbaru</span>
-            <span className="text-lg font-semibold">{sermon.title}</span>
-            <span>Tonton ulang dan baca ringkasannya</span>
-          </Link>
-        )}
-
-        {devotional && (
-          <Link
-            href={`/renungan/${devotional.id}`}
-            className="flex min-h-12 flex-col justify-center rounded-2xl bg-card px-5 py-3"
-          >
-            <span className="text-sm font-semibold text-primary">Renungan terbaru</span>
-            <span className="text-lg font-semibold">{devotional.title}</span>
-            {devotional.verseRef && <span>{devotional.verseRef}</span>}
-          </Link>
-        )}
-
-        <Link href="/kalender" className="inline-flex min-h-12 items-center self-start underline">
-          Lihat kalender acara
-        </Link>
-        <Link href="/notifikasi" className="inline-flex min-h-12 items-center self-start underline">
-          Notifikasi & pasang aplikasi
-        </Link>
-
-        {week && week.announcements.length > 0 && (
-          <section aria-labelledby="kabar" className="flex flex-col gap-3">
-            <h2 id="kabar" className="text-xl font-semibold">
-              Kabar jemaat
+        {agenda.length > 0 && (
+          <section aria-labelledby="pekan" className={sec}>
+            <h2 id="pekan" className={h2}>
+              Pekan ini
             </h2>
-            <ul className="flex flex-col gap-3">
-              {week.announcements.map((a, i) => (
-                <li key={i} className="rounded-xl bg-card p-4">
-                  <strong className="text-primary">{KIND_LABEL[a.kind]}</strong>
-                  <p>{a.text}</p>
+            <ul className="stagger">
+              {agenda.map((a) => (
+                <li
+                  key={a.id}
+                  className="flex items-baseline gap-[0.7778rem] border-b border-line py-[0.6667rem] last:border-0"
+                >
+                  <span className="num w-[3rem] flex-none text-px22 text-primary">
+                    {dayLabelShort(a.date)}
+                  </span>
+                  <div>
+                    <p className="font-bold">{a.title}</p>
+                    <p className="text-px15 text-muted">
+                      {[jam(a.time), a.location].filter(Boolean).join(', ')}
+                    </p>
+                  </div>
                 </li>
               ))}
             </ul>
           </section>
         )}
+
+        {devotional && (
+          <section aria-labelledby="renungan" className={sec}>
+            <h2 id="renungan" className={h2}>
+              Renungan hari ini
+            </h2>
+            <div className="flex flex-col gap-[0.5556rem] rounded-[1rem] bg-card p-[1rem]">
+              <Link
+                href={`/renungan/${devotional.id}`}
+                className="text-px19 font-extrabold leading-snug"
+              >
+                {devotional.title}
+              </Link>
+              {devotional.verseRef && <p className="text-px15 text-muted">{devotional.verseRef}</p>}
+              {devotional.excerpt && <p>{devotional.excerpt}</p>}
+              <div className="flex gap-[0.5556rem]">
+                <Dengarkan
+                  text={devotional.speech}
+                  className={`${btn} bg-primary text-on-primary`}
+                />
+                <a
+                  href={devotional.waUrl}
+                  rel="noopener noreferrer"
+                  className={`${btn} bg-soft text-on-soft`}
+                >
+                  Bagikan ke WA
+                </a>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {hasKabar && (
+          <section aria-labelledby="kabar" className={sec}>
+            <h2 id="kabar" className={h2}>
+              Kabar jemaat
+            </h2>
+            {kabar.map((k, i) => (
+              <div
+                key={i}
+                className={`border-l-4 py-[0.2222rem] pl-[0.7778rem] ${KABAR[k.kind].border}`}
+              >
+                <p className="text-px15 text-muted">{KABAR[k.kind].label}</p>
+                <p className="font-bold">{k.text}</p>
+              </div>
+            ))}
+            {birthdays.length > 0 && (
+              <div className="border-l-4 border-accent py-[0.2222rem] pl-[0.7778rem]">
+                <p className="text-px15 text-muted">Berulang tahun pekan ini</p>
+                <p className="font-bold">{birthdays.join(', ')}</p>
+              </div>
+            )}
+          </section>
+        )}
+
+        <section aria-label="Komsel dan pelayanan" className={sec}>
+          {komselCount > 0 && (
+            <div className="flex flex-col gap-[0.5556rem] rounded-[1rem] bg-board p-[1rem] text-on-board">
+              <h2 className="text-px20 font-extrabold">
+                Ada {komselCount} komsel{church.city && ` di ${church.city}`}
+              </h2>
+              <p className="text-px16 text-board-soft">
+                Kelompok kecil yang bertemu rutin di rumah-rumah jemaat. Pilih yang dekat rumah.
+              </p>
+              <Link href="/komsel" className={`${btn} flex-none bg-accent text-on-accent`}>
+                Cari komsel terdekat
+              </Link>
+            </div>
+          )}
+          <div className="flex justify-between gap-[0.6667rem] text-px16">
+            <Link
+              href="/pertama-kali"
+              className="inline-flex min-h-[48px] items-center font-semibold text-primary"
+            >
+              Ingin ikut melayani
+            </Link>
+            <Link
+              href="/doa"
+              className="inline-flex min-h-[48px] items-center font-semibold text-primary"
+            >
+              Minta didoakan
+            </Link>
+          </div>
+        </section>
       </main>
 
-      <footer className="border-t border-primary/20 pt-4 text-sm opacity-80">{churchName}</footer>
+      <PublicFooter
+        churchName={church.name}
+        city={church.city}
+        address={church.address}
+        officeHours={church.officeHours}
+        officeWa={church.officeWa}
+        branches={branches}
+      />
     </div>
   )
 }

@@ -12,16 +12,16 @@ export async function submitRequestAction(formData: FormData) {
   if (String(formData.get('website') ?? '') !== '') redirect('/ajukan')
   const id = z.uuid().safeParse(formData.get('typeId'))
   if (!id.success) redirect('/ajukan')
-  const back = `/ajukan/${id.data}`
+  const back = `/ajukan?jenis=${id.data}`
 
   const branchId = await getPrimaryBranchId()
-  if (!branchId) redirect(`${back}?galat=layanan`)
+  if (!branchId) redirect(`${back}&galat=layanan`)
   const type = await getType(branchId, id.data)
   if (!type || !type.active) redirect('/ajukan')
   const parsed = requestFromForm(formData, type.questions)
-  if (!parsed.success) redirect(`${back}?galat=isian`)
+  if (!parsed.success) redirect(`${back}&galat=isian`)
 
   const r = await createRequest(branchId, type.id, parsed.data)
-  if (r.status !== 'ok') redirect(r.status === 'throttled' ? `${back}?galat=ramai` : '/ajukan')
+  if (r.status !== 'ok') redirect(r.status === 'throttled' ? `${back}&galat=ramai` : '/ajukan')
   redirect(`/ajukan/status/${r.token}?baru=1`)
 }

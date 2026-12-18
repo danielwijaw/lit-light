@@ -1,13 +1,20 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
-import { AjukanList } from '@/components/AjukanContent'
+import { Ajukan } from '@/components/AjukanContent'
 
-export const metadata: Metadata = { title: 'Ajukan layanan — Lit Light' }
+export const metadata: Metadata = { title: 'Ajukan pelayanan — Lit Light' }
 
-export default function AjukanPage() {
+type P = { searchParams: Promise<{ jenis?: string; galat?: string }> }
+
+export default function AjukanPage(props: P) {
   return (
     <Suspense fallback={<p className="px-6 py-16">Memuat…</p>}>
-      <AjukanList />
+      <Resolved {...props} />
     </Suspense>
   )
+}
+
+async function Resolved({ searchParams }: P) {
+  const q = await searchParams
+  return <Ajukan jenis={q.jenis} galat={q.galat} />
 }

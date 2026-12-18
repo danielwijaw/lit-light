@@ -9,11 +9,13 @@ export function speechText(d: {
   verseQuote: string
   body: string
   author: string
+  prayer?: string
 }): string {
   return [
     d.title,
     d.verseRef && `${d.verseRef}. ${d.verseQuote}`,
     d.body,
+    d.prayer && `Doa hari ini. ${d.prayer}`,
     d.author && `Oleh ${d.author}.`,
   ]
     .filter(Boolean)
