@@ -51,6 +51,54 @@ export const DEMO_CHURCH = {
   ],
 }
 
+// Komsel demo (FIKTIF): wilayah umum saja, tanpa alamat rumah/kontak pribadi.
+export const DEMO_KOMSEL = [
+  {
+    id: '00000000-0000-4000-8000-0000000000c1',
+    branchId: DEMO_BRANCHES[0].id,
+    name: 'Komsel Pemuda Terang',
+    dayOfWeek: 5,
+    startTime: '19:00',
+    area: 'Kelurahan Contoh Utara',
+    description: 'Pemuda dan mahasiswa. Santai, ada makan malam sederhana.',
+    leaderNickname: 'Kak Dimas',
+    status: 'aktif',
+  },
+  {
+    id: '00000000-0000-4000-8000-0000000000c2',
+    branchId: DEMO_BRANCHES[0].id,
+    name: 'Komsel Keluarga Kasih',
+    dayOfWeek: 3,
+    startTime: '19:30',
+    area: 'Perumahan Contoh Indah',
+    description: 'Untuk keluarga muda, anak boleh ikut.',
+    leaderNickname: 'Bu Rina',
+    status: 'aktif',
+  },
+  {
+    id: '00000000-0000-4000-8000-0000000000c3',
+    branchId: DEMO_BRANCHES[1].id,
+    name: 'Komsel Pria Tangguh',
+    dayOfWeek: 6,
+    startTime: '06:30',
+    area: 'Kelurahan Contoh Timur',
+    description: 'Sarapan dan sharing firman, sebelum bekerja.',
+    leaderNickname: 'Pak Yosef',
+    status: 'aktif',
+  },
+  {
+    id: '00000000-0000-4000-8000-0000000000c4',
+    branchId: DEMO_BRANCHES[1].id,
+    name: 'Komsel Lansia Sukacita',
+    dayOfWeek: 2,
+    startTime: '10:00',
+    area: 'Kelurahan Contoh Timur',
+    description: 'Persekutuan siang untuk Opa dan Oma.',
+    leaderNickname: '',
+    status: 'aktif',
+  },
+] as const
+
 // Isi Minggu Ini demo (FIKTIF). Tanggalnya mengikuti minggu berjalan saat dimuat.
 export const DEMO_WEEK = {
   liturgicalName: '',

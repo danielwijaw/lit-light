@@ -4,6 +4,7 @@ import {
   DEMO_BRANCHES,
   DEMO_CHURCH,
   DEMO_GRANTS,
+  DEMO_KOMSEL,
   DEMO_SECRETARY,
   DEMO_WEEK,
 } from '@/lib/mock/fixtures'
@@ -43,6 +44,27 @@ export async function seedDemo(db: Queryable, options: { withAdmin: boolean }) {
       `INSERT INTO branches (id, church_id, name) VALUES ($1, $2, $3)
        ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name`,
       [b.id, DEMO_CHURCH.id, b.name],
+    )
+  }
+
+  for (const k of DEMO_KOMSEL) {
+    await db.query(
+      `INSERT INTO komsel (id, branch_id, name, day_of_week, start_time, area, description, leader_nickname, status)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+       ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, day_of_week = EXCLUDED.day_of_week,
+         start_time = EXCLUDED.start_time, area = EXCLUDED.area, description = EXCLUDED.description,
+         leader_nickname = EXCLUDED.leader_nickname, status = EXCLUDED.status`,
+      [
+        k.id,
+        k.branchId,
+        k.name,
+        k.dayOfWeek,
+        k.startTime,
+        k.area,
+        k.description,
+        k.leaderNickname,
+        k.status,
+      ],
     )
   }
 

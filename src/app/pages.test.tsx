@@ -6,11 +6,18 @@ const theme = vi.hoisted(() => ({ value: 'laut' }))
 vi.mock('@/lib/data/church', () => ({ getChurchTheme: async () => theme.value }))
 
 import Home from './page'
+import KomselPage from './komsel/page'
 import RootLayout, { metadata } from './layout'
 
 describe('halaman', () => {
   it('beranda dibungkus Suspense dengan fallback', () => {
     const tree = Home()
+    expect(tree.type).toBe(Suspense)
+    expect(renderToStaticMarkup(tree.props.fallback)).toContain('Memuat')
+  })
+
+  it('halaman komsel dibungkus Suspense dengan fallback', () => {
+    const tree = KomselPage({ searchParams: Promise.resolve({}) })
     expect(tree.type).toBe(Suspense)
     expect(renderToStaticMarkup(tree.props.fallback)).toContain('Memuat')
   })

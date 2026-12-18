@@ -104,7 +104,7 @@ Satu "minggu" (`weeks`, per cabang, Senin–Minggu) adalah sumber tunggal untuk 
 | Ajakan | Tombol WhatsApp · Form pengajuan layanan · Kartu tamu |
 | Lainnya | Pelayan/gembala · Tanya-jawab · Kontak & jam kantor |
 
-Blok dinamis (kalender, warta terbaru, daftar cabang + peta, komsel) menyusul. **Tidak ada blok persembahan** (§4.7).
+Blok dinamis (kalender, warta terbaru, daftar cabang + peta) menyusul; komsel: halaman `/komsel` sudah ada (D-65), blok di beranda dibuat di 9d. **Tidak ada blok persembahan** (§4.7).
 
 **Teknis**
 - Registry: `src/blocks/<nama>/` berisi `schema.ts` (zod: isian, default, varian, `schemaVersion`), `Render.tsx` (Server Component), `Editor.tsx`, `preview.png`, label Bahasa Indonesia. Menambah blok tidak menyentuh inti.
@@ -206,7 +206,7 @@ Web Push + VAPID; jam tenang 21.00–05.00; pengiriman terjadwal via cron. **Tid
 - **Dengarkan** pada renungan & warta memakai suara bawaan perangkat (Web Speech API, tanpa server); tombol hanya tampil bila suara Bahasa Indonesia tersedia.
 
 ### 4.16 Fase berikutnya (P2, belum dirinci)
-Pencari komsel lintas cabang · info Sekolah Minggu untuk orang tua · catat jumlah hadir per ibadah (angka, bukan nama) · RSVP acara (Natal, retret) · "Gabung pelayanan" → masuk pool penatalayanan §4.5 · editor halaman lengkap.
+Pencari komsel dengan geolokasi · info Sekolah Minggu untuk orang tua · catat jumlah hadir per ibadah (angka, bukan nama) · RSVP acara (Natal, retret) · "Gabung pelayanan" → masuk pool penatalayanan §4.5 · editor halaman lengkap.
 
 **Sengaja tidak dibuat:** prayer wall publik & chat (privasi, moderasi), gamifikasi/streak, pembayaran online, check-in anak, lirik lagu (hak cipta), direktori lintas instalasi (nanti, bila ada adopsi).
 
@@ -245,7 +245,7 @@ Anggaran (diukur di HP Android kelas menengah, 4G): beranda publik **LCP ≤ 2,0
 
 ## 6. Skema (ringkas)
 ```
-churches (name, tagline, city, address, office_hours, office_wa, greeter_name, logo_path, theme = id preset; D-64), branches (theme_override jsonb, menyusul)
+komsel (branch_id, name, day_of_week, start_time, area, description, leader_nickname, status; tanpa alamat rumah/kontak pribadi, D-65), churches (name, tagline, city, address, office_hours, office_wa, greeter_name, logo_path, theme = id preset; D-64), branches (theme_override jsonb, menyusul)
 members, member_branches, households (v1 kode: `members.household_id`, tanpa tabel `household_members`; D-34)
 relationships (parent_of / spouse_of)
 consents (member_id, purpose, granted_by_member_id, method, granted_at, revoked_at)

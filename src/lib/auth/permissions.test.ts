@@ -78,6 +78,11 @@ describe('matriks peran', () => {
     expect(holders).toEqual(['church_admin', 'pastor'])
   })
 
+  it('komsel dikelola Admin Gereja, Sekretaris, dan Gembala (Bendahara tidak)', () => {
+    const holders = ROLES.filter((r) => ROLE_PERMISSIONS[r].includes('komsel.manage'))
+    expect(holders).toEqual(['church_admin', 'secretary', 'pastor'])
+  })
+
   it('izin sensitif hanya Admin Gereja', () => {
     const onlyAdmin: Permission[] = [
       'audit.read',

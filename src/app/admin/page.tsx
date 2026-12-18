@@ -89,6 +89,13 @@ export default async function AdminHome() {
           </Link>{' '}
           — MFA {mfaOn ? 'aktif ✓' : 'belum aktif'}
         </p>
+        {branchId && can(user, 'komsel.manage', branchId) && (
+          <p>
+            <Link className="underline" href="/admin/komsel">
+              Komsel
+            </Link>
+          </p>
+        )}
         {can(user, 'user.manage', null) && (
           <p>
             <Link className="underline" href="/admin/profil">
