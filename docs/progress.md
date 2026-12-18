@@ -5,11 +5,12 @@
 
 ## 0. Resume
 
-- **Status (18 Des 2026):** Fase 0–8 selesai di kode (kecuali sisa kecil di bawah); `pnpm verify` hijau (989 tes, coverage 96,6%). Commit lokal, belum ada push. Sedang **Fase 9: tampilan 1:1 dengan kanvas desain v2** (D-62). 9a–9k selesai (token, font, ukuran huruf, gerak, profil gereja + tema, komsel, beranda arah A, halaman publik lain). Dokumen sudah selaras dengan kanvas (`design.md` §2–4a, §8).
+- **Status (18 Des 2026):** Fase 0–8 selesai di kode (kecuali sisa kecil di bawah); `pnpm verify` hijau (989 tes, coverage 96,6%; dicek ulang setelah F-03). Commit lokal, belum ada push. **Fase 9 (tampilan 1:1 dengan kanvas desain v2, D-62) selesai**: 9a–9k, termasuk e2e Playwright + axe hijau. Dokumen sudah selaras dengan kanvas (`design.md` §2–4a, §8).
 - **Demo:** `USE_MOCK_DATA=true` di `.env.local` (sudah) → `pnpm build && pnpm start` → `/admin`: masuk `admin@demo.litlight.test` / `demo-lit-light-2026` (ditampilkan juga di halaman masuk saat mode mock). Diuji manual di browser: salah sandi, masuk, dasbor, keluar.
-- **Tugas berikutnya:** Fase 9, urut: 6c warta manual dan slot foto Pertama kali/Keuangan; setelah itu persiapan rilis v1.0 (daftar di §2). Tiap fase: pasang tampilan dari artboard, banding berdampingan, `pnpm verify`, commit lokal. Fase 9 selesai. `PublicHeader`/`PublicFooter` (header Aa+menu, footer) siap dipakai halaman publik lain di 9e; footer global di `layout.tsx` disembunyikan di beranda lewat `body:has([data-home])`. `countActiveKomsel` belum ada; di 9d hitung dari `listActiveKomsel()` (ada di `getPublicKomsel`). Profil gereja (kota, alamat, jam kantor, WA kantor, penyambut, `logoPath`) dan `theme` sudah ada di `getChurchProfile()`; tinggal ditampilkan di 9d. Kelas gerak `.press`/`.press-sm`/`.stagger`/`.pop` sudah ada, tinggal dipasang di komponen 9d–9i.
+- **Tugas berikutnya:** (1) 6c warta manual dan slot foto Pertama kali/Keuangan (keduanya butuh editor admin baru; penyimpanan berkas sudah ada sejak 9j); (2) persiapan rilis v1.0 (penghalang di bawah dan §2).
+- **Catatan teknis:** `PublicHeader`/`PublicFooter` dipakai semua halaman publik; footer global di `layout.tsx` disembunyikan di beranda lewat `body:has([data-home])`. Kelas gerak `.press`/`.press-sm`/`.stagger`/`.pop` tersedia di `globals.css`.
 - **Sisa kecil di luar Fase 9:** petugas di warta, anak → family tree, cetak surat/sertifikat, nikah di warta, push ke pengurus, opsi satu rumah tangga, OG image beranda/renungan, cache offline, UI kelola peran (agar perubahan peran masuk audit), push untuk usulan maker-checker.
-- **Penghalang rilis v1.0 (owner men-tag):** CI GitHub belum terbukti hijau, SW/push belum diuji di perangkat.
+- **Penghalang rilis v1.0 (owner men-tag):** CI GitHub belum terbukti hijau, SW/push belum diuji di perangkat, Vercel Blob nyata belum dicoba (butuh token).
 - **Menunggu owner:** (1) setelah repo dibuat di GitHub: isi About (deskripsi "Pelita kecil untuk gereja kecil — aplikasi gereja open source untuk gereja kecil di Indonesia", topics: `church`, `gereja`, `church-management`, `nextjs`, `neon`, `pwa`, `indonesia`, `open-source`), unggah `assets/brand/social-preview.png` di Settings → Social preview, (2) pertanyaan terbuka §3 (tidak memblokir Fase 0; nomor 6–7 perlu dijawab sebelum Fase 1).
 
 ## 1. Keputusan (final kecuali owner mengubah)
@@ -155,7 +156,7 @@
   - [x] 8c Audit log ditinjau + jejak penghapusan otomatis; retensi dapat diatur per cabang (D-61, migrasi `026_retention`)
   - [x] 8d Panduan pasang + backup/restore + PSE (`docs/install.md`), template insiden (`docs/incident.md`), `pnpm db:init` (gereja + Admin pertama, menolak bila sudah ada gereja), `vercel.json` cron harian; data demo = mode mock / `db:seed` (sudah ada)
   - [ ] Rilis v1.0 (owner): menunggu sisa di bawah, lalu tag oleh owner
-    - Penghalang v1.0 yang jujur: wizard awal di UI (kini `db:init` lewat terminal), Playwright e2e belum pernah dijalankan, CI GitHub belum terbukti hijau, SW/push belum diuji di perangkat, penyimpanan berkas (6c) belum ada
+    - Penghalang v1.0 yang jujur: CI GitHub belum terbukti hijau, SW/push belum diuji di perangkat, Vercel Blob nyata belum dicoba. (Wizard awal, e2e Playwright, dan penyimpanan berkas sudah selesai di 9i/9k/9j.)
 
 - [ ] **Fase 9** — Kesesuaian 1:1 dengan kanvas desain v2 (aturan: tanpa beda; gap G1–G20 di `design.md` §8)
   - [x] 9a Fondasi: 16 token per preset persis kanvas (`soft`, `line`, `board*`, `onAccent`, dll; kontras AA dites), font via `next/font` (Plus Jakarta Sans, Barlow Condensed, Literata; CSP tak berubah), kelas `.num`/`.tile`, `TextSizeControl` (Aa: Normal 16/Besar 18 bawaan/Sangat besar 22px, localStorage). Tombol/kartu/chip dibuat di fase yang memakainya (bukan di muka); G1–G3 selesai (G3 tombol baru terpasang di 9d)
@@ -189,15 +190,16 @@
 - Waktu audit di dasbor ditampilkan WIB (`Asia/Jakarta`); disimpan UTC.
 - ESLint dipin ke v9 (v10 dari scaffold tidak cocok dengan peer plugin eslint-config-next); `eslint@9` ditandai deprecated oleh npm — pantau, naik ke v10 saat plugin mendukung.
 - Komponen klien `CopyButton`/`TayangPlayer` hanya tertutup sebagian oleh unit test (efek/handler); ditutup oleh E2E Playwright saat dijalankan. Total coverage tetap ≥90%.
-- Navigasi "Siapkan Minggu" sementara satu formulir panjang (3 ibadah, 5 kabar); wizard bertahap + pratinjau HP menyusul.
 - `/<slug>` yang tidak ada mengembalikan HTTP 200 dengan halaman 404 (notFound saat streaming di dalam Suspense, karena params dinamis tidak boleh dibaca di luarnya pada Cache Components); Next menambahkan `noindex`. Perbaiki bila perlu status 404 asli.
 - Mode mock: rute (`route.ts`) dan halaman bisa memuat salinan modul terpisah di build produksi, jadi data yang dibuat saat demo (bukan data contoh) mungkin tidak terlihat oleh rute ekspor/unduh dan halaman publik (mis. renungan baru dari admin tidak muncul di `/renungan`, permohonan doa dari `/doa` tidak muncul di `/admin/doa`). Hanya mode mock; mode Postgres memakai satu basis data.
-- Playwright browser belum terpasang; `pnpm e2e` belum pernah dijalankan.
+- `pnpm e2e` butuh browser Playwright terpasang (`pnpm exec playwright install chromium`); belum dijalankan di CI.
+- Shell non-interaktif bisa memakai Node 22 bawaan, bukan 26, sehingga `pnpm` gagal (`MODULE_NOT_FOUND` corepack). Jalankan `nvm use` di shell yang sama sebelum `pnpm`.
 - Klaim di `security.md` §5 tentang CVE `next/og` (CVE-2026-94545) dan fix 16.3.x belum terverifikasi ke sumber primer (rilis Des 2026 tidak memuat advisory `next/og`). Verifikasi sebelum dipakai sebagai dasar keputusan.
 - Kuota Neon Functions/Object Storage tidak lagi relevan (Neon = DB saja). Neon Free: 1 GB/project, 100 CU-jam, transfer 5 GB/bulan, restore 6 jam (diverifikasi 16 Des 2026).
 
 ## 5. Log sesi
 
+- 2026-12-18 — Cek fase: `pnpm verify` hijau di Node 26 (185 berkas, 989 tes, coverage 96,6%); `progress.md` dirapikan (Resume, known issues usang dihapus).
 - 2026-12-16 — Riset (produk, PDP/PP 33/2026, QRIS, PWA, Neon, security 2026). Fondasi dokumen & guardrail dibuat dari spec v1 (project "Gado Gado" `gereja/lit-light-spec-v1.md`). Belum ada kode.
 - 2026-12-16 — Audit docs vs riset terbaru: Next 16.5.2, pnpm 12, Node 26, MFA tidak ada di Managed Auth Neon → D-15…D-19; spec/security/AGENTS diselaraskan; `.github/` dipasang, `git init`, Node 26 + pnpm 12 terpasang di mesin owner.
 - 2026-12-16 — Scaffold Fase 0 (Next 16.5.2, tooling, env, CSP hibrid D-20); `pnpm verify` hijau, coverage 100%. Sisa Fase 0 butuh project Neon dari owner.
