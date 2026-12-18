@@ -130,3 +130,32 @@ Berlaku untuk halaman tambahan (`spec.md` §4.1). Untuk v1 (D-26) yang dikerjaka
 - **Mockup v1** (17 Des 2026, kanvas: https://claude.ai/artifact/DUQxhjRZYwn9NgpDkzTaab): status & peta layar, beranda publik (HP), ajukan pelayanan (HP, interaktif), warta 9:16, masuk pengurus, beranda pengurus, susun halaman (interaktif), pilih warna (6 preset, interaktif). Masuk & beranda pengurus = target restyle dari kode yang sudah ada.
 - Nilai warna 6 preset (kertas, krem, utama, utama tua, aksen, tinta, teks tombol) ada di artboard "Pilih warna"; jadikan sumber `src/lib/theme` saat mengerjakan token.
 - Belum: kalender, family tree, penatalayanan; skala 50–900 tiap preset dibangkitkan mesin tema.
+
+## 8. Kesesuaian dengan kanvas v2 (Fase 9, aturan: 1:1, tanpa beda)
+
+Sumber kebenaran visual = kanvas "Lit Light, arah desain v2" (https://claude.ai/artifact/DUQxhjRZYwn9NgpDkzTaab), 15 artboard. Kode meniru kanvas, bukan sebaliknya; yang tidak ada di kanvas memakai token dan kerangka yang sama. Cara verifikasi tiap layar: salin artboard jadi HTML statis (buang pembungkus `x-dc`), tampilkan berdampingan dengan halaman aplikasi pada lebar yang sama (390 HP / 1280 laptop), lalu samakan sampai tak ada beda terlihat.
+
+**Gap (hasil audit 18 Des 2026):**
+
+| # | Area | Kanvas | Aplikasi sekarang |
+|---|---|---|---|
+| G1 | Warna | Pelita `#8A5A36`/deep `#5B3A22`; Laut `#1F5F7A`/deep `#143F52`/aksen `#E2C394`; ada token `deep`, `ink`, `buttonText` | Nilai preset berbeda (Pelita utama `#7A4A28`, Laut `#0B5C7A`), tanpa token `deep` |
+| G2 | Font | Plus Jakarta Sans (semua), Barlow Condensed (angka papan), Literata (judul warta, pratinjau tema) | Plus Jakarta Sans disebut tetapi tidak dimuat; angka papan monospace sistem; Literata tidak ada |
+| G3 | Ukuran huruf | Tombol "Aa" di header + pilihan Normal/Besar/Sangat besar; renungan huruf sangat besar | Tidak ada |
+| G4 | Tema per gereja | Preset dipilih per gereja (wizard "Pilih warna"); demo memakai Laut | Terkunci Pelita di `layout.tsx`; `church_settings.theme` belum ada |
+| G5 | Profil gereja | Logo, kota di bawah nama, alamat, jam kantor, WhatsApp kantor, nama penyambut | Hanya nama, tagline, jadwal rutin |
+| G6 | Beranda | Header (logo, nama+kota, Aa, menu), papan dengan ubin angka jam dan lagu bernomor, Petunjuk arah, Ikut dari rumah, Baru pertama kali datang (ringkas), Pekan ini, Renungan hari ini (Dengarkan, Bagikan WA), Kabar jemaat (berduka/sukacita/ulang tahun), blok komsel, footer berisi alamat dan tautan | Papan polos tanpa ubin, tanpa header/footer kanvas, tanpa blok lain di beranda |
+| G7 | Komsel | "Ada 9 komsel", Cari komsel terdekat | Fitur belum ada |
+| G8 | Pertama kali + kartu tamu | Judul "Senang sekali Bapak/Ibu mau datang", foto, 5 tanya-jawab, kartu "Mau kami sapa?" dengan chip minat, persetujuan 12 bulan, tautan WhatsApp penyambut | Ada tanya-jawab dan kartu tamu, teks dan tata letak berbeda |
+| G9 | Keuangan publik | Laporan bulan (Masuk/Dipakai, batang persen per kategori), "dipakai untuk" dengan foto, kartu Cara memberi (QRIS, Unduh QRIS, rekening + Salin), peringatan penerima | Ada isinya; tata letak, batang persen, foto, Unduh/Salin belum sama |
+| G10 | Renungan | Header Aa/A/A, judul 34px, tombol Dengarkan besar, kotak Doa hari ini, Bagikan WA | Ada Dengarkan dan bagikan; tanpa pemilih ukuran, tata letak berbeda |
+| G11 | Ajukan pelayanan | 6 jenis dalam kisi, catatan per jenis, form, layar terima kasih dengan ajakan notifikasi | Ada alurnya (D-52); tampilan v1 belum disamakan |
+| G12 | Warta story 9:16 | Latar krem, kartu Penata layanan/Ulang tahun/Pengumuman, Literata, "Halaman n dari 8" | Ada story (6d), gaya berbeda |
+| G13 | Tayang 16:9 | Papan biru dengan nama hari besar, 3 baris, titik penanda slide | Ada pemutar; gaya berbeda |
+| G14 | Siapkan Minggu | 3 kolom (langkah, isi, pratinjau HP dengan garis kuning di bagian aktif), 6 langkah (tema, lagu, petugas, pengumuman, renungan, pokok doa), tersimpan otomatis, "pernah dinyanyikan" | Wizard 5 langkah satu kolom, tanpa pratinjau HP |
+| G15 | Sudah terbit | Teks WA (balon hijau), slide pengumuman, warta (A5 + 9:16), tombol aksi | Ada teks WA, tayang, warta; layout berbeda |
+| G16 | Masuk | Logo, nama gereja, catatan demo, galat | Ada fungsi; tampilan berbeda |
+| G17 | Kerangka admin (Dasbor) | Sidebar menu, banner demo, kartu "Lanjutkan persiapan situs", lencana MFA, kartu Peran/Jadwal/Aktivitas | Halaman satu kolom polos |
+| G18 | Susun halaman | 3 kolom (bagian, pratinjau HP/Laptop, ubah bagian), Batalkan, Riwayat versi, Terbitkan, mode Sederhana | Builder ada (D-32); tampilan berbeda, riwayat versi belum |
+| G19 | Pilih warna (wizard awal) | "Persiapan situs, langkah 2 dari 5", 6 preset, pratinjau, pemilih ukuran huruf, ambil dari logo | Wizard awal belum ada |
+| G20 | Foto | Slot foto di Pertama kali, Keuangan, Editor | Penyimpanan berkas (`src/lib/storage`) belum ada |
