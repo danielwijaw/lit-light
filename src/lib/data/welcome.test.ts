@@ -12,6 +12,11 @@ async function load(env: Record<string, string>) {
   for (const [k, v] of Object.entries({ ...base, ...env })) vi.stubEnv(k, v)
   return (await import('./welcome')).getWelcome
 }
+async function loadAll(env: Record<string, string>) {
+  vi.resetModules()
+  for (const [k, v] of Object.entries({ ...base, ...env })) vi.stubEnv(k, v)
+  return import('./welcome')
+}
 
 describe('getWelcome', () => {
   it('mode mock: bawaan + nomor penyambut demo', async () => {
@@ -33,5 +38,28 @@ describe('getWelcome', () => {
     expect((await get()).waContact).toBe('')
     query.mockResolvedValue({ rows: [{ content: { waContact: 'bukan-nomor' } }] })
     expect((await get()).waContact).toBe('')
+  })
+})
+
+describe('saveWelcome', () => {
+  it('mode mock: tersimpan di memori dan dibaca lagi; reset kembali ke bawaan', async () => {
+    const m = await loadAll({ USE_MOCK_DATA: 'true' })
+    const { DEFAULT_WELCOME } = await import('@/lib/guests/welcome')
+    await m.saveWelcome({ ...DEFAULT_WELCOME, dress: 'Batik' })
+    expect((await m.getWelcome()).dress).toBe('Batik')
+    m.resetMockWelcome()
+    expect((await m.getWelcome()).dress).toContain('Bebas')
+  })
+  it('database: satu upsert berparameter, isi sebagai JSON', async () => {
+    const m = await loadAll({
+      USE_MOCK_DATA: 'false',
+      DATABASE_URL: 'postgresql://u:p@h.example/d',
+    })
+    const { DEFAULT_WELCOME } = await import('@/lib/guests/welcome')
+    query.mockResolvedValue({ rows: [] })
+    await m.saveWelcome({ ...DEFAULT_WELCOME, dress: 'Batik' })
+    expect(query).toHaveBeenCalledTimes(1)
+    expect(query.mock.calls[0][0]).toContain('ON CONFLICT (church_id)')
+    expect(JSON.parse(query.mock.calls[0][1][0])).toMatchObject({ dress: 'Batik', photo: null })
   })
 })

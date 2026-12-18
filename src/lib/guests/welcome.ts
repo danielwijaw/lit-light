@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { normalizeWa } from './schema'
 
 const t = (max: number) => z.string().trim().max(max)
 
@@ -13,6 +14,16 @@ export const welcomeSchema = z.object({
   giving: t(300),
   whenArrive: t(400),
   waContact: z.string().regex(/^(628\d{7,12})?$/),
+  // Foto sambutan (unggahan, `/media/<id>`): deskripsi wajib untuk pembaca layar.
+  photo: z
+    .object({
+      mediaId: z.uuid(),
+      width: z.number().int().positive().max(4000),
+      height: z.number().int().positive().max(4000),
+      alt: t(160).min(1),
+    })
+    .nullable()
+    .default(null),
 })
 export type Welcome = z.infer<typeof welcomeSchema>
 
@@ -27,4 +38,39 @@ export const DEFAULT_WELCOME: Welcome = {
   whenArrive:
     'Penyambut di pintu akan menyapa dan mengantar Anda ke tempat duduk. Tidak ada yang wajib Anda lakukan.',
   waContact: '',
+  photo: null,
+}
+
+/** Kolom teks formulir penyunting sambutan, berurutan seperti di halaman. */
+export const WELCOME_FIELDS = [
+  ['style', 'Seperti apa ibadahnya?', 300],
+  ['duration', 'Berapa lama ibadahnya?', 200],
+  ['dress', 'Pakai baju apa?', 200],
+  ['language', 'Bahasa yang dipakai', 200],
+  ['kids', 'Bagaimana dengan anak?', 300],
+  ['access', 'Parkir dan akses', 300],
+  ['giving', 'Perlu memberi persembahan?', 300],
+  ['whenArrive', 'Saat tamu tiba', 400],
+] as const
+
+/**
+ * Formulir → isian sambutan. `photo` datang dari pemanggil (hasil unggah atau foto lama), bukan dari isian bebas.
+ * Nomor WA dinormalkan ke `628…`; tidak valid → `null`.
+ */
+export function welcomeFromForm(
+  fd: FormData,
+  photo: Welcome['photo'],
+): { ok: true; data: Welcome } | { ok: false } {
+  const get = (k: string) => {
+    const v = fd.get(k)
+    return typeof v === 'string' ? v : ''
+  }
+  const wa = normalizeWa(get('waContact').slice(0, 25))
+  if (wa === null) return { ok: false }
+  const parsed = welcomeSchema.safeParse({
+    ...Object.fromEntries(WELCOME_FIELDS.map(([k]) => [k, get(k)])),
+    waContact: wa,
+    photo,
+  })
+  return parsed.success ? { ok: true, data: parsed.data } : { ok: false }
 }

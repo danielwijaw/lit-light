@@ -45,6 +45,19 @@ export function PertamaKali(props: {
         </p>
       </section>
 
+      {welcome.photo && (
+        <figure className="px-[1.1111rem] pt-2">
+          {/* eslint-disable-next-line @next/next/no-img-element -- sudah WebP dan diperkecil di server */}
+          <img
+            src={`/media/${welcome.photo.mediaId}`}
+            alt={welcome.photo.alt}
+            width={welcome.photo.width}
+            height={welcome.photo.height}
+            className="h-auto w-full rounded-[1.2222rem]"
+          />
+        </figure>
+      )}
+
       <dl className="px-[1.1111rem] pt-2">
         {questions(welcome).map(([q, a]) => (
           <div key={q} className="border-b border-line py-4 last:border-0">

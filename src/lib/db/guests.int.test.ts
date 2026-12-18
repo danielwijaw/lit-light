@@ -88,4 +88,23 @@ describe('kartu tamu di Postgres sungguhan', () => {
     const { getWelcome } = await import('@/lib/data/welcome')
     expect((await getWelcome()).dress).toBe('Batik')
   })
+
+  it('saveWelcome: tulis pertama, timpa berikutnya, foto ikut; tanpa gereja tidak menulis apa pun', async () => {
+    const { getWelcome, saveWelcome } = await import('@/lib/data/welcome')
+    const { DEFAULT_WELCOME } = await import('@/lib/guests/welcome')
+    const photo = {
+      mediaId: '11111111-1111-4111-8111-111111111111',
+      width: 800,
+      height: 600,
+      alt: 'Penyambut',
+    }
+    await saveWelcome({ ...DEFAULT_WELCOME, dress: 'Batik', photo })
+    expect(await getWelcome()).toMatchObject({ dress: 'Batik', photo })
+    await saveWelcome({ ...DEFAULT_WELCOME, dress: 'Bebas', photo: null })
+    expect(await getWelcome()).toMatchObject({ dress: 'Bebas', photo: null })
+    expect((await db.pool.query('SELECT 1 FROM church_welcome')).rows.length).toBe(1)
+    await db.pool.query('DELETE FROM churches')
+    await saveWelcome({ ...DEFAULT_WELCOME, dress: 'X' })
+    expect((await db.pool.query('SELECT 1 FROM church_welcome')).rows.length).toBe(0)
+  })
 })

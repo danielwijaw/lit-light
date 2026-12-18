@@ -96,6 +96,20 @@ describe('PertamaKali', () => {
       ),
     ).not.toContain('Kak Ester')
   })
+  it('foto sambutan tampil dengan deskripsi; tanpa foto tidak ada gambar', () => {
+    const photo = {
+      mediaId: '11111111-1111-4111-8111-111111111111',
+      width: 800,
+      height: 600,
+      alt: 'Penyambut di pintu',
+    }
+    const html = renderToStaticMarkup(
+      <PertamaKali {...props} welcome={{ ...DEFAULT_WELCOME, photo }} />,
+    )
+    expect(html).toContain('src="/media/11111111-1111-4111-8111-111111111111"')
+    expect(html).toContain('alt="Penyambut di pintu"')
+    expect(renderToStaticMarkup(<PertamaKali {...props} />)).not.toContain('<img')
+  })
   it('sesudah kirim → ucapan terima kasih tanpa form; galat tampil', () => {
     expect(renderToStaticMarkup(<PertamaKali {...props} terima />)).not.toContain('<form')
     expect(renderToStaticMarkup(<PertamaKali {...props} galat="ramai" />)).toContain('Sedang ramai')

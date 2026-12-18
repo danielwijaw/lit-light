@@ -62,6 +62,7 @@ async function Shell({ children }: { children: ReactNode }) {
       title: 'Pengaturan',
       items: [
         { href: '/admin/profil', label: 'Profil gereja' },
+        { href: '/admin/sambutan', label: 'Sambutan tamu' },
         { href: '/admin/keamanan', label: 'Keamanan akun' },
         { href: '/admin/retensi', label: 'Masa simpan data' },
       ],
