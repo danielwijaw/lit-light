@@ -19,7 +19,7 @@ function columnsOf(sql: string): Map<string, Set<string>> {
   return tables
 }
 
-describe('001_auth.sql vs skema Better Auth', () => {
+describe('migrasi auth vs skema Better Auth', () => {
   it('memuat setiap tabel dan kolom yang dibutuhkan, tanpa kolom asing', async () => {
     const { authOptions } = await import('./auth')
     const options = authOptions({
@@ -30,6 +30,13 @@ describe('001_auth.sql vs skema Better Auth', () => {
     })
     const sql = readFileSync(path.resolve('db/migrations/001_auth.sql'), 'utf8')
     const actual = columnsOf(sql)
+    // Kolom tambahan (plugin username, additionalFields) datang lewat ALTER TABLE di migrasi berikutnya.
+    for (const file of ['033_staff_accounts.sql']) {
+      const later = readFileSync(path.resolve('db/migrations', file), 'utf8')
+      for (const m of later.matchAll(/ALTER TABLE "([^"]+)" ADD COLUMN "([^"]+)"/g)) {
+        actual.get(m[1])?.add(m[2])
+      }
+    }
     const expected = getAuthTables(options)
 
     expect([...actual.keys()].sort()).toEqual(

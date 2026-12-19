@@ -6,6 +6,7 @@ import type { ThemeId } from '@/lib/theme/presets'
 export const DEMO_ADMIN = {
   id: 'demo-admin',
   name: 'Admin Demo',
+  username: 'admin',
   email: 'admin@demo.litlight.test',
   password: 'demo-lit-light-2026',
   // hash scrypt dari Better Auth untuk password di atas (diverifikasi di fixtures.test.ts)
@@ -17,6 +18,7 @@ export const DEMO_ADMIN = {
 export const DEMO_SECRETARY = {
   id: 'demo-secretary',
   name: 'Sekretaris Demo',
+  username: 'sekretaris',
   email: 'sekretaris@demo.litlight.test',
   password: DEMO_ADMIN.password,
   passwordHash: DEMO_ADMIN.passwordHash,

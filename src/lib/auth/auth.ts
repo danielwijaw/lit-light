@@ -1,10 +1,11 @@
 import { betterAuth, type BetterAuthOptions } from 'better-auth'
 import { memoryAdapter } from 'better-auth/adapters/memory'
 import { nextCookies } from 'better-auth/next-js'
-import { twoFactor } from 'better-auth/plugins'
+import { twoFactor, username } from 'better-auth/plugins'
 import { getEnv, type Env } from '@/lib/env'
 import { getPool } from '@/lib/db/client'
 import { DEMO_ADMIN, DEMO_SECRETARY } from '@/lib/mock/fixtures'
+import { MIN_PASSWORD_LENGTH } from './passwords'
 
 /**
  * Better Auth self-managed (D-15): berjalan di dalam Next.js, tabelnya di Postgres biasa.
@@ -24,6 +25,9 @@ function demoMemoryDb() {
       createdAt: now,
       updatedAt: now,
       twoFactorEnabled: false,
+      username: u.username,
+      mustChangePassword: false,
+      disabledAt: null,
     })),
     account: users.map((u) => ({
       id: `${u.id}-credential`,
@@ -56,7 +60,18 @@ export function authOptions(env: Env) {
     secret: env.BETTER_AUTH_SECRET,
     trustedOrigins: [env.NEXT_PUBLIC_APP_URL],
     database: mock ? memoryAdapter(demoMemoryDb()) : getPool(),
-    emailAndPassword: { enabled: true, disableSignUp: true, minPasswordLength: 12 },
+    emailAndPassword: {
+      enabled: true,
+      disableSignUp: true,
+      minPasswordLength: MIN_PASSWORD_LENGTH, // 8 (D-70); sandi umum ditolak di passwords.ts
+    },
+    user: {
+      // Dikelola server saja (input: false): pengguna tidak bisa mengubahnya lewat API Better Auth.
+      additionalFields: {
+        mustChangePassword: { type: 'boolean', required: false, defaultValue: false, input: false },
+        disabledAt: { type: 'date', required: false, input: false },
+      },
+    },
     socialProviders: google,
     session: {
       expiresIn: 60 * 60 * 24 * 3, // sesi pengurus pendek: 3 hari
@@ -66,7 +81,11 @@ export function authOptions(env: Env) {
       ...(mock ? { cookieCache: { enabled: true, maxAge: 60 * 60 * 8 } } : {}),
     },
     rateLimit: { enabled: true, storage: mock ? 'memory' : 'database', window: 60, max: 30 },
-    plugins: [twoFactor({ issuer: 'Lit Light' }), nextCookies()],
+    plugins: [
+      twoFactor({ issuer: 'Lit Light' }),
+      username({ displayUsername: false, minUsernameLength: 3, maxUsernameLength: 30 }),
+      nextCookies(),
+    ],
   } satisfies BetterAuthOptions
 }
 

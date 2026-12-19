@@ -43,14 +43,23 @@ pnpm db:migrate
 pnpm db:init --gereja "Nama Gereja" --nama "Nama Admin" --email admin@gereja.example
 ```
 
-`db:init` membuat satu gereja, satu cabang ("Pusat"), dan satu Admin Gereja. Perintah ini **menolak berjalan** bila database sudah berisi gereja, jadi tidak bisa menimpa data. Kata sandi sementara tampil sekali di layar: simpan, lalu ganti. **Jangan** pakai `pnpm db:seed` di database asli; itu data demo fiktif.
+`db:init` membuat satu gereja, satu cabang ("Pusat"), dan satu Admin Gereja. Perintah ini **menolak berjalan** bila database sudah berisi gereja, jadi tidak bisa menimpa data. Kata sandi sementara tampil sekali di layar: simpan; Admin diminta menggantinya saat masuk pertama. **Jangan** pakai `pnpm db:seed` di database asli; itu data demo fiktif.
 
 ## 4. Pertama kali masuk
 
-1. Buka `/admin/masuk`, masuk dengan email dan kata sandi sementara.
+1. Buka `/admin/masuk`, masuk dengan email dan kata sandi sementara, lalu buat kata sandi baru saat diminta (min. 8 karakter).
 2. Buka **Keamanan akun** (`/admin/keamanan`) dan aktifkan MFA; simpan kode cadangan di tempat aman.
 3. Buka **Masa simpan data** (`/admin/retensi`) dan sesuaikan bila ingin lebih singkat. Teks di `/privasi` mengikutinya.
-4. Dua Admin Gereja dianjurkan: perubahan rekening dan QRIS persembahan butuh persetujuan admin kedua.
+4. Buat akun pengurus lain di **Akun pengurus** (`/admin/pengurus`): beri nama pengguna, salin sandi sementara yang tampil sekali dan berikan langsung ke orangnya, lalu beri perannya di **Peran pengurus**. Lupa sandi: Admin Gereja menekan **Reset sandi** di layar yang sama.
+5. Dua Admin Gereja dianjurkan: perubahan rekening dan QRIS persembahan butuh persetujuan admin kedua, dan keduanya bisa saling mereset.
+
+**Admin Gereja terakhir lupa kata sandi** (tak ada admin lain yang bisa mereset): dari komputer yang punya `DATABASE_URL`, jalankan:
+
+```bash
+pnpm db:reset-admin
+```
+
+Bila ada beberapa Admin Gereja, tambahkan `--pengguna <nama pengguna atau email>`. Perintah memberi kata sandi sementara baru (tampil sekali), mengaktifkan akunnya bila nonaktif, mengakhiri semua sesinya, dan mencatatnya di audit. Hanya akun pemegang Admin Gereja yang bisa direset.
 
 ## 5. Cadangan dan pemulihan
 

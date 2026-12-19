@@ -18,6 +18,11 @@ export default async function KeamananPage() {
         Gereja dan Bendahara, karena akun mereka mengatur data jemaat dan keuangan.
       </p>
       <MfaForm enabled={enabled} />
+      <p>
+        <Link className="underline" href="/admin/ganti-sandi">
+          Ganti kata sandi
+        </Link>
+      </p>
       <Link className="underline" href="/admin">
         Kembali ke dasbor
       </Link>

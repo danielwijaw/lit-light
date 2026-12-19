@@ -7,7 +7,7 @@ Contoh insiden: akun pengurus diambil alih, cadangan hilang atau terbuka, kunci 
 ## Jam pertama: hentikan kerusakan
 
 1. Catat **waktu tahu** dan siapa yang melapor. Tenggat dihitung dari sini.
-2. Putus akses: ganti kata sandi dan matikan sesi akun yang terdampak; putar (ganti) rahasia yang tersebar di Vercel/Neon lalu *redeploy*. Mengganti `BETTER_AUTH_SECRET` mematikan semua sesi (bagus saat akun diambil alih) tetapi juga membuat MFA harus dipasang ulang.
+2. Putus akses: ganti kata sandi dan matikan sesi akun yang terdampak (`/admin/pengurus`: **Reset sandi** mencabut semua sesi akun itu, **Nonaktifkan** menutup akunnya; Admin Gereja terakhir: `pnpm db:reset-admin`); putar (ganti) rahasia yang tersebar di Vercel/Neon lalu *redeploy*. Mengganti `BETTER_AUTH_SECRET` mematikan semua sesi (bagus saat akun diambil alih) tetapi juga membuat MFA harus dipasang ulang.
 3. Jangan hapus jejak. Simpan riwayat audit (`/admin`, Aktivitas terbaru) dan log hosting; audit log tidak bisa diubah dan tanpa data pribadi.
 
 ## Dalam 24 jam: nilai

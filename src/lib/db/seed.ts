@@ -82,9 +82,9 @@ export async function seedDemo(db: Queryable, options: { withAdmin: boolean }) {
   const passwordHash = await hashPassword(DEMO_ADMIN.password)
   for (const u of [DEMO_ADMIN, DEMO_SECRETARY]) {
     await db.query(
-      `INSERT INTO "user" ("id", "name", "email", "emailVerified", "updatedAt")
-       VALUES ($1, $2, $3, true, now()) ON CONFLICT ("id") DO NOTHING`,
-      [u.id, u.name, u.email],
+      `INSERT INTO "user" ("id", "name", "email", "username", "emailVerified", "updatedAt")
+       VALUES ($1, $2, $3, $4, true, now()) ON CONFLICT ("id") DO NOTHING`,
+      [u.id, u.name, u.email, u.username],
     )
     await db.query(
       `INSERT INTO "account" ("id", "accountId", "providerId", "userId", "password", "updatedAt")

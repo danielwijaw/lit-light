@@ -25,7 +25,7 @@ try {
     process.exitCode = 1
   } else {
     console.log(
-      `Selesai. Masuk di /admin/masuk dengan email tadi.\nKata sandi sementara (hanya tampil sekali, segera simpan): ${result.password}`,
+      `Selesai. Masuk di /admin/masuk dengan email tadi.\nKata sandi sementara (hanya tampil sekali, segera simpan): ${result.password}\nAnda akan diminta menggantinya saat masuk pertama.`,
     )
     console.log('Lalu aktifkan MFA di /admin/keamanan.')
   }

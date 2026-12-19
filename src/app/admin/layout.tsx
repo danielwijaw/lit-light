@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { Suspense } from 'react'
 import { managedBranchId } from '@/lib/auth/branch'
 import { can } from '@/lib/auth/permissions'
-import { getSession } from '@/lib/auth/session'
+import { getRawSession } from '@/lib/auth/session'
 import { countPending } from '@/lib/data/giving'
 import { getGrants } from '@/lib/data/grants'
 import { countNewRequests } from '@/lib/data/services'
@@ -18,8 +18,9 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 }
 
 async function Shell({ children }: { children: ReactNode }) {
-  const session = await getSession()
-  if (!session) return <div data-admin>{children}</div>
+  // Sesi mentah: layar ganti sandi harus tetap terbuka untuk akun ber-sandi sementara (halaman lain dijaga getSession).
+  const session = await getRawSession()
+  if (!session || session.user.mustChangePassword) return <div data-admin>{children}</div>
 
   const grants = await getGrants(session.user.id)
   const user = { id: session.user.id, grants }
@@ -63,6 +64,7 @@ async function Shell({ children }: { children: ReactNode }) {
       items: [
         { href: '/admin/profil', label: 'Profil gereja' },
         { href: '/admin/sambutan', label: 'Sambutan tamu' },
+        { href: '/admin/pengurus', label: 'Akun pengurus' },
         { href: '/admin/peran', label: 'Peran pengurus' },
         { href: '/admin/keamanan', label: 'Keamanan akun' },
         { href: '/admin/retensi', label: 'Masa simpan data' },

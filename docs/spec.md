@@ -216,10 +216,11 @@ Pencari komsel dengan geolokasi · info Sekolah Minggu untuk orang tua · catat 
 
 **Sengaja tidak dibuat:** prayer wall publik & chat (privasi, moderasi), gamifikasi/streak, pembayaran online, check-in anak, lirik lagu (hak cipta), direktori lintas instalasi (nanti, bila ada adopsi).
 
-### 4.17 Akun pengurus (Fase 10, usulan D-70)
-- Admin Gereja membuat akun pengurus di `/admin/pengurus`: nama pengguna + sandi sementara; peran diberikan lewat layar peran. Tanpa email/WhatsApp/OTP.
-- Pengguna wajib mengganti sandi saat masuk pertama dan bisa menggantinya sendiri. Lupa sandi → Admin Gereja mereset (sandi sementara baru). Admin Gereja terakhir yang lupa → `pnpm db:reset-admin` di server.
-- Sandi min. 8 karakter, sandi umum ditolak, percobaan masuk dibatasi; akun bisa dinonaktifkan (sesi dicabut). MFA tetap dianjurkan.
+### 4.17 Akun pengurus (Fase 10a, D-70)
+- Admin Gereja (`user.manage`) membuat akun pengurus di `/admin/pengurus`: nama lengkap + nama pengguna (huruf kecil, angka, titik, garis bawah; 3–30 karakter, tetap). Sandi sementara 12 karakter acak tampil **sekali** di layar dan diberikan langsung ke orangnya; peran diberikan lewat `/admin/peran`. Tanpa email/WhatsApp/OTP (email internal sintetis `…@pengurus.litlight.invalid`, tak pernah dikirimi apa pun).
+- Layar masuk menerima nama pengguna atau email (Admin Gereja pertama dari `db:init` masuk dengan email). Akun ber-sandi sementara dialihkan ke `/admin/ganti-sandi` dan tak bisa membuka halaman atau aksi lain sebelum menggantinya; mengganti sandi (juga lewat Keamanan akun) mencabut sesi lain. Lupa sandi → Admin Gereja mereset (sandi sementara baru, sesi dicabut, wajib ganti lagi). Admin Gereja terakhir yang lupa → `pnpm db:reset-admin` di server (`install.md` §4).
+- Sandi min. 8 karakter, maks. 128; sandi umum, huruf berulang, dan sandi = nama pengguna ditolak. Percobaan masuk: 5 gagal per 15 menit per nama pengguna/email → kunci sementara. Akun bisa dinonaktifkan (sesi dicabut, tak bisa masuk) dan diaktifkan lagi; tak bisa menonaktifkan diri sendiri atau Admin Gereja aktif terakhir. Audit: `staff.created`, `staff.password_reset`, `staff.disabled`, `staff.enabled`, `auth.password_changed`, `auth.login_locked` (hanya id). MFA tetap dianjurkan.
+- **Belum** (menunggu 10b): notifikasi "sandi akun direset" ke pengurus; konfirmasi ulang sandi admin sebelum mereset akun.
 
 ### 4.18 Notifikasi internal pengurus (Fase 10, usulan D-71)
 - Lonceng + daftar di `/admin`, dibatasi cabang dan izin penerima; tandai dibaca. Push ke perangkat pengurus yang berlangganan (terikat akun; terpisah dari langganan publik §4.10). Isi generik tanpa data pribadi; jam tenang hanya untuk push.
@@ -239,7 +240,7 @@ Pencari komsel dengan geolokasi · info Sekolah Minggu untuk orang tua · catat 
 |---|---|
 | App | Next.js 16 App Router, TypeScript strict, Server Components + Server Actions |
 | DB | Neon Postgres `aws-ap-southeast-1` (database saja), `@neondatabase/serverless`, migrasi SQL bernomor, tanpa ORM. Otorisasi di layer server (`can()`); RLS belum dipasang (pengaman lain: constraint DB, SQL atomik, tes otorisasi) |
-| Auth pengurus | Better Auth self-managed di Next.js (tabel di Postgres Neon): email+password (tanpa sign-up publik)/Google, magic link setelah ada penyedia email; MFA (TOTP) sangat dianjurkan untuk role sensitif, tidak wajib (D-15, D-16) |
+| Auth pengurus | Better Auth self-managed di Next.js (tabel di Postgres Neon): nama pengguna atau email + password (tanpa sign-up publik; akun dibuat Admin Gereja, §4.17)/Google, magic link setelah ada penyedia email; MFA (TOTP) sangat dianjurkan untuk role sensitif, tidak wajib (D-15, D-16) |
 | File | `src/lib/storage` (`put/get/remove`), Vercel Blob private + memori untuk demo (D-19); gambar WebP lewat `/media/<id>`, metadata di tabel `media` |
 | Jobs | Vercel Cron/Schedules atau penjadwal luar memanggil endpoint ber-secret (D-19) |
 | PWA | manifest, service worker (kini hanya push; cache offline = Fase 15, D-76), Web Push (`web-push`) |
@@ -266,10 +267,11 @@ Anggaran (diukur di HP Android kelas menengah, 4G): beranda publik **LCP ≤ 2,0
 
 ## 6. Skema (ringkas)
 
-Sumber kebenaran: `db/migrations/*.sql` (001–032). Daftar tabel per area (nama persis di kode):
+Sumber kebenaran: `db/migrations/*.sql` (001–033). Daftar tabel per area (nama persis di kode):
 
 ```
-Auth (Better Auth): user, session, account, verification, twoFactor, rateLimit
+Auth (Better Auth): user (+ username, mustChangePassword, disabledAt; 033), session, account, verification, twoFactor, rateLimit,
+                    login_attempts (hash pengenal + waktu, pembatasan masuk; 033)
 Gereja & akses:     churches (profil, tema, logo_media_id, setup_step, text_scale; D-64), branches, service_times,
                     user_roles (peran & izin di kode, §2a), audit_log (append-only), retention_settings
 Minggu Ini:         weeks (draft + published jsonb, divalidasi zod; D-29), events (D-31), pages (draft + published jsonb; D-32)

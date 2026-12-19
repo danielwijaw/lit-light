@@ -57,7 +57,7 @@ Aturan untuk **semua** AI agent (Claude, Codex, Gemini, Cursor, Copilot, …) da
 - Semua akses DB lewat `src/lib/db/*`, tidak pernah langsung dari komponen.
 - Server Components default; `'use client'` hanya di leaf terkecil yang butuh interaksi.
 - Mutasi lewat Server Actions dengan urutan: **authn → authz `can(user, permission, branchId)` → validasi zod → eksekusi → audit log** (untuk data sensitif).
-- Auth pengurus: Better Auth self-managed di Next.js, tabel di Postgres Neon; MFA sangat dianjurkan (D-15, D-16). Jemaat **tidak login** (lihat spec §2).
+- Auth pengurus: Better Auth self-managed di Next.js, tabel di Postgres Neon; akun dibuat Admin Gereja dan masuk dengan nama pengguna, sandi sementara wajib diganti (D-70); MFA sangat dianjurkan (D-15, D-16). Halaman/aksi memakai `getSession()`/`authorize()`; `getRawSession()` hanya untuk kerangka, keluar, dan ganti sandi. Jemaat **tidak login** (lihat spec §2).
 - File: `src/lib/storage` (D-19). Kinerja & cache publik: `docs/spec.md` §5a — data pribadi tidak pernah masuk cache bersama. Styling: Tailwind v4 + design tokens (CSS variables) dari `docs/design.md`.
 - Blok page builder: `src/blocks/<nama>/` berisi `schema.ts`, `Render.tsx`, `Editor.tsx` (spec §4.1).
 - Teks UI Bahasa Indonesia yang hangat dan sederhana (`docs/design.md` §Bahasa). Identifier kode bahasa Inggris. Komentar boleh ID/EN.
@@ -101,6 +101,7 @@ Aturan untuk **semua** AI agent (Claude, Codex, Gemini, Cursor, Copilot, …) da
 | `pnpm e2e` | Playwright (mode mock; sekali: `pnpm exec playwright install chromium`) |
 | `pnpm db:migrate` | jalankan migrasi ke branch Neon dev (membaca `.env.local`; jangan ke production) |
 | `pnpm db:init --gereja … --nama … --email …` | buat gereja + Admin Gereja pertama di database kosong (menolak bila sudah ada gereja; lihat `docs/install.md`) |
+| `pnpm db:reset-admin [--pengguna …]` | reset sandi Admin Gereja yang terkunci (sandi sementara baru, sesi dicabut; butuh akses server; lihat `docs/install.md` §4) |
 | `pnpm db:seed [--with-admin]` | isi data demo fiktif ke Postgres (hanya dev/demo) |
 | `pnpm format` / `pnpm format:check` | Prettier |
 
@@ -122,7 +123,7 @@ Mode data: `USE_MOCK_DATA=true` (demo, tanpa DB) atau `false` (Postgres). Tes me
 | `src/lib/db/`, `src/lib/auth/`, `src/lib/security/` | Akses DB, auth & otorisasi, header/CSP |
 | `src/lib/mock/` | Data dan akun demo FIKTIF (mode `USE_MOCK_DATA=true`) |
 | `db/migrations/` | Migrasi SQL bernomor |
-| `scripts/` | `db:migrate`, `db:init`, `db:seed` |
+| `scripts/` | `db:migrate`, `db:init`, `db:reset-admin`, `db:seed` |
 | `tests/`, `e2e/` | Pembantu tes (PGlite) dan tes Playwright |
 | `.github/` | CI, CodeQL, dependency review, zizmor, Dependabot, template PR |
 

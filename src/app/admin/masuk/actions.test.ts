@@ -1,16 +1,25 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const signInEmail = vi.fn()
+const signInUsername = vi.fn()
 const signOut = vi.fn()
 const verifyTOTP = vi.fn()
 const verifyBackupCode = vi.fn()
 vi.mock('@/lib/auth/auth', () => ({
-  getAuth: () => ({ api: { signInEmail, signOut, verifyTOTP, verifyBackupCode } }),
+  getAuth: () => ({ api: { signInEmail, signInUsername, signOut, verifyTOTP, verifyBackupCode } }),
 }))
 const recordAudit = vi.fn()
 const getSession = vi.fn()
+const isLoginLocked = vi.fn()
+const recordLoginFailure = vi.fn()
+const clearLoginFailures = vi.fn()
+vi.mock('@/lib/data/login-throttle', () => ({
+  isLoginLocked: (i: string) => isLoginLocked(i),
+  recordLoginFailure: (i: string) => recordLoginFailure(i),
+  clearLoginFailures: (i: string) => clearLoginFailures(i),
+}))
 vi.mock('@/lib/data/audit', () => ({ recordAudit: (e: unknown) => recordAudit(e) }))
-vi.mock('@/lib/auth/session', () => ({ getSession: () => getSession() }))
+vi.mock('@/lib/auth/session', () => ({ getRawSession: () => getSession() }))
 vi.mock('next/headers', () => ({ headers: async () => new Headers() }))
 vi.mock('next/navigation', () => ({
   redirect: (url: string) => {
@@ -20,15 +29,19 @@ vi.mock('next/navigation', () => ({
 
 import { signInAction, signOutAction, verifyMfaAction } from './actions'
 
-const form = (email: unknown, password: unknown) => {
+const form = (identifier: unknown, password: unknown) => {
   const f = new FormData()
-  if (email !== undefined) f.set('email', String(email))
+  if (identifier !== undefined) f.set('identifier', String(identifier))
   if (password !== undefined) f.set('password', String(password))
   return f
 }
 
 beforeEach(() => {
   signInEmail.mockReset()
+  signInUsername.mockReset()
+  isLoginLocked.mockReset().mockResolvedValue(false)
+  recordLoginFailure.mockReset()
+  clearLoginFailures.mockReset()
   signOut.mockReset()
   verifyTOTP.mockReset()
   verifyBackupCode.mockReset()
@@ -38,13 +51,12 @@ beforeEach(() => {
 
 describe('signInAction', () => {
   it('input tidak valid → kembali ke form tanpa memanggil auth', async () => {
-    await expect(signInAction(form('bukan-email', 'x'))).rejects.toThrow(
-      'REDIRECT:/admin/masuk?galat=1',
-    )
+    await expect(signInAction(form('   ', 'x'))).rejects.toThrow('REDIRECT:/admin/masuk?galat=1')
     await expect(signInAction(form(undefined, undefined))).rejects.toThrow(
       'REDIRECT:/admin/masuk?galat=1',
     )
     expect(signInEmail).not.toHaveBeenCalled()
+    expect(signInUsername).not.toHaveBeenCalled()
     expect(recordAudit).not.toHaveBeenCalled()
   })
 
@@ -53,6 +65,38 @@ describe('signInAction', () => {
     await expect(signInAction(form('a@b.test', 'salah'))).rejects.toThrow(
       'REDIRECT:/admin/masuk?galat=1',
     )
+    expect(recordLoginFailure).toHaveBeenCalledWith('a@b.test')
+    expect(clearLoginFailures).not.toHaveBeenCalled()
+  })
+
+  it('nama pengguna → signInUsername; berhasil menghapus hitungan gagal', async () => {
+    signInUsername.mockResolvedValue({ user: { id: 'u2' } })
+    await expect(signInAction(form('Sari', 'benar-benar'))).rejects.toThrow('REDIRECT:/admin')
+    expect(signInUsername).toHaveBeenCalledWith(
+      expect.objectContaining({ body: { username: 'Sari', password: 'benar-benar' } }),
+    )
+    expect(signInEmail).not.toHaveBeenCalled()
+    expect(clearLoginFailures).toHaveBeenCalledWith('Sari')
+  })
+
+  it('terkunci → ditolak tanpa mencoba sandi', async () => {
+    isLoginLocked.mockResolvedValue(true)
+    await expect(signInAction(form('sari', 'benar'))).rejects.toThrow(
+      'REDIRECT:/admin/masuk?galat=kunci',
+    )
+    expect(signInUsername).not.toHaveBeenCalled()
+    expect(recordAudit).toHaveBeenCalledWith({ actorUserId: null, action: 'auth.login_locked' })
+  })
+
+  it('akun nonaktif → sesi ditutup dan dihitung gagal', async () => {
+    signInUsername.mockResolvedValue({ user: { id: 'u3', disabledAt: new Date() } })
+    signOut.mockResolvedValue({})
+    await expect(signInAction(form('sari', 'benar'))).rejects.toThrow(
+      'REDIRECT:/admin/masuk?galat=1',
+    )
+    expect(signOut).toHaveBeenCalled()
+    expect(recordLoginFailure).toHaveBeenCalledWith('sari')
+    expect(recordAudit).toHaveBeenCalledWith({ actorUserId: null, action: 'auth.login_failed' })
   })
 
   it('berhasil → ke dasbor', async () => {

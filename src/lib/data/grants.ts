@@ -1,21 +1,19 @@
 import { getPool } from '@/lib/db/client'
 import { getEnv } from '@/lib/env'
-import { DEMO_ADMIN, DEMO_GRANTS, DEMO_SECRETARY } from '@/lib/mock/fixtures'
+import { DEMO_GRANTS } from '@/lib/mock/fixtures'
+import { mockStaff } from '@/lib/mock/staff'
 import { ROLES, type Grant, type Role } from '@/lib/auth/permissions'
 
 // Mode demo: salinan yang bisa diubah (hilang saat server restart), supaya UI kelola peran bisa dicoba.
 let mockGrants: Record<string, { role: string; branchId: string | null }[]> | null = null
 const mock = () => (mockGrants ??= structuredClone(DEMO_GRANTS))
-const MOCK_USERS = [DEMO_ADMIN, DEMO_SECRETARY].map((u) => ({
-  userId: u.id,
-  name: u.name,
-  email: u.email,
-}))
 
 /** Hanya untuk tes. */
 export function resetMockGrants() {
   mockGrants = null
 }
+
+const mockUsers = () => [...mockStaff().values()]
 
 const isRole = (value: unknown): value is Role => ROLES.includes(value as Role)
 
@@ -37,20 +35,33 @@ export async function getGrants(userId: string): Promise<Grant[]> {
   return rows.flatMap((r) => (isRole(r.role) ? [{ role: r.role, branchId: r.branchId }] : []))
 }
 
-export type StaffMember = { userId: string; name: string; email: string; grants: Grant[] }
+export type StaffMember = {
+  userId: string
+  name: string
+  username: string | null
+  email: string
+  disabled: boolean
+  mustChangePassword: boolean
+  grants: Grant[]
+}
 
 /** Semua akun pengurus beserta perannya (akun tanpa peran ikut, agar bisa diberi peran). Hanya untuk layar Admin Gereja. */
 export async function listStaff(): Promise<StaffMember[]> {
   if (getEnv().USE_MOCK_DATA) {
-    return MOCK_USERS.map((u) => ({
-      ...u,
+    return mockUsers().map((u) => ({
+      userId: u.userId,
+      name: u.name,
+      username: u.username,
+      email: u.email,
+      disabled: u.disabled,
+      mustChangePassword: u.mustChangePassword,
       grants: (mock()[u.userId] ?? []).flatMap((g) =>
         isRole(g.role) ? [{ role: g.role, branchId: g.branchId }] : [],
       ),
     }))
   }
   const r = await getPool().query(
-    `SELECT u.id, u.name, u.email, r.role, r.branch_id
+    `SELECT u.id, u.name, u.email, u.username, u."disabledAt", u."mustChangePassword", r.role, r.branch_id
        FROM "user" u LEFT JOIN user_roles r ON r.user_id = u.id
       ORDER BY u.name, u.id, r.role, r.branch_id`,
   )
@@ -61,7 +72,15 @@ export async function listStaff(): Promise<StaffMember[]> {
     if (!m)
       byUser.set(
         id,
-        (m = { userId: id, name: String(row.name), email: String(row.email), grants: [] }),
+        (m = {
+          userId: id,
+          name: String(row.name),
+          username: row.username === null ? null : String(row.username),
+          email: String(row.email),
+          disabled: row.disabledAt !== null,
+          mustChangePassword: row.mustChangePassword === true,
+          grants: [],
+        }),
       )
     if (isRole(row.role))
       m.grants.push({
@@ -80,7 +99,7 @@ export async function addGrant(
   grantedBy: string,
 ): Promise<AddGrantResult> {
   if (getEnv().USE_MOCK_DATA) {
-    if (!MOCK_USERS.some((u) => u.userId === userId)) return 'no_user'
+    if (!mockStaff().has(userId)) return 'no_user'
     const list = (mock()[userId] ??= [])
     if (list.some((g) => g.role === grant.role && g.branchId === grant.branchId)) return 'duplicate'
     list.push({ role: grant.role, branchId: grant.branchId })

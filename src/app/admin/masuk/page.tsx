@@ -23,16 +23,17 @@ export default async function MasukPage({
           role="note"
           className="rounded-2xl bg-accent/20 px-4 py-3.5 text-[0.8333rem] leading-snug"
         >
-          <strong>Mode demo</strong> — data fiktif. Masuk dengan <code>{DEMO_ADMIN.email}</code> dan
-          kata sandi <code>{DEMO_ADMIN.password}</code>.
+          <strong>Mode demo</strong> — data fiktif. Masuk dengan nama pengguna{' '}
+          <code>{DEMO_ADMIN.username}</code> dan kata sandi <code>{DEMO_ADMIN.password}</code>.
         </p>
       )}
       <form action={signInAction} className="flex flex-col gap-4">
         <label className="flex flex-col gap-1.5 font-semibold">
-          Email
+          Nama pengguna atau email
           <input
-            name="email"
-            type="email"
+            name="identifier"
+            type="text"
+            autoCapitalize="none"
             autoComplete="username"
             required
             maxLength={254}
@@ -59,7 +60,9 @@ export default async function MasukPage({
           role="alert"
           className="rounded-2xl bg-red-100 px-4 py-3.5 text-[0.8333rem] text-red-900"
         >
-          Email atau kata sandi belum tepat. Silakan coba lagi.
+          {galat === 'kunci'
+            ? 'Terlalu banyak percobaan. Tunggu 15 menit, atau minta Admin Gereja mereset kata sandi.'
+            : 'Nama pengguna atau kata sandi belum tepat. Silakan coba lagi.'}
         </p>
       )}
     </AuthShell>

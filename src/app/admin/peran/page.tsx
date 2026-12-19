@@ -48,8 +48,11 @@ export default async function PeranPage({
       <h1 className="text-2xl font-semibold text-primary">Peran pengurus</h1>
       <p>
         Atur siapa memegang peran apa. Admin Gereja berlaku untuk semua cabang; peran lain untuk
-        satu cabang. Setiap perubahan tercatat di jejak audit. Layar ini mengatur peran akun yang
-        sudah ada; membuat akun baru belum tersedia di sini.
+        satu cabang. Setiap perubahan tercatat di jejak audit. Akun baru dibuat di{' '}
+        <Link className="underline" href="/admin/pengurus">
+          Akun pengurus
+        </Link>
+        ; setelah itu beri perannya di sini.
       </p>
       {ok && OK[ok] && (
         <p role="status" className="rounded-xl bg-accent/20 p-4">
@@ -69,7 +72,10 @@ export default async function PeranPage({
                 {m.name}
                 {m.userId === session.user.id && ' (Anda)'}
               </p>
-              <p className="text-sm text-muted">{m.email}</p>
+              <p className="text-sm text-muted">
+                {m.username ?? m.email}
+                {m.disabled && ' · Nonaktif'}
+              </p>
             </div>
             {m.grants.length === 0 ? (
               <p className="text-sm">Belum memegang peran.</p>

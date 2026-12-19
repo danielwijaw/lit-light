@@ -71,7 +71,7 @@ beforeEach(() => {
         { role: 'pastor', branchId: 'cabang-hilang' },
       ],
     },
-    { userId: 'u3', name: 'Cici', email: 'c@x.test', grants: [] },
+    { userId: 'u3', name: 'Cici', username: 'cici', disabled: true, email: 'c@x.test', grants: [] },
   ])
 })
 
@@ -182,6 +182,8 @@ describe('halaman peran', () => {
     expect(html).toContain('Belum memegang peran')
     expect(html).toContain('Cabut Sekretaris dari Budi')
     expect(html).toContain('Beri peran kepada Cici')
+    expect(html).toContain('cici · Nonaktif')
+    expect(html).toContain('Akun pengurus')
   })
   it('pesan ok dan galat; kode galat asing → pesan isian', async () => {
     expect(await page({ ok: 'diberi' })).toContain('Peran diberikan')

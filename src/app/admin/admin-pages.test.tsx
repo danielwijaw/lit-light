@@ -59,7 +59,8 @@ describe('/admin/masuk', () => {
       await MasukPage({ searchParams: Promise.resolve({ galat: '1' }) }),
     )
     expect(html).toContain('Mode demo')
-    expect(html).toContain('admin@demo.litlight.test')
+    expect(html).toContain('admin')
+    expect(html).toContain('demo-lit-light-2026')
     expect(html).toContain('belum tepat')
   })
 })

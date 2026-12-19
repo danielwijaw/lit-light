@@ -41,7 +41,8 @@ export async function initChurch(
     v.branchName,
   ])
   await db.query(
-    `INSERT INTO "user" ("id", "name", "email", "emailVerified", "updatedAt") VALUES ($1, $2, $3, true, now())`,
+    `INSERT INTO "user" ("id", "name", "email", "emailVerified", "mustChangePassword", "updatedAt")
+     VALUES ($1, $2, $3, true, true, now())`, // sandi acak ini sementara: wajib diganti saat masuk pertama (D-70)
     [userId, v.adminName, v.adminEmail.toLowerCase()],
   )
   await db.query(

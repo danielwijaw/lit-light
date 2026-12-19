@@ -4,7 +4,10 @@ import type { Env } from '@/lib/env'
 const betterAuth = vi.fn((options: unknown) => ({ marker: 'auth', options }))
 vi.mock('better-auth', () => ({ betterAuth: (o: unknown) => betterAuth(o) }))
 vi.mock('better-auth/next-js', () => ({ nextCookies: () => ({ id: 'next-cookies' }) }))
-vi.mock('better-auth/plugins', () => ({ twoFactor: () => ({ id: 'two-factor' }) }))
+vi.mock('better-auth/plugins', () => ({
+  twoFactor: () => ({ id: 'two-factor' }),
+  username: () => ({ id: 'username' }),
+}))
 const pool = { fake: 'pool' }
 vi.mock('@/lib/db/client', () => ({ getPool: () => pool }))
 
@@ -21,20 +24,20 @@ beforeEach(() => {
 })
 
 describe('authOptions', () => {
-  it('menutup pendaftaran publik, mewajibkan password panjang, dan memakai rate limit database', async () => {
+  it('menutup pendaftaran publik, mewajibkan password min. 8 karakter (D-70), dan memakai rate limit database', async () => {
     const { authOptions } = await import('./auth')
     const o = authOptions(env)
-    expect(o.emailAndPassword).toMatchObject({ disableSignUp: true, minPasswordLength: 12 })
+    expect(o.emailAndPassword).toMatchObject({ disableSignUp: true, minPasswordLength: 8 })
     expect(o.rateLimit).toMatchObject({ enabled: true, storage: 'database' })
     expect(o.trustedOrigins).toEqual(['https://gereja.example'])
     expect(o.database).toBe(pool)
     expect(o.session?.freshAge).toBe(300)
   })
 
-  it('memasang plugin 2FA dan cookie Next.js', async () => {
+  it('memasang plugin 2FA, nama pengguna, dan cookie Next.js', async () => {
     const { authOptions } = await import('./auth')
     const ids = (authOptions(env).plugins ?? []).map((p) => p.id)
-    expect(ids).toEqual(['two-factor', 'next-cookies'])
+    expect(ids).toEqual(['two-factor', 'username', 'next-cookies'])
   })
 
   it('mengaktifkan Google hanya bila kredensialnya lengkap', async () => {

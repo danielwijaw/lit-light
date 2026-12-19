@@ -4,32 +4,55 @@ import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import { getAuth } from '@/lib/auth/auth'
-import { getSession } from '@/lib/auth/session'
+import { getRawSession } from '@/lib/auth/session'
 import { recordAudit } from '@/lib/data/audit'
+import { clearLoginFailures, isLoginLocked, recordLoginFailure } from '@/lib/data/login-throttle'
 
+// Satu kolom: nama pengguna (akun buatan admin, D-70) atau email (Admin Gereja pertama dari `db:init`).
 const credentials = z.object({
-  email: z.email().max(254),
+  identifier: z.string().trim().min(1).max(254),
   password: z.string().min(1).max(200),
 })
 
 const FAILED = '/admin/masuk?galat=1'
+const LOCKED = '/admin/masuk?galat=kunci'
 
 export async function signInAction(formData: FormData) {
   const parsed = credentials.safeParse({
-    email: formData.get('email'),
+    identifier: formData.get('identifier'),
     password: formData.get('password'),
   })
   if (!parsed.success) redirect(FAILED)
+  const { identifier, password } = parsed.data
+
+  // Kunci sementara dicek sebelum sandi dicoba, jadi tebakan berikutnya tidak diproses sama sekali.
+  if (await isLoginLocked(identifier)) {
+    await recordAudit({ actorUserId: null, action: 'auth.login_locked' })
+    redirect(LOCKED)
+  }
 
   let userId: string | null = null
   let needsCode = false
   try {
-    const result = await getAuth().api.signInEmail({ body: parsed.data, headers: await headers() })
+    const api = getAuth().api
+    const requestHeaders = await headers()
+    const result = identifier.includes('@')
+      ? await api.signInEmail({ body: { email: identifier, password }, headers: requestHeaders })
+      : await api.signInUsername({
+          body: { username: identifier, password },
+          headers: requestHeaders,
+        })
     if ('twoFactorRedirect' in result) needsCode = true
-    else userId = result.user.id
+    else if ((result.user as { disabledAt?: Date | null }).disabledAt) {
+      // Akun nonaktif: sesi yang baru terbentuk langsung ditutup dan dihitung sebagai gagal.
+      await api.signOut({ headers: await headers() })
+    } else userId = result.user.id
   } catch {
-    // pesan sengaja seragam: tidak membocorkan apakah email terdaftar
+    // pesan sengaja seragam: tidak membocorkan apakah akun terdaftar
   }
+
+  if (userId || needsCode) await clearLoginFailures(identifier)
+  else await recordLoginFailure(identifier)
 
   // Akun ber-MFA: sesi baru dibuat setelah kode benar (verifyMfaAction), jadi belum dicatat sebagai masuk.
   if (needsCode) redirect('/admin/masuk/verifikasi')
@@ -43,7 +66,7 @@ export async function signInAction(formData: FormData) {
 }
 
 export async function signOutAction() {
-  const session = await getSession()
+  const session = await getRawSession()
   if (session) await recordAudit({ actorUserId: session.user.id, action: 'auth.logout' })
   await getAuth().api.signOut({ headers: await headers() })
   redirect('/admin/masuk')
