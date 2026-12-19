@@ -35,7 +35,7 @@ export function PageSkeleton() {
 /** Beranda: lebar kolom sama dengan beranda asli (header, papan, dua kartu) supaya tak melompat saat terisi. */
 export function HomeSkeleton() {
   return (
-    <Status className="home-frame mx-auto flex max-w-[26.6667rem] flex-col gap-4 px-[0.7778rem] py-4">
+    <Status className="mx-auto flex max-w-[26.6667rem] flex-col gap-4 px-[0.7778rem] py-4">
       <div className="flex items-center gap-3 px-[0.3333rem]">
         <Skeleton className="size-10 shrink-0" />
         <Skeleton className="h-5 w-1/2" />

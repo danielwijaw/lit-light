@@ -33,6 +33,7 @@ export function TayangPlayer({ churchName, slides }: { churchName: string; slide
   const slide = slides[index]
   return (
     <main
+      data-fullscreen
       className="relative flex min-h-screen cursor-pointer flex-col justify-between overflow-hidden bg-board px-[6.875vw] py-[5vw] text-on-board"
       onClick={() => setIndex((i) => stepIndex(i, slides.length, 1))}
       aria-live="polite"

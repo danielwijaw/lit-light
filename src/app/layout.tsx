@@ -49,13 +49,15 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     >
       <body className="min-h-screen">
         <NavProgress />
-        {children}
+        <div className="site-frame">
+          {children}
+          <footer className="site-footer px-6 py-6 text-center text-base print:hidden">
+            <Link className="underline" href="/privasi">
+              Kebijakan Privasi
+            </Link>
+          </footer>
+        </div>
         <RegisterServiceWorker />
-        <footer className="site-footer px-6 py-6 text-center text-base print:hidden">
-          <Link className="underline" href="/privasi">
-            Kebijakan Privasi
-          </Link>
-        </footer>
       </body>
     </html>
   )

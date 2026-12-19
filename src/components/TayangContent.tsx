@@ -12,7 +12,10 @@ export async function TayangContent() {
   const { church, branchId, week } = await getHomeData(startsOn)
   if (!church || !week) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-board p-12 text-3xl text-on-board">
+      <main
+        data-fullscreen
+        className="flex min-h-screen items-center justify-center bg-board p-12 text-3xl text-on-board"
+      >
         Minggu ini belum diterbitkan.
       </main>
     )

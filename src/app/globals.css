@@ -233,14 +233,15 @@ body:has([data-home], [data-admin]) .site-footer {
   opacity: 1;
 }
 
-/* Beranda di layar lebar: kolom ponsel diberi bingkai (latar samping lebih gelap + garis tepi) supaya jelas batasnya. */
-@media (min-width: 640px) {
-  body:has([data-home]),
-  body:has(.home-frame) {
+/* Semua halaman publik di layar lebar: kolom ponsel diberi bingkai (latar samping lebih gelap + garis tepi) supaya jelas batasnya.
+   Dikecualikan: admin (layout lebar sendiri), papan tayang (data-fullscreen), dan cetak (hanya media screen). */
+@media screen and (min-width: 640px) {
+  body:not(:has([data-admin], [data-fullscreen])) {
     background: color-mix(in srgb, var(--ll-line) 70%, var(--ll-surface));
   }
-  [data-home],
-  .home-frame {
+  body:not(:has([data-admin], [data-fullscreen])) .site-frame {
+    max-width: 26.6667rem;
+    margin-inline: auto;
     background: var(--ll-surface);
     min-height: 100dvh;
     border-inline: 1px solid var(--ll-line);

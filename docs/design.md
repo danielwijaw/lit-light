@@ -86,7 +86,7 @@ Kanvas v2 statis, jadi gerak ini tambahan di luar kanvas dan tidak boleh menguba
 ## 5. Susunan layar & alur
 
 ### 5a. Beranda "Minggu Ini" (HP dulu)
-Di layar ≥640 px kolom ponsel (26,7 rem) tetap di tengah dan diberi **bingkai**: latar samping sedikit lebih gelap dari kertas, garis tepi + bayangan tipis di kiri-kanan (D-78), jadi terlihat disengaja, bukan macet di tengah. Di HP tampilan tidak berubah.
+Di layar ≥640 px kolom ponsel (26,7 rem) tetap di tengah dan diberi **bingkai** di **semua halaman publik**: latar samping sedikit lebih gelap dari kertas, garis tepi + bayangan tipis di kiri-kanan (D-78, D-79), jadi terlihat disengaja, bukan macet di tengah. Bingkai satu pembungkus `.site-frame` di root layout; admin, papan tayang (`data-fullscreen`), dan cetak dikecualikan. Di HP tampilan tidak berubah.
 ```
 [Logo] Nama gereja                          [Menu]
 ┌ Papan Minggu Ini ───────────────────────────────┐
