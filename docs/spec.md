@@ -191,6 +191,8 @@ Web Push + VAPID; jam tenang 21.00–05.00; pengiriman terjadwal via cron. **Tid
 
 **Status kode:** sudah = renungan harian, pengumuman umum (opsional), jadwal pelayanan H-3/H-1. Belum = Minggu Ini/warta terbit, ulang tahun keluarga, status pengajuan ke pemohon (kini lewat tombol WhatsApp, D-53). Baris Pengurus: sudah = pengajuan baru, usulan rekening/QRIS, sandi direset (§4.18, 10b), belum konfirmasi (11c); belum = kartu tamu baru, permohonan doa baru.
 
+**Cache offline (Fase 15, D-76):** `public/sw.js` didaftarkan untuk semua pengunjung (`RegisterServiceWorker` di layout, tanpa izin). Hanya navigasi GET ke jalur persis di daftar putih `/`, `/kalender`, `/warta`, `/renungan`, `/pengumuman`, `/khotbah`, `/komsel` (tanpa query) yang ditangani: jaringan lebih dulu, respons 200 same-origin yang tidak dialihkan disimpan di `ll-pages-v1` (satu entri per jalur), saat jaringan putus dilayani salinan terakhir bila ≤7 hari, selain itu halaman statis `/offline` (diprasimpan saat install). Semua permintaan lain (`/admin`, `/saya`, `/tautan`, `/ajukan/status`, `/api`, `/media`, halaman ber-query, detail renungan/warta) tidak disentuh service worker. Versi cache lama dibuang saat activate. Daftar putih tidak memeriksa `Cache-Control` karena halaman publik memang berheader `no-store` (bagian dinamis PPR).
+
 ### 4.11 Pertama kali datang & kartu tamu
 - Halaman `/pertama-kali` (tautan menonjol di beranda): lima tanya-jawab (gaya + lama ibadah, pakaian, anak, parkir & akses, perlu memberi persembahan?) dan kontak WA penyambut (nama penyambut dari profil gereja). Bahasa dan "saat Anda tiba" tetap disimpan tetapi tidak ditampilkan (9e). Diisi Admin Gereja di `/admin/sambutan` (D-67): jawaban pendek, WA penyambut, dan satu foto sambutan (deskripsi wajib) yang tampil di antara judul dan tanya-jawab; jawaban yang dikosongkan disembunyikan.
 - **Kartu tamu** (opsional, tanpa login): nama panggilan, no. WA (opsional), minat sebagai chip (komsel, kelas anak, didoakan, ngobrol dengan pendeta, ikut melayani), persetujuan. Kolom "datang dengan siapa" tidak lagi ada di form (kolom `companions` tetap ada di database). Masuk **antrean tindak lanjut** pengurus (`guest.manage`): Baru → Sudah dihubungi → Selesai; pengingat bila >7 hari belum dihubungi. Data dihapus otomatis setelah N bulan bila tidak menjadi jemaat (`security.md` §4).
@@ -248,7 +250,7 @@ Pencari komsel dengan geolokasi · info Sekolah Minggu untuk orang tua · catat 
 | Auth pengurus | Better Auth self-managed di Next.js (tabel di Postgres Neon): nama pengguna atau email + password (tanpa sign-up publik; akun dibuat Admin Gereja, §4.17)/Google, magic link setelah ada penyedia email; MFA (TOTP) sangat dianjurkan untuk role sensitif, tidak wajib (D-15, D-16) |
 | File | `src/lib/storage` (`put/get/remove`), Vercel Blob private + memori untuk demo (D-19); gambar WebP lewat `/media/<id>`, metadata di tabel `media` |
 | Jobs | Vercel Cron/Schedules atau penjadwal luar memanggil endpoint ber-secret (D-19) |
-| PWA | manifest, service worker (kini hanya push; cache offline = Fase 15, D-76), Web Push (`web-push`) |
+| PWA | manifest, service worker (push + cache offline halaman publik, D-76), Web Push (`web-push`) |
 | UI | Tailwind v4 + design tokens (CSS variables), formulir = Server Actions + zod (tanpa react-hook-form) |
 | Gambar | `next/og` (story/OG warta, beranda, renungan), `sharp` (unggahan → WebP tanpa EXIF), `qrcode-generator` (QRIS) |
 | Kalender | iCal (`.ics`) ditulis sendiri, pengulangan mingguan saja (D-31, tanpa `rrule`) |
