@@ -220,6 +220,10 @@ describe('perangkat jemaat di Postgres sungguhan', () => {
     expect(await m.listReminderTargets('2026-12-27')).toEqual([
       expect.objectContaining({ memberId: member, roleName: 'Singer' }),
     ])
+    // belum konfirmasi: yang menggantikan (pending) dihitung; yang ditukar tidak; tanggal lain terpisah
+    expect(await m.listUnconfirmedByBranch('2026-12-20')).toEqual([{ branchId: PUSAT, count: 1 }])
+    expect(await m.listUnconfirmedByBranch('2026-12-27')).toEqual([{ branchId: PUSAT, count: 1 }])
+    expect(await m.listUnconfirmedByBranch('2026-12-13')).toEqual([])
   })
   it('push perangkat: satu per perangkat, endpoint pindah, dibuang saat dicabut/jemaat dihapus', async () => {
     const d = await import('@/lib/data/devices')

@@ -2,6 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const notifyTopic = vi.fn()
 vi.mock('@/lib/push/send', () => ({ notifyTopic: (...a: unknown[]) => notifyTopic(...a) }))
+const notifyUnconfirmedRosters = vi.fn()
+vi.mock('@/lib/notifications/unconfirmed', () => ({
+  notifyUnconfirmedRosters: (...a: unknown[]) => notifyUnconfirmedRosters(...a),
+}))
 const sendRosterReminders = vi.fn()
 vi.mock('@/lib/push/reminders', () => ({
   sendRosterReminders: (...a: unknown[]) => sendRosterReminders(...a),
@@ -19,6 +23,7 @@ async function load() {
 }
 beforeEach(() => {
   sendRosterReminders.mockReset().mockResolvedValue(0)
+  notifyUnconfirmedRosters.mockReset().mockResolvedValue(0)
   notifyTopic.mockReset().mockResolvedValue({ status: 'sent', sent: 2, removed: 0, failed: 0 })
 })
 afterEach(() => vi.unstubAllEnvs())
@@ -50,6 +55,7 @@ describe('runDaily', () => {
       notificationsPurged: 0,
       devotionalPush: 'sent',
       rosterReminders: 0,
+      unconfirmedNotices: 0,
     })
     expect(sendRosterReminders).toHaveBeenCalledTimes(1)
     const { listAudit } = await import('@/lib/data/audit')

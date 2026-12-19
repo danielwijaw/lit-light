@@ -540,3 +540,31 @@ export async function listReminderTargets(date: string): Promise<ReminderTarget[
     roleName: String(x.role_name),
   }))
 }
+
+/**
+ * Cabang yang masih punya penugasan belum dijawab pada tanggal itu (semua cabang). Yang sedang minta ditukar tidak
+ * dihitung: pengurus sudah memegangnya di rekap. Hanya cabang dan jumlah; tanpa nama.
+ */
+export async function listUnconfirmedByBranch(
+  date: string,
+): Promise<{ branchId: string; count: number }[]> {
+  if (isMock()) {
+    const counts = new Map<string, number>()
+    for (const a of assignments)
+      if (
+        a.serviceDate === date &&
+        a.status === 'pending' &&
+        !swaps.some((w) => w.status === 'open' && w.assignmentId === a.id)
+      )
+        counts.set(a.branchId, (counts.get(a.branchId) ?? 0) + 1)
+    return [...counts].map(([branchId, count]) => ({ branchId, count }))
+  }
+  const r = await getPool().query(
+    `SELECT a.branch_id, count(*)::int AS n FROM ministry_assignments a
+      WHERE a.service_date = $1 AND a.status = 'pending'
+        AND NOT EXISTS (SELECT 1 FROM ministry_swaps w WHERE w.assignment_id = a.id AND w.status = 'open')
+      GROUP BY a.branch_id ORDER BY a.branch_id`,
+    [date],
+  )
+  return r.rows.map((x) => ({ branchId: String(x.branch_id), count: Number(x.n) }))
+}

@@ -21,6 +21,12 @@ export const NOTIFICATION_KINDS = {
     url: '/admin/keuangan/publik',
     permission: 'giving.approve',
   },
+  belum_konfirmasi: {
+    title: 'Ada pelayan yang belum konfirmasi jadwal',
+    body: 'Beberapa penugasan belum dijawab. Buka rekap untuk menghubungi atau menggantinya.',
+    url: '/admin/penatalayanan/rekap',
+    permission: 'schedule.manage',
+  },
   // Dikirim ke pemilik akun (bukan berdasarkan izin): sinyal keamanan bila reset itu tidak Anda duga.
   sandi_direset: {
     title: 'Kata sandi akun Anda direset',

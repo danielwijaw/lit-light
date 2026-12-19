@@ -5,9 +5,9 @@
 
 ## 0. Resume
 
-- **Status (19 Des 2026):** Fase 0–9 selesai di kode (kecuali sisa kecil di bawah) dan **Fase 10 selesai** (10a akun pengurus oleh admin D-70; 10b notifikasi internal D-71). `pnpm verify` exit 0 (207 berkas, 1167 tes; lines 96,3%, branches 94,1%), e2e Playwright 29 tes hijau di build produksi (port 3100); alur 10a diuji manual di browser mode demo. Commit lokal, belum ada push. Panduan kontribusi: [`../CONTRIBUTING.md`](../CONTRIBUTING.md). Fase 9 (tampilan 1:1 dengan kanvas desain v2, D-62) selesai.
+- **Status (19 Des 2026):** Fase 0–9 selesai di kode (kecuali sisa kecil di bawah) dan **Fase 10 selesai** (10a akun pengurus oleh admin D-70; 10b notifikasi internal D-71). `pnpm verify` exit 0 (208 berkas, 1173 tes; lines 96,3%, branches 94,1%), e2e Playwright 29 tes hijau di build produksi (port 3100); alur 10a diuji manual di browser mode demo. Commit lokal, belum ada push. Panduan kontribusi: [`../CONTRIBUTING.md`](../CONTRIBUTING.md). Fase 9 (tampilan 1:1 dengan kanvas desain v2, D-62) selesai.
 - **Demo:** `USE_MOCK_DATA=true` di `.env.local` (sudah) → `pnpm build && pnpm start` → `/admin`: masuk nama pengguna `admin` (atau `admin@demo.litlight.test`) / `demo-lit-light-2026` (ditampilkan juga di halaman masuk saat mode mock); akun baru yang dibuat di `/admin/pengurus` hanya hidup di memori demo. Diuji manual di browser: salah sandi, masuk, dasbor, keluar.
-- **Tugas berikutnya:** **11c** (push belum-konfirmasi lewat notifikasi internal, kini tinggal memakai `notifyStaff`). Lalu Fase 12 → 15 (D-72–D-76 masih usulan). Rilis v1.0 menunggu owner (penghalang di bawah).
+- **Tugas berikutnya:** **Fase 12** (gambar renungan dst.; baca rencananya dulu). Lalu Fase 12 → 15 (D-72–D-76 masih usulan). Rilis v1.0 menunggu owner (penghalang di bawah).
 - **Catatan teknis:** `PublicHeader`/`PublicFooter` dipakai semua halaman publik; footer global di `layout.tsx` disembunyikan di beranda lewat `body:has([data-home])`. Kelas gerak `.press`/`.press-sm`/`.stagger`/`.pop` tersedia di `globals.css`.
 - **Sisa kecil di luar Fase 9:** semuanya sudah masuk Fase 10–15 kecuali persetujuan jemaat sebagai filter data publik. Sudah beres: petugas di warta, nikah di warta (lewat Kabar jemaat, D-55), kartu OG beranda/renungan, UI kelola peran (D-69).
 - **Penghalang rilis v1.0 (owner men-tag):** (1) **CI GitHub merah di `main`** sejak sebelum Fase 9: build tanpa env (`BETTER_AUTH_SECRET`, `NEXT_PUBLIC_APP_URL`) dan `pnpm audit` high pada `zod` lewat `@vercel/blob`. Keduanya sudah diperbaiki di kode (env placeholder di `ci.yml`, override `zod` di `pnpm-workspace.yaml`) dan terbukti di salinan bersih tanpa `.env.local`; **belum terbukti di GitHub sampai owner push dan CI hijau**. (2) Aktifkan **Dependency graph** di Settings → Advanced Security: job Dependency review gagal `Forbidden` tanpa itu. (3) SW/push belum diuji di perangkat nyata. (4) Vercel Blob nyata belum dicoba (butuh token). (5) Cabang Dependabot (eslint 10, TypeScript 7, tooling) belum ditinjau; jangan digabung tanpa `pnpm verify`.
@@ -146,7 +146,7 @@
   - [x] 4c Susun otomatis sebulan + peringatan berhalangan (D-49)
   - [x] 4d Tukar petugas, rekap konfirmasi, pengingat push personal H-3/H-1 (D-50): migrasi `019_roster_swaps_push`
   - [x] 4e Petugas publik berizin (beranda, tayang, teks WA) + langkah petugas di wizard (D-51)
-  - [ ] Sisa Fase 4 → Fase 11: ~~peringatan satu rumah tangga (D-72)~~ (selesai 11a), push "belum konfirmasi" ke koordinator
+  - [x] Sisa Fase 4 → Fase 11: peringatan satu rumah tangga (D-72, 11a) dan push "belum konfirmasi" ke koordinator (11c) selesai
 - [ ] **Fase 5** — Pengajuan layanan
   - [x] 5a Jenis layanan, form publik, kode lacak, alur status, antrean admin, retensi (D-52)
   - [x] 5b Selesai → tanggal baptis/sidi/nikah di data jemaat, tautan ke jemaat, peringatan lead time, penanda dasbor, kabari WA (D-53)
@@ -187,10 +187,10 @@
 - [x] **Fase 10** — Akun pengurus oleh admin + notifikasi internal (D-70, D-71; spec §4.17–4.18)
   - [x] 10a `/admin/pengurus`: buat akun (nama pengguna + sandi sementara), reset sandi, nonaktifkan, ganti sandi sendiri + wajib ganti saat masuk pertama; min. 8 karakter + daftar sandi umum; throttle masuk; `pnpm db:reset-admin`; audit; `security.md` dan `install.md` diperbarui; layar peran (D-69) ikut memilih akun
   - [x] 10b Notifikasi internal: migrasi (notifikasi + langganan push pengurus), lonceng + `/admin/notifikasi` (tandai dibaca), push ke perangkat pengurus (`sw.js` sudah menangani push), pemicu awal: pengajuan baru + usulan maker-checker (menggantikan lencana-saja di dasbor)
-- [ ] **Fase 11** — Jadwal dan keluarga (D-72, D-73; spec §4.3, §4.5)
+- [x] **Fase 11** — Jadwal dan keluarga (D-72, D-73; spec §4.3, §4.5)
   - [x] 11a Peringatan satu rumah tangga di jadwal manual dan hasil susun otomatis (bukan penolakan): kotak ringkasan bulan + penanda di baris penugasan + petunjuk di pilihan anggota; `src/lib/ministry/household.ts`
   - [x] 11b Anak masuk family tree dari pengajuan Selesai (pratinjau → buat anak + `parent_of`), data anak di form pengajuan jenis "penyerahan anak": migrasi 035, kategori jenis `anak`, `src/lib/data/service-child.ts`, tombol di `/admin/pengajuan`
-  - [ ] 11c Push "belum konfirmasi" ke koordinator lewat notifikasi internal (sisa Fase 4) dan pemicu pengajuan baru (sisa Fase 5)
+  - [x] 11c Push "belum konfirmasi" ke koordinator lewat notifikasi internal (sisa Fase 4) dan pemicu pengajuan baru (sisa Fase 5)
 - [ ] **Fase 12** — Gambar renungan dan story 9:16 (spec §4.6, §4.8)
   - [ ] 12a Story 9:16 untuk halaman manual warta (teks + foto, sisa 6c)
   - [ ] 12b Renungan: foto opsional (alt wajib, migrasi) di detail dan kartu OG; kartu ayat 9:16 dari `verseQuote` yang diketik pengurus (tanpa teks Alkitab pihak ketiga), tombol bagikan
@@ -232,6 +232,7 @@
 
 ## 5. Log sesi
 
+- 2026-12-19 — Fase 11c: jenis notifikasi `belum_konfirmasi` + `notifyUnconfirmedRosters` (cron harian, H-3/H-1, sekali per cabang/tanggal lewat `push_dispatches`); tanpa migrasi. typecheck, coverage, build hijau; `pnpm lint` gagal karena TypeScript 7 (Dependabot, di luar perubahan ini).
 - 2026-12-19 — Fase 11b (D-73): migrasi 035, kategori jenis `anak` + isian anak di form, `service-child.ts` (pratinjau + tambah idempoten), tombol di Pengajuan, audit tanpa nama anak. Tes mock + PGlite + halaman; e2e ajukan memilih Penyerahan Anak. verify hijau.
 - 2026-12-19 — Fase 11a (D-72): `householdClashes` + peringatan di `/admin/penatalayanan/jadwal` (ringkasan bulan, penanda hari itu, petunjuk di pilihan); tanpa migrasi, tidak menolak. verify hijau; e2e tidak diubah.
 - 2026-12-19 — Fase 10b (D-71): migrasi 034, `notifyStaff` + `kinds.ts`, menu Notifikasi + `/admin/notifikasi` + push pengurus, pemicu pengajuan/usulan rekening/QRIS/sandi direset, purge 90 hari di cron; e2e pengajuan → notifikasi → tandai dibaca. spec §4.18/§4.10, security §4, install diselaraskan.

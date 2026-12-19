@@ -158,3 +158,17 @@ describe('NOTIFICATION_KINDS', () => {
     }
   })
 })
+
+describe('belum_konfirmasi', () => {
+  it('ke pemegang schedule.manage di cabang itu saja, tautan ke rekap', async () => {
+    h.listStaff.mockResolvedValue([
+      staff('sek', [{ role: 'secretary', branchId: B1 }]),
+      staff('sek-lain', [{ role: 'secretary', branchId: 'b2' }]),
+      staff('bendahara', [{ role: 'treasurer', branchId: B1 }]),
+    ])
+    await notifyStaff({ kind: 'belum_konfirmasi', branchId: B1, now: DAY })
+    const rows = h.createNotifications.mock.calls[0]![0] as { userId: string; url: string }[]
+    expect(rows.map((r) => r.userId)).toEqual(['sek'])
+    expect(rows[0]!.url).toBe('/admin/penatalayanan/rekap')
+  })
+})

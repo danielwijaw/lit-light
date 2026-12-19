@@ -147,6 +147,29 @@ describe('penatalayanan (mode mock)', () => {
     expect(await d.respondAssignment(M1, a.id, 'accepted', '2026-12-17')).toBe(false)
     expect(await d.requestSwap(M1, a.id, '2026-12-17')).toBe(false)
   })
+  it('belum konfirmasi per cabang: hanya pending tanpa permintaan tukar; tanpa nama', async () => {
+    const d = await load()
+    await d.createRole('b1', { name: 'Singer', headcount: 3 })
+    await d.createRole('b2', { name: 'Singer', headcount: 3 })
+    const [r1] = await d.listRoles('b1')
+    const [r2] = await d.listRoles('b2')
+    for (const m of [M1, M2]) await d.addToPool('b1', r1.id, m)
+    await d.addToPool('b2', r2.id, M1)
+    await d.assign('b1', r1.id, M1, DATE)
+    await d.assign('b1', r1.id, M2, DATE)
+    await d.assign('b2', r2.id, M1, DATE)
+    expect(await d.listUnconfirmedByBranch(DATE)).toEqual([
+      { branchId: 'b1', count: 2 },
+      { branchId: 'b2', count: 1 },
+    ])
+    expect(await d.listUnconfirmedByBranch('2026-12-21')).toEqual([])
+    const day = await d.listAssignments('b1', DATE)
+    const a1 = day.find((x) => x.memberId === M1)!
+    const a2 = day.find((x) => x.memberId === M2)!
+    await d.respondAssignment(M1, a1.id, 'accepted', '2026-12-17')
+    await d.requestSwap(M2, a2.id, '2026-12-17')
+    expect(await d.listUnconfirmedByBranch(DATE)).toEqual([{ branchId: 'b2', count: 1 }])
+  })
   it('kuota tidak dihitung dari yang ditukar; target pengingat hanya yang belum menolak/ditukar', async () => {
     const d = await load()
     await d.createRole('b1', { name: 'Singer', headcount: 1 })

@@ -148,7 +148,7 @@ Blok dinamis (kalender, warta terbaru, daftar cabang + peta) menyusul; komsel: h
   - Tim/pool per peran.
   - Generator jadwal bulanan (D-49): rotasi adil, hormati tanggal berhalangan, batas X kali/bulan. Peringatan satu rumah tangga (D-72, 11a): jadwal menandai anggota serumah yang bertugas di hari yang sama (kotak ringkasan bulan, penanda per penugasan, petunjuk saat memilih), hanya peringatan: tidak menolak dan tidak mengubah hasil susun. Belum: cegah bentrok jam antar ibadah (ibadah belum dibedakan).
   - Konfirmasi/tolak/tukar via perangkat tertaut; tukar disetujui pengurus.
-  - Push H-3 & H-1 (sudah); rekap "belum konfirmasi" untuk koordinator ada sebagai halaman rekap, push ke koordinator menyusul (Fase 11).
+  - Push H-3 & H-1 (sudah); rekap "belum konfirmasi" untuk koordinator ada sebagai halaman rekap, dan (11c) cron harian memberi notifikasi internal + push ke pemegang `schedule.manage` bila H-3 dan H-1 masih ada penugasan yang belum dijawab (yang sedang minta tukar tidak dihitung), sekali per cabang per tanggal, isi generik tanpa nama.
   - Output publik (sesuai persetujuan) + otomatis ke warta.
 
 ### 4.6 Renungan, pengumuman, pokok doa
@@ -189,7 +189,7 @@ Persembahan adalah hak gereja, tapi isu uang gereja sensitif di Indonesia; prins
 
 Web Push + VAPID; jam tenang 21.00–05.00; pengiriman terjadwal via cron. **Tidak ada topik persembahan/keuangan** (§4.7).
 
-**Status kode:** sudah = renungan harian, pengumuman umum (opsional), jadwal pelayanan H-3/H-1. Belum = Minggu Ini/warta terbit, ulang tahun keluarga, status pengajuan ke pemohon (kini lewat tombol WhatsApp, D-53). Baris Pengurus: sudah = pengajuan baru, usulan rekening/QRIS, sandi direset (§4.18, 10b); belum = belum konfirmasi (11c), kartu tamu baru, permohonan doa baru.
+**Status kode:** sudah = renungan harian, pengumuman umum (opsional), jadwal pelayanan H-3/H-1. Belum = Minggu Ini/warta terbit, ulang tahun keluarga, status pengajuan ke pemohon (kini lewat tombol WhatsApp, D-53). Baris Pengurus: sudah = pengajuan baru, usulan rekening/QRIS, sandi direset (§4.18, 10b), belum konfirmasi (11c); belum = kartu tamu baru, permohonan doa baru.
 
 ### 4.11 Pertama kali datang & kartu tamu
 - Halaman `/pertama-kali` (tautan menonjol di beranda): lima tanya-jawab (gaya + lama ibadah, pakaian, anak, parkir & akses, perlu memberi persembahan?) dan kontak WA penyambut (nama penyambut dari profil gereja). Bahasa dan "saat Anda tiba" tetap disimpan tetapi tidak ditampilkan (9e). Diisi Admin Gereja di `/admin/sambutan` (D-67): jawaban pendek, WA penyambut, dan satu foto sambutan (deskripsi wajib) yang tampil di antara judul dan tanya-jawab; jawaban yang dikosongkan disembunyikan.
@@ -225,7 +225,7 @@ Pencari komsel dengan geolokasi · info Sekolah Minggu untuk orang tua · catat 
 ### 4.18 Notifikasi internal pengurus (Fase 10b, D-71)
 - Menu **Notifikasi** (lencana jumlah belum dibaca) membuka `/admin/notifikasi`: daftar 50 terbaru milik akun ini, tandai satu/semua dibaca, tombol Buka ke layar terkait. Penerima ditentukan **saat notifikasi dibuat** dari peran + izin di cabang itu (satu baris per penerima di `staff_notifications`); akun nonaktif tidak menerima. Isi (judul, kalimat, tautan) tetap di kode per jenis (`src/lib/notifications/kinds.ts`), sehingga data pribadi tak mungkin ikut, termasuk lewat push service pihak ketiga. Notifikasi dibuang setelah 90 hari (cron harian).
 - Push ke perangkat pengurus: tombol di `/admin/notifikasi` meminta izin hanya saat ditekan; langganan terikat akun (`staff_push_subscriptions`, terpisah dari langganan publik §4.10; masuk dengan akun lain di perangkat yang sama memindahkannya). Butuh kunci VAPID; jam tenang 21.00–05.00 WIB hanya menahan push, daftar tetap dibuat. Kegagalan notifikasi tak pernah menggagalkan aksi utamanya.
-- Pemicu yang sudah ada: pengajuan layanan baru (`service_request.manage`), usulan rekening dan usulan QRIS (`giving.approve`, pengaju dikecualikan), kata sandi akun direset (ke pemilik akun, sebagai sinyal keamanan). Lencana jumlah di menu Pengajuan dan Keuangan tetap ada (hitungan yang menunggu), bukan diganti. **Belum:** jemaat belum konfirmasi jadwal (11c), gambar akan dihapus (§4.19, 13b), kartu tamu dan permohonan doa baru, pesan khusus per peran, pengaturan jenis yang diterima.
+- Pemicu yang sudah ada: pengajuan layanan baru (`service_request.manage`), usulan rekening dan usulan QRIS (`giving.approve`, pengaju dikecualikan), kata sandi akun direset (ke pemilik akun, sebagai sinyal keamanan), jemaat belum konfirmasi jadwal (`schedule.manage`, cron harian H-3/H-1, 11c). Lencana jumlah di menu Pengajuan dan Keuangan tetap ada (hitungan yang menunggu), bukan diganti. **Belum:** gambar akan dihapus (§4.19, 13b), kartu tamu dan permohonan doa baru, pesan khusus per peran, pengaturan jenis yang diterima.
 
 ### 4.19 Kebersihan media (Fase 13, usulan D-75)
 - Tiap 3 hari: berkas di `media` yang tak dirujuk di mana pun dan berumur >3 hari ditandai hapus; Admin Gereja diberi notifikasi berisi daftar + tautan unduh manual sebagai cadangan; 3 hari kemudian yang masih tak terpakai dihapus dari penyimpanan, yang dipakai lagi dipulihkan. Daftar tempat gambar dipakai ada di satu modul dan dijaga tes agar slot baru ikut.
