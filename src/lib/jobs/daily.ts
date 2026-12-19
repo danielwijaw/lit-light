@@ -5,6 +5,7 @@ import { purgeExpiredPrayer } from '@/lib/data/prayer'
 import { purgeExpiredRequests } from '@/lib/data/services'
 import { purgeOldNotifications } from '@/lib/data/staff-notifications'
 import { getPrimaryBranchId } from '@/lib/data/weeks'
+import { runMediaSweep, type SweepResult } from '@/lib/media/sweep'
 import { notifyUnconfirmedRosters } from '@/lib/notifications/unconfirmed'
 import { sendRosterReminders } from '@/lib/push/reminders'
 import { notifyTopic } from '@/lib/push/send'
@@ -18,6 +19,7 @@ export type DailyResult = {
   devotionalPush: string
   rosterReminders: number
   unconfirmedNotices: number
+  media: SweepResult
 }
 
 /**
@@ -64,6 +66,13 @@ export async function runDaily(now = new Date()): Promise<DailyResult> {
   const unconfirmedNotices = await notifyUnconfirmedRosters(now)
   // Notifikasi pengurus lewat 90 hari dibuang (isinya generik; ini hanya merapikan daftar).
   const notificationsPurged = await purgeOldNotifications(now)
+  // Gerbang 3 harian ada di dalamnya; tahap lain harian tak boleh gagal karenanya.
+  const media = await runMediaSweep(now).catch(() => ({
+    ran: false,
+    restored: 0,
+    marked: 0,
+    deleted: 0,
+  }))
   return {
     guestsPurged,
     prayerPurged,
@@ -72,5 +81,6 @@ export async function runDaily(now = new Date()): Promise<DailyResult> {
     devotionalPush,
     rosterReminders,
     unconfirmedNotices,
+    media,
   }
 }

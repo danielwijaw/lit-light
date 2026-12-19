@@ -27,6 +27,12 @@ export const NOTIFICATION_KINDS = {
     url: '/admin/penatalayanan/rekap',
     permission: 'schedule.manage',
   },
+  gambar_akan_dihapus: {
+    title: 'Ada gambar tak terpakai yang akan dihapus',
+    body: 'Gambar yang tidak dipakai di mana pun dihapus dalam 3 hari. Unduh dulu bila perlu cadangan.',
+    url: '/admin/media-bersih',
+    permission: 'user.manage',
+  },
   // Dikirim ke pemilik akun (bukan berdasarkan izin): sinyal keamanan bila reset itu tidak Anda duga.
   sandi_direset: {
     title: 'Kata sandi akun Anda direset',

@@ -56,6 +56,7 @@ describe('runDaily', () => {
       devotionalPush: 'sent',
       rosterReminders: 0,
       unconfirmedNotices: 0,
+      media: { ran: true, restored: 0, marked: 0, deleted: 0 },
     })
     expect(sendRosterReminders).toHaveBeenCalledTimes(1)
     const { listAudit } = await import('@/lib/data/audit')
@@ -102,5 +103,22 @@ describe('runDaily', () => {
     const { runDaily: noBranch } = await import('./daily')
     expect((await noBranch(new Date())).devotionalPush).toBe('none')
     vi.doUnmock('@/lib/data/weeks')
+  })
+  it('kebersihan media yang gagal tidak menggagalkan pekerjaan harian', async () => {
+    vi.resetModules()
+    vi.doMock('@/lib/media/sweep', () => ({
+      runMediaSweep: async () => {
+        throw new Error('gagal')
+      },
+    }))
+    for (const [k, v] of Object.entries(base)) vi.stubEnv(k, v)
+    const { runDaily } = await import('./daily')
+    expect((await runDaily(new Date())).media).toEqual({
+      ran: false,
+      restored: 0,
+      marked: 0,
+      deleted: 0,
+    })
+    vi.doUnmock('@/lib/media/sweep')
   })
 })
