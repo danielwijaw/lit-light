@@ -232,7 +232,7 @@
 
 ## 5. Log sesi
 
-- 2026-12-19 — Fase 11c: jenis notifikasi `belum_konfirmasi` + `notifyUnconfirmedRosters` (cron harian, H-3/H-1, sekali per cabang/tanggal lewat `push_dispatches`); tanpa migrasi. typecheck, coverage, build hijau; `pnpm lint` gagal karena TypeScript 7 (Dependabot, di luar perubahan ini).
+- 2026-12-19 — Fase 11c: jenis notifikasi `belum_konfirmasi` + `notifyUnconfirmedRosters` (cron harian, H-3/H-1, sekali per cabang/tanggal lewat `push_dispatches`); tanpa migrasi. `pnpm lint` gagal di TS 7 (Dependabot, dipertahankan): `.pnpmfile.cjs` membuat rantai typescript-eslint memakai TS 6 sendiri, proyek tetap TS 7; hapus bila typescript-eslint mendukung TS >=7.1 (#10940).
 - 2026-12-19 — Fase 11b (D-73): migrasi 035, kategori jenis `anak` + isian anak di form, `service-child.ts` (pratinjau + tambah idempoten), tombol di Pengajuan, audit tanpa nama anak. Tes mock + PGlite + halaman; e2e ajukan memilih Penyerahan Anak. verify hijau.
 - 2026-12-19 — Fase 11a (D-72): `householdClashes` + peringatan di `/admin/penatalayanan/jadwal` (ringkasan bulan, penanda hari itu, petunjuk di pilihan); tanpa migrasi, tidak menolak. verify hijau; e2e tidak diubah.
 - 2026-12-19 — Fase 10b (D-71): migrasi 034, `notifyStaff` + `kinds.ts`, menu Notifikasi + `/admin/notifikasi` + push pengurus, pemicu pengajuan/usulan rekening/QRIS/sandi direset, purge 90 hari di cron; e2e pengajuan → notifikasi → tandai dibaca. spec §4.18/§4.10, security §4, install diselaraskan.
