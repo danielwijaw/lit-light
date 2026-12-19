@@ -5,6 +5,7 @@ import { can } from '@/lib/auth/permissions'
 import { getSession } from '@/lib/auth/session'
 import { getDevotional } from '@/lib/data/devotionals'
 import { getGrants } from '@/lib/data/grants'
+import { GALAT_LABELS } from '@/lib/devotionals/schema'
 import { jakartaDate } from '@/lib/weeks/content'
 import { deleteDevotionalAction } from '../actions'
 import { DevotionalForm } from '../DevotionalForm'
@@ -45,7 +46,7 @@ export default async function SuntingRenungan({
       <h1 className="text-2xl font-semibold text-primary">Sunting renungan</h1>
       {q.galat && (
         <p role="alert" className="rounded-xl bg-red-100 p-4 text-red-900">
-          Isian belum tepat atau Anda belum diizinkan.
+          {GALAT_LABELS[q.galat] ?? 'Isian belum tepat atau Anda belum diizinkan.'}
         </p>
       )}
       <DevotionalForm devotional={d} today={todayWib()} churchWide={false} />

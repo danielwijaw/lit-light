@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { getPool } from '@/lib/db/client'
 import { getEnv } from '@/lib/env'
-import type { Devotional, DevotionalInput } from '@/lib/devotionals/schema'
+import type { Devotional, DevotionalImage, DevotionalInput } from '@/lib/devotionals/schema'
 import { jakartaDate } from '@/lib/weeks/content'
 
 // Mode mock: di memori, satu renungan demo (fiktif) yang tayang hari ini.
@@ -23,6 +23,7 @@ function ensureSeed() {
     author: 'Tim Renungan Demo',
     prayer: 'Tuhan, pakai hidupku hari ini menjadi terang kecil bagi orang di dekatku. Amin.',
     status: 'terbit',
+    image: null,
   })
 }
 
@@ -32,8 +33,8 @@ export function resetMockDevotionals() {
   seeded = false
 }
 
-/** Isi renungan tanpa `scope` (cakupan ditentukan pemanggil dari izin, bukan dari formulir). */
-const content = (i: DevotionalInput): Omit<Devotional, 'id' | 'branchId'> => ({
+/** Isi renungan tanpa `scope` dan foto (cakupan dari izin; foto lewat parameter terpisah). */
+const content = (i: DevotionalInput): Omit<Devotional, 'id' | 'branchId' | 'image'> => ({
   title: i.title,
   publishOn: i.publishOn,
   verseRef: i.verseRef,
@@ -58,9 +59,20 @@ const toDevotional = (r: Record<string, unknown>): Devotional => ({
   author: String(r.author),
   prayer: String(r.prayer ?? ''),
   status: r.status === 'terbit' ? 'terbit' : 'draf',
+  image: r.image_media_id
+    ? {
+        mediaId: String(r.image_media_id),
+        width: Number(r.image_width),
+        height: Number(r.image_height),
+        alt: String(r.image_alt ?? ''),
+      }
+    : null,
 })
-const COLUMNS = `id, branch_id, title, publish_on::text AS publish_on, verse_ref, verse_quote,
-                 verse_attribution, body, author, prayer, status`
+// Ukuran foto diambil dari `media` (satu sumber kebenaran), bukan disalin ke renungan.
+const COLUMNS = `d.id, d.branch_id, d.title, d.publish_on::text AS publish_on, d.verse_ref, d.verse_quote,
+                 d.verse_attribution, d.body, d.author, d.prayer, d.status,
+                 d.image_media_id, m.width AS image_width, m.height AS image_height, d.image_alt`
+const FROM = 'devotionals d LEFT JOIN media m ON m.id = d.image_media_id'
 
 /** Untuk pengurus: renungan cabang itu + seluruh gereja, tanggal terbaru dulu (maks. 200). Pemanggil memeriksa izin. */
 export async function listDevotionals(branchId: string): Promise<Devotional[]> {
@@ -72,8 +84,8 @@ export async function listDevotionals(branchId: string): Promise<Devotional[]> {
       .slice(0, 200)
   }
   const r = await getPool().query(
-    `SELECT ${COLUMNS} FROM devotionals WHERE branch_id IS NULL OR branch_id = $1
-      ORDER BY publish_on DESC, title, id LIMIT 200`,
+    `SELECT ${COLUMNS} FROM ${FROM} WHERE d.branch_id IS NULL OR d.branch_id = $1
+      ORDER BY d.publish_on DESC, d.title, d.id LIMIT 200`,
     [branchId],
   )
   return r.rows.map(toDevotional)
@@ -85,7 +97,7 @@ export async function getDevotional(id: string): Promise<Devotional | null> {
     const d = mock.find((x) => x.id === id)
     return d ? { ...d } : null
   }
-  const r = await getPool().query(`SELECT ${COLUMNS} FROM devotionals WHERE id = $1`, [id])
+  const r = await getPool().query(`SELECT ${COLUMNS} FROM ${FROM} WHERE d.id = $1`, [id])
   return r.rows[0] ? toDevotional(r.rows[0]) : null
 }
 
@@ -93,16 +105,18 @@ export async function getDevotional(id: string): Promise<Devotional | null> {
 export async function createDevotional(
   branchId: string | null,
   input: DevotionalInput,
+  image: DevotionalImage | null = null,
 ): Promise<string> {
   if (getEnv().USE_MOCK_DATA) {
     ensureSeed()
     const id = randomUUID()
-    mock.push({ id, branchId, ...content(input) })
+    mock.push({ id, branchId, ...content(input), image })
     return id
   }
   const r = await getPool().query(
-    `INSERT INTO devotionals (branch_id, title, publish_on, verse_ref, verse_quote, verse_attribution, body, author, prayer, status)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id`,
+    `INSERT INTO devotionals (branch_id, title, publish_on, verse_ref, verse_quote, verse_attribution, body, author, prayer, status,
+                              image_media_id, image_alt)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING id`,
     [
       branchId,
       input.title,
@@ -114,23 +128,35 @@ export async function createDevotional(
       input.author,
       input.prayer,
       input.status,
+      image?.mediaId ?? null,
+      image?.alt ?? null,
     ],
   )
   return String(r.rows[0].id)
 }
 
-/** Ubah isi (cakupan cabang tidak berubah). */
-export async function updateDevotional(id: string, input: DevotionalInput): Promise<boolean> {
+/**
+ * Ubah isi (cakupan cabang tidak berubah). Foto: `undefined` = biarkan, `null` = hapus, objek = ganti.
+ * Berkasnya sendiri tidak dihapus di sini (dibersihkan oleh kebersihan media, Fase 13).
+ */
+export async function updateDevotional(
+  id: string,
+  input: DevotionalInput,
+  image?: DevotionalImage | null,
+): Promise<boolean> {
   if (getEnv().USE_MOCK_DATA) {
     ensureSeed()
     const d = mock.find((x) => x.id === id)
     if (!d) return false
     Object.assign(d, content(input))
+    if (image !== undefined) d.image = image
     return true
   }
   const r = await getPool().query(
     `UPDATE devotionals SET title = $2, publish_on = $3, verse_ref = $4, verse_quote = $5,
-            verse_attribution = $6, body = $7, author = $8, prayer = $9, status = $10, updated_at = now()
+            verse_attribution = $6, body = $7, author = $8, prayer = $9, status = $10,
+            image_media_id = CASE WHEN $11::boolean THEN $12::uuid ELSE image_media_id END,
+            image_alt = CASE WHEN $11::boolean THEN $13 ELSE image_alt END, updated_at = now()
       WHERE id = $1 RETURNING id`,
     [
       id,
@@ -143,6 +169,9 @@ export async function updateDevotional(id: string, input: DevotionalInput): Prom
       input.author,
       input.prayer,
       input.status,
+      image !== undefined,
+      image?.mediaId ?? null,
+      image?.alt ?? null,
     ],
   )
   return r.rows.length > 0
@@ -179,9 +208,9 @@ export async function listPublishedDevotionals(
       .slice(0, limit)
   }
   const r = await getPool().query(
-    `SELECT ${COLUMNS} FROM devotionals
-      WHERE status = 'terbit' AND publish_on <= $2 AND (branch_id IS NULL OR branch_id = $1)
-      ORDER BY publish_on DESC, title, id LIMIT $3`,
+    `SELECT ${COLUMNS} FROM ${FROM}
+      WHERE d.status = 'terbit' AND d.publish_on <= $2 AND (d.branch_id IS NULL OR d.branch_id = $1)
+      ORDER BY d.publish_on DESC, d.title, d.id LIMIT $3`,
     [branchId, today, limit],
   )
   return r.rows.map(toDevotional)

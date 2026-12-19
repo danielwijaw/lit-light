@@ -1,6 +1,7 @@
 import { getChurchProfile } from '@/lib/data/church'
 import { getPublishedDevotional } from '@/lib/data/devotionals'
 import { getPrimaryBranchId } from '@/lib/data/weeks'
+import { photoDataUri } from '@/lib/media/photo'
 import { OG_SIZE, ogCard } from '@/lib/weeks/image'
 import { jakartaDate } from '@/lib/weeks/content'
 
@@ -17,5 +18,6 @@ export default async function Image({ params }: { params: Promise<{ id: string }
     ? await getPublishedDevotional(id, await getPrimaryBranchId(), jakartaDate(new Date()))
     : null
   if (!item) return ogCard('Renungan', name)
-  return ogCard(item.title, name, item.verseRef)
+  const photo = item.image ? await photoDataUri(item.image.mediaId, OG_SIZE) : null
+  return ogCard(item.title, name, item.verseRef, photo ?? undefined)
 }

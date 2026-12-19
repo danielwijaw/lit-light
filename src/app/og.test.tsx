@@ -8,6 +8,8 @@ vi.mock('@/lib/data/devotionals', () => ({
   getPublishedDevotional: (...a: unknown[]) => getPublishedDevotional(...a),
 }))
 vi.mock('@/lib/data/weeks', () => ({ getPrimaryBranchId: async () => 'b1' }))
+const photoDataUri = vi.fn()
+vi.mock('@/lib/media/photo', () => ({ photoDataUri: (...a: unknown[]) => photoDataUri(...a) }))
 const ogCard = vi.fn()
 vi.mock('@/lib/weeks/image', () => ({
   OG_SIZE: { width: 1200, height: 630 },
@@ -25,6 +27,7 @@ beforeEach(() => {
     .mockReset()
     .mockResolvedValue({ name: 'Gereja Uji', city: 'Bandung', tagline: 'Rumah bersama' })
   getPublishedDevotional.mockReset()
+  photoDataUri.mockReset()
   ogCard.mockReset().mockReturnValue(new Response('og'))
 })
 
@@ -52,7 +55,27 @@ describe('kartu OG renungan', () => {
       'b1',
       expect.stringMatching(/^\d{4}-\d\d-\d\d$/),
     )
-    expect(ogCard).toHaveBeenCalledWith('Terang', 'Gereja Uji', 'Yoh 1:5')
+    expect(ogCard).toHaveBeenCalledWith('Terang', 'Gereja Uji', 'Yoh 1:5', undefined)
+    expect(photoDataUri).not.toHaveBeenCalled()
+  })
+  it('dengan foto → foto jadi latar (seukuran kartu); foto tak bisa dimuat → kartu polos', async () => {
+    getPublishedDevotional.mockResolvedValue({
+      title: 'Terang',
+      verseRef: 'Yoh 1:5',
+      image: { mediaId: 'm1', width: 800, height: 600, alt: 'x' },
+    })
+    photoDataUri.mockResolvedValue('data:image/jpeg;base64,AA==')
+    await run(ID)
+    expect(photoDataUri).toHaveBeenCalledWith('m1', { width: 1200, height: 630 })
+    expect(ogCard).toHaveBeenLastCalledWith(
+      'Terang',
+      'Gereja Uji',
+      'Yoh 1:5',
+      'data:image/jpeg;base64,AA==',
+    )
+    photoDataUri.mockResolvedValue(null)
+    await run(ID)
+    expect(ogCard).toHaveBeenLastCalledWith('Terang', 'Gereja Uji', 'Yoh 1:5', undefined)
   })
   it('draf/tak ada → kartu umum tanpa judul; id rusak tak menyentuh data; tanpa profil → Lit Light', async () => {
     getPublishedDevotional.mockResolvedValue(null)

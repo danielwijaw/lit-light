@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const loadWarta = vi.fn()
 vi.mock('@/lib/data/warta', () => ({ loadWarta: (...a: unknown[]) => loadWarta(...a) }))
+const photoDataUri = vi.fn()
+vi.mock('@/lib/media/photo', () => ({ photoDataUri: (...a: unknown[]) => photoDataUri(...a) }))
 const storyImage = vi.fn()
 const ogCard = vi.fn()
 vi.mock('@/lib/weeks/image', () => ({
@@ -25,6 +27,7 @@ const get = (tanggal: string, n: string) =>
 
 beforeEach(() => {
   loadWarta.mockReset().mockResolvedValue(data)
+  photoDataUri.mockReset()
   storyImage.mockReset().mockReturnValue(new Response('png'))
   ogCard.mockReset().mockReturnValue(new Response('og'))
 })
@@ -36,6 +39,7 @@ describe('rute gambar story', () => {
       churchName: 'Gereja Uji',
       startsOn: '2026-12-14',
       theme: 'laut',
+      images: {},
     })
     for (const [t, n] of [
       ['2026-12-14', '3'],
@@ -47,6 +51,31 @@ describe('rute gambar story', () => {
       expect((await get(t, n)).status).toBe(404)
     loadWarta.mockResolvedValue(null)
     expect((await get('2026-12-14', '1')).status).toBe(404)
+  })
+})
+
+describe('rute gambar story: foto halaman manual', () => {
+  const photo = { mediaId: 'm1', width: 800, height: 600 }
+  const withPhoto = () =>
+    loadWarta.mockResolvedValue({
+      ...data,
+      pages: [{ sections: [], manual: { title: 'M', body: 'x', image: photo } }],
+    })
+  it('foto dimuat seukuran tampil dan dikirim sebagai data URI', async () => {
+    withPhoto()
+    photoDataUri.mockResolvedValue('data:image/jpeg;base64,/9g=')
+    expect((await get('2026-12-14', '1')).status).toBe(200)
+    expect(photoDataUri).toHaveBeenCalledWith('m1', { width: 824, height: 618 })
+    expect(storyImage.mock.calls[0]![3].images).toEqual({ m1: 'data:image/jpeg;base64,/9g=' })
+  })
+  it('foto tak bisa dimuat → story tetap jadi tanpa foto; halaman tanpa foto tak memuat apa pun', async () => {
+    withPhoto()
+    photoDataUri.mockResolvedValue(null)
+    await get('2026-12-14', '1')
+    expect(storyImage.mock.calls[0]![3].images).toEqual({})
+    loadWarta.mockResolvedValue(data)
+    await get('2026-12-14', '1')
+    expect(photoDataUri).toHaveBeenCalledTimes(1)
   })
 })
 

@@ -7,7 +7,7 @@ import { listBulletinPrayers } from '@/lib/data/prayer'
 import { publicRoster } from '@/lib/data/roster'
 import { getPrimaryBranchId, getPublishedWeek, listPublishedWeeks } from '@/lib/data/weeks'
 import { addDays, isMonday, jam, sundayLabel, type WeekContent } from '@/lib/weeks/content'
-import { paginate, storySections } from '@/lib/weeks/story'
+import { storyPages } from '@/lib/weeks/story'
 import { PrintButton } from './PrintButton'
 
 const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu']
@@ -80,7 +80,7 @@ export async function WartaContent({
   // Pokok doa & ulang tahun juga langsung: ditutup/ditarik izinnya → hilang seketika.
   const prayers = branchId ? await listBulletinPrayers(branchId) : []
   const birthdays = branchId ? await publicBirthdays(branchId, target) : []
-  const pages = paginate(storySections(week, { roster, prayers, birthdays }))
+  const pages = storyPages(week, { roster, prayers, birthdays })
   const a5 = kertas === 'a5'
   const older = archive.filter((w) => w.startsOn !== target)
 
@@ -221,13 +221,17 @@ export async function WartaContent({
           <p>Unduh per halaman (1080×1920) untuk dibagikan di WhatsApp atau Instagram.</p>
           <ul className="flex flex-wrap gap-x-5">
             {pages.map((pg, i) => (
-              <li key={pg.sections[0].title}>
+              <li key={i}>
                 <a
                   className="inline-flex min-h-12 items-center underline"
                   href={`/warta/${target}/story/${i + 1}`}
                   download={`warta-${target}-${i + 1}.png`}
                 >
-                  Halaman {i + 1}: {pg.sections.map((x) => x.title).join(', ')}
+                  Halaman {i + 1}:{' '}
+                  {[
+                    ...pg.sections.map((x) => x.title),
+                    ...(pg.manual ? [pg.manual.title] : []),
+                  ].join(', ')}
                 </a>
               </li>
             ))}

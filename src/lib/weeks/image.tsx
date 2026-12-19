@@ -1,6 +1,6 @@
 import { ImageResponse } from 'next/og'
 import { DEFAULT_THEME, THEMES, type ThemeId } from '@/lib/theme/presets'
-import type { StoryPage, StorySection } from './story'
+import { type StoryManual, type StoryPage, type StorySection, storyPhotoSize } from './story'
 
 const t = THEMES[DEFAULT_THEME].theme
 
@@ -67,12 +67,52 @@ function Card({ s, c }: { s: StorySection; c: Palette }) {
   )
 }
 
+function ManualCard({ m, image, c }: { m: StoryManual; image?: string; c: Palette }) {
+  const photo = m.image ? storyPhotoSize(m.image) : null
+  return (
+    <div
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 28,
+        padding: '44px 48px',
+        borderRadius: 44,
+        background: c.surface,
+        color: c.text,
+      }}
+    >
+      <div style={{ display: 'flex', fontSize: 56, fontWeight: 700 }}>{m.title}</div>
+      {image && photo && (
+        // eslint-disable-next-line @next/next/no-img-element -- Satori (ImageResponse), bukan DOM
+        <img
+          src={image}
+          width={photo.width}
+          height={photo.height}
+          alt=""
+          style={{ borderRadius: 28, objectFit: 'cover' }}
+        />
+      )}
+      {m.body && (
+        <div style={{ display: 'flex', fontSize: 36, lineHeight: 1.4, whiteSpace: 'pre-wrap' }}>
+          {m.body}
+        </div>
+      )}
+    </div>
+  )
+}
+
 /** Satu halaman warta sebagai gambar story 9:16 (kanvas Warta; warna tema gereja; hanya flexbox, syarat Satori). */
 export function storyImage(
   page: StoryPage,
   index: number,
   count: number,
-  meta: { churchName: string; startsOn: string; theme: ThemeId },
+  meta: {
+    churchName: string
+    startsOn: string
+    theme: ThemeId
+    /** Foto halaman manual sebagai data URI (dimuat oleh rute dari penyimpanan). */
+    images?: Record<string, string>
+  },
 ) {
   const c = THEMES[meta.theme].theme
   return new ImageResponse(
@@ -138,6 +178,13 @@ export function storyImage(
       {page.sections.map((s) => (
         <Card key={s.title} s={s} c={c} />
       ))}
+      {page.manual && (
+        <ManualCard
+          m={page.manual}
+          c={c}
+          image={page.manual.image ? meta.images?.[page.manual.image.mediaId] : undefined}
+        />
+      )}
       <div
         style={{
           display: 'flex',
@@ -159,8 +206,33 @@ export function storyImage(
   )
 }
 
-/** Kartu pratinjau tautan (OG 1200×630). */
-export function ogCard(title: string, subtitle: string, note = '') {
+/** Gambar latar penuh dengan lapisan gelap supaya teks putih terbaca di atas foto apa pun. */
+function PhotoBackdrop({ src, strength }: { src: string; strength: number }) {
+  return (
+    <>
+      {/* eslint-disable-next-line @next/next/no-img-element -- Satori (ImageResponse), bukan DOM */}
+      <img
+        src={src}
+        alt=""
+        style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' }}
+      />
+      <div
+        style={{
+          display: 'flex',
+          position: 'absolute',
+          left: 0,
+          top: 0,
+          width: '100%',
+          height: '100%',
+          background: `rgba(20, 12, 6, ${strength})`,
+        }}
+      />
+    </>
+  )
+}
+
+/** Kartu pratinjau tautan (OG 1200×630). Dengan `photo` (data URI 1200×630), foto jadi latar. */
+export function ogCard(title: string, subtitle: string, note = '', photo?: string) {
   return new ImageResponse(
     <div
       style={{
@@ -170,14 +242,84 @@ export function ogCard(title: string, subtitle: string, note = '') {
         flexDirection: 'column',
         justifyContent: 'center',
         background: t.board,
-        color: t.onBoard,
+        color: photo ? '#ffffff' : t.onBoard,
         padding: 72,
+        position: 'relative',
       }}
     >
-      <div style={{ display: 'flex', fontSize: 36, color: t.accent }}>{subtitle}</div>
+      {photo && <PhotoBackdrop src={photo} strength={0.55} />}
+      <div style={{ display: 'flex', fontSize: 36, color: photo ? '#ffffff' : t.accent }}>
+        {subtitle}
+      </div>
       <div style={{ display: 'flex', fontSize: 84, marginTop: 16, lineHeight: 1.1 }}>{title}</div>
       {note && <div style={{ display: 'flex', fontSize: 40, marginTop: 28 }}>{note}</div>}
     </div>,
     OG_SIZE,
+  )
+}
+
+/**
+ * Kartu ayat 9:16 (1080×1920) dari kutipan yang diketik pengurus (tanpa teks Alkitab pihak ketiga). Dengan `photo`
+ * (data URI 1080×1920), foto jadi latar dengan lapisan gelap; tanpa foto, papan warna tema gereja.
+ */
+export function verseCard(
+  v: {
+    quote: string
+    ref: string
+    attribution: string
+    title: string
+    churchName: string
+    theme: ThemeId
+  },
+  photo?: string,
+) {
+  const c = THEMES[v.theme].theme
+  const light = photo ? '#ffffff' : c.onBoard
+  // Kutipan panjang dikecilkan supaya tetap muat (maks. 300 huruf).
+  const size = v.quote.length > 200 ? 56 : v.quote.length > 110 ? 68 : 80
+  return new ImageResponse(
+    <div
+      style={{
+        width: '100%',
+        height: '100%',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 48,
+        padding: '120px 96px',
+        background: c.board,
+        color: light,
+        position: 'relative',
+      }}
+    >
+      {photo && <PhotoBackdrop src={photo} strength={0.6} />}
+      <div style={{ display: 'flex', fontSize: 40, color: photo ? '#ffffff' : c.accent }}>
+        {v.title}
+      </div>
+      <div
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          flexGrow: 1,
+          justifyContent: 'center',
+          gap: 48,
+        }}
+      >
+        <div style={{ display: 'flex', fontSize: size, lineHeight: 1.3, fontWeight: 600 }}>
+          &ldquo;{v.quote}&rdquo;
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: 44 }}>
+          <div style={{ display: 'flex', fontWeight: 700 }}>{v.ref}</div>
+          {v.attribution && <div style={{ display: 'flex', fontSize: 32 }}>{v.attribution}</div>}
+        </div>
+      </div>
+      <div style={{ display: 'flex', fontSize: 34 }}>{v.churchName}</div>
+    </div>,
+    {
+      ...STORY_SIZE,
+      headers: {
+        'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=3600',
+        'Content-Disposition': 'inline; filename="kartu-ayat.png"',
+      },
+    },
   )
 }

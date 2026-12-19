@@ -14,7 +14,12 @@ import {
   updateDevotional,
 } from '@/lib/data/devotionals'
 import { getGrants } from '@/lib/data/grants'
-import { devotionalInputSchema } from '@/lib/devotionals/schema'
+import {
+  type DevotionalImage,
+  devotionalInputSchema,
+  IMAGE_ALT_MAX,
+} from '@/lib/devotionals/schema'
+import { pickedFile, uploadImage } from '@/lib/media/upload'
 
 const BACK = '/admin/renungan'
 const PERMISSION = 'announcement.write' as const
@@ -54,11 +59,31 @@ export async function saveDevotionalAction(formData: FormData) {
   }
   await guard(branchId, back)
 
+  // Foto (12b): berkas baru menggantikan; "buang" melepas; ubah deskripsi saja mempertahankan berkas lama.
+  const file = pickedFile(formData.get('photoFile'))
+  const alt = String(formData.get('photoAlt') ?? '')
+    .trim()
+    .slice(0, IMAGE_ALT_MAX)
+  if (file && !alt) redirect(`${back}?galat=fotoalt`) // sebelum menyimpan apa pun
+  const current = id?.success ? await getDevotional(id.data) : null
+  let image: DevotionalImage | null | undefined =
+    formData.get('photoRemove') === 'on'
+      ? null
+      : current?.image && alt && alt !== current.image.alt
+        ? { ...current.image, alt }
+        : undefined
+  let uploadError: string | null = null
+  if (file) {
+    const r = await uploadImage(file, 'photo', session.user.id)
+    if (r.ok) image = { mediaId: r.id, width: r.width, height: r.height, alt }
+    else uploadError = r.error
+  }
+
   const savedId = id?.success
-    ? (await updateDevotional(id.data, parsed.data))
+    ? (await updateDevotional(id.data, parsed.data, image))
       ? id.data
       : null
-    : await createDevotional(branchId, parsed.data)
+    : await createDevotional(branchId, parsed.data, image ?? null)
   if (!savedId) redirect(`${BACK}?galat=isian`)
   updateTag('devotionals')
   await recordAudit({
@@ -67,9 +92,13 @@ export async function saveDevotionalAction(formData: FormData) {
     targetType: 'devotional',
     targetId: savedId,
     branchId,
-    details: { status: parsed.data.status },
+    details: {
+      status: parsed.data.status,
+      photo: image === undefined ? 'same' : image ? 'set' : 'removed',
+    },
   })
-  redirect(`${BACK}?ok=${id?.success ? 'diubah' : 'dibuat'}`)
+  const ok = id?.success ? 'diubah' : 'dibuat'
+  redirect(uploadError ? `${back}?galat=foto-${uploadError}` : `${BACK}?ok=${ok}`)
 }
 
 export async function deleteDevotionalAction(formData: FormData) {

@@ -35,3 +35,22 @@ export async function processImage(input: Uint8Array, kind: ImageKind): Promise<
     throw new ImageRejected('format') // rusak, terlalu besar pikselnya, atau bukan gambar
   }
 }
+
+/**
+ * Foto untuk kartu story: Satori tidak bisa menggambar WebP, jadi diubah ke JPEG seukuran tampilnya (dipotong
+ * `cover`). Berkas sumber sudah lolos `processImage`; galat apa pun → null supaya story tetap jadi tanpa foto.
+ */
+export async function toStoryPhoto(
+  bytes: Uint8Array,
+  size: { width: number; height: number },
+): Promise<Uint8Array | null> {
+  try {
+    const out = await sharp(bytes, { limitInputPixels: MAX_PIXELS, failOn: 'error' })
+      .resize({ ...size, fit: 'cover' })
+      .jpeg({ quality: 85 })
+      .toBuffer()
+    return new Uint8Array(out)
+  } catch {
+    return null
+  }
+}

@@ -125,6 +125,18 @@ export async function RenunganDetail({ id }: { id: string }) {
             )}
           </p>
         )}
+        {item.image && (
+          <figure>
+            {/* eslint-disable-next-line @next/next/no-img-element -- sudah WebP dan diperkecil di server */}
+            <img
+              src={`/media/${item.image.mediaId}`}
+              alt={item.image.alt}
+              width={item.image.width}
+              height={item.image.height}
+              className="h-auto w-full rounded-2xl"
+            />
+          </figure>
+        )}
         <Dengarkan
           text={speechText(item)}
           label="Dengarkan renungan"
@@ -148,6 +160,15 @@ export async function RenunganDetail({ id }: { id: string }) {
         >
           Bagikan ke WhatsApp
         </a>
+        {item.verseQuote && (
+          <a
+            href={`/renungan/${item.id}/kartu`}
+            download={`kartu-ayat-${item.publishOn}.png`}
+            className={`${btn} bg-soft text-[0.9091rem] text-on-soft`}
+          >
+            Simpan kartu ayat untuk story
+          </a>
+        )}
         <Link
           href="/renungan"
           className="inline-flex min-h-[48px] items-center self-start underline"

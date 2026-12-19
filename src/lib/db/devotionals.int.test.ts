@@ -70,4 +70,32 @@ describe('renungan di Postgres sungguhan', () => {
     expect((await d.listDevotionals(PUSAT)).map((x) => x.id)).not.toContain(timur)
     await expect(d.createDevotional(PUSAT, input({ title: 'x'.repeat(121) }))).rejects.toThrow()
   })
+
+  it('foto: tersimpan dengan ukuran dari media; ubah/biarkan/hapus; media dihapus melepas rujukan; alt wajib', async () => {
+    const d = await import('@/lib/data/devotionals')
+    const m = await db.pool.query(
+      `INSERT INTO media (key, mime, width, height, bytes) VALUES ('media/a.webp', 'image/webp', 800, 600, 10) RETURNING id`,
+    )
+    const mediaId = String(m.rows[0].id)
+    const img = { mediaId, width: 800, height: 600, alt: 'Jemaat' }
+    const id = await d.createDevotional(PUSAT, input(), img)
+    expect((await d.getDevotional(id))!.image).toEqual(img)
+    expect((await d.listDevotionals(PUSAT))[0]!.image).toEqual(img)
+    expect((await d.listPublishedDevotionals(PUSAT, '2026-12-31'))[0]!.image).toEqual(img)
+
+    expect(await d.updateDevotional(id, input({ title: 'Ubah' }))).toBe(true)
+    expect((await d.getDevotional(id))!.image).toEqual(img) // dibiarkan
+    expect(await d.updateDevotional(id, input(), { ...img, alt: 'Baru' })).toBe(true)
+    expect((await d.getDevotional(id))!.image!.alt).toBe('Baru')
+    expect(await d.updateDevotional(id, input(), null)).toBe(true)
+    expect((await d.getDevotional(id))!.image).toBeNull()
+
+    await d.updateDevotional(id, input(), img)
+    await db.pool.query('DELETE FROM media WHERE id = $1', [mediaId])
+    expect((await d.getDevotional(id))!.image).toBeNull() // rujukan lepas (ON DELETE SET NULL)
+
+    await expect(
+      db.pool.query(`UPDATE devotionals SET image_alt = '' WHERE id = $1`, [id]),
+    ).rejects.toThrow()
+  })
 })

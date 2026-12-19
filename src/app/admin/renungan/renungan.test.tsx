@@ -25,6 +25,11 @@ vi.mock('@/lib/data/devotionals', () => ({
   updateDevotional: (...a: unknown[]) => data.updateDevotional(...a),
   deleteDevotional: (...a: unknown[]) => data.deleteDevotional(...a),
 }))
+const upload = vi.hoisted(() => ({ uploadImage: vi.fn() }))
+vi.mock('@/lib/media/upload', async (orig) => ({
+  ...(await orig<typeof import('@/lib/media/upload')>()),
+  uploadImage: (...a: unknown[]) => upload.uploadImage(...a),
+}))
 vi.mock('@/lib/auth/authorize', async (orig) => ({
   ...(await orig<typeof import('@/lib/auth/authorize')>()),
   authorize: (...a: unknown[]) => authorize(...a),
@@ -90,6 +95,7 @@ beforeEach(() => {
     recordAudit,
     updateTag,
     ...Object.values(data),
+    upload.uploadImage,
   ])
     m.mockReset()
   getSession.mockResolvedValue({ user: { id: 'u1' } })
@@ -108,6 +114,7 @@ describe('saveDevotionalAction', () => {
     expect(data.createDevotional).toHaveBeenCalledWith(
       'b1',
       expect.objectContaining({ title: 'Judul' }),
+      null,
     )
     expect(updateTag).toHaveBeenCalledWith('devotionals')
     expect(recordAudit).toHaveBeenCalledWith({
@@ -116,14 +123,14 @@ describe('saveDevotionalAction', () => {
       targetType: 'devotional',
       targetId: ID,
       branchId: 'b1',
-      details: { status: 'terbit' },
+      details: { status: 'terbit', photo: 'same' },
     })
   })
   it('seluruh gereja memakai branchId null (hanya Admin Gereja lolos)', async () => {
     data.createDevotional.mockResolvedValue(ID)
     await expect(saveDevotionalAction(valid({ scope: 'church' }))).rejects.toThrow('ok=dibuat')
     expect(authorize).toHaveBeenCalledWith('announcement.write', null)
-    expect(data.createDevotional).toHaveBeenCalledWith(null, expect.anything())
+    expect(data.createDevotional).toHaveBeenCalledWith(null, expect.anything(), null)
     authorize.mockRejectedValue(new ForbiddenError('announcement.write'))
     await expect(saveDevotionalAction(valid({ scope: 'church' }))).rejects.toThrow('galat=izin')
   })
@@ -159,6 +166,97 @@ describe('saveDevotionalAction', () => {
     getSession.mockResolvedValue({ user: { id: 'u1' } })
     getGrants.mockResolvedValue([{ role: 'secretary', branchId: 'b1' }])
     await expect(saveDevotionalAction(valid())).rejects.toThrow('DB mati')
+  })
+})
+
+describe('foto renungan (12b)', () => {
+  const png = () => new File([new Uint8Array([1, 2, 3])], 'a.png', { type: 'image/png' })
+  const withPhoto = (o: Record<string, string> = {}, file: File | null = png()) => {
+    const f = valid(o)
+    if (file) f.set('photoFile', file)
+    return f
+  }
+  const image = { mediaId: 'mm', width: 800, height: 600, alt: 'Lama' }
+
+  it('baru + foto: diunggah sebagai foto, deskripsi ikut, audit hanya penanda', async () => {
+    data.createDevotional.mockResolvedValue(ID)
+    upload.uploadImage.mockResolvedValue({ ok: true, id: 'mm', width: 800, height: 600 })
+    await expect(
+      saveDevotionalAction(withPhoto({ photoAlt: ' Jemaat bernyanyi ' })),
+    ).rejects.toThrow('ok=dibuat')
+    expect(upload.uploadImage).toHaveBeenCalledWith(expect.any(File), 'photo', 'u1')
+    expect(data.createDevotional).toHaveBeenCalledWith('b1', expect.anything(), {
+      mediaId: 'mm',
+      width: 800,
+      height: 600,
+      alt: 'Jemaat bernyanyi',
+    })
+    expect(recordAudit).toHaveBeenCalledWith(
+      expect.objectContaining({ details: { status: 'terbit', photo: 'set' } }),
+    )
+    expect(JSON.stringify(recordAudit.mock.calls)).not.toContain('Jemaat bernyanyi')
+  })
+  it('foto tanpa deskripsi ditolak sebelum menyimpan apa pun', async () => {
+    await expect(saveDevotionalAction(withPhoto())).rejects.toThrow('galat=fotoalt')
+    expect(upload.uploadImage).not.toHaveBeenCalled()
+    expect(data.createDevotional).not.toHaveBeenCalled()
+  })
+  it('unggahan ditolak: teks tetap tersimpan tanpa foto, pesan galat foto', async () => {
+    data.createDevotional.mockResolvedValue(ID)
+    upload.uploadImage.mockResolvedValue({ ok: false, error: 'ukuran' })
+    await expect(saveDevotionalAction(withPhoto({ photoAlt: 'x' }))).rejects.toThrow(
+      'galat=foto-ukuran',
+    )
+    expect(data.createDevotional).toHaveBeenCalledWith('b1', expect.anything(), null)
+  })
+  it('ubah: tanpa berkas = foto dibiarkan; buang = null; ganti deskripsi saja = berkas lama dipertahankan; berkas baru = ganti', async () => {
+    data.getDevotional.mockResolvedValue(dev({ image }))
+    data.updateDevotional.mockResolvedValue(true)
+    const upd = () => data.updateDevotional.mock.calls.at(-1)![2]
+    await expect(saveDevotionalAction(valid({ id: ID }))).rejects.toThrow('ok=diubah')
+    expect(upd()).toBeUndefined()
+    await expect(saveDevotionalAction(valid({ id: ID, photoRemove: 'on' }))).rejects.toThrow(
+      'ok=diubah',
+    )
+    expect(upd()).toBeNull()
+    await expect(saveDevotionalAction(valid({ id: ID, photoAlt: 'Baru' }))).rejects.toThrow(
+      'ok=diubah',
+    )
+    expect(upd()).toEqual({ ...image, alt: 'Baru' })
+    await expect(saveDevotionalAction(valid({ id: ID, photoAlt: 'Lama' }))).rejects.toThrow(
+      'ok=diubah',
+    )
+    expect(upd()).toBeUndefined()
+    upload.uploadImage.mockResolvedValue({ ok: true, id: 'baru', width: 10, height: 20 })
+    await expect(saveDevotionalAction(withPhoto({ id: ID, photoAlt: 'Ganti' }))).rejects.toThrow(
+      'ok=diubah',
+    )
+    expect(upd()).toEqual({ mediaId: 'baru', width: 10, height: 20, alt: 'Ganti' })
+    expect(recordAudit).toHaveBeenLastCalledWith(
+      expect.objectContaining({ details: { status: 'terbit', photo: 'set' } }),
+    )
+  })
+  it('unggahan ditolak saat ubah: kembali ke halaman sunting dengan pesan', async () => {
+    data.getDevotional.mockResolvedValue(dev({ image }))
+    data.updateDevotional.mockResolvedValue(true)
+    upload.uploadImage.mockResolvedValue({ ok: false, error: 'format' })
+    await expect(saveDevotionalAction(withPhoto({ id: ID, photoAlt: 'x' }))).rejects.toThrow(
+      `/admin/renungan/${ID}?galat=foto-format`,
+    )
+  })
+  it('formulir: foto lama + buang/ganti; tanpa foto hanya pilih; pesan galat foto di halaman', async () => {
+    data.getDevotional.mockResolvedValue(dev({ image }))
+    const html = await edit(ID, { galat: 'foto-ukuran' })
+    expect(html).toContain('src="/media/mm"')
+    expect(html).toContain('alt="Lama"')
+    expect(html).toContain('name="photoRemove"')
+    expect(html).toContain('Ganti foto')
+    expect(html).toContain('maksimal 5 MB')
+    data.getDevotional.mockResolvedValue(dev())
+    const plain = await edit()
+    expect(plain).toContain('Pilih foto')
+    expect(plain).not.toContain('photoRemove')
+    expect(await list({ galat: 'fotoalt' })).toContain('wajib diberi deskripsi')
   })
 })
 

@@ -152,7 +152,7 @@ Blok dinamis (kalender, warta terbaru, daftar cabang + peta) menyusul; komsel: h
   - Output publik (sesuai persetujuan) + otomatis ke warta.
 
 ### 4.6 Renungan, pengumuman, pokok doa
-- Renungan: judul, tanggal tayang, referensi ayat + kutipan pendek + atribusi, isi, "doa hari ini" (opsional, `prayer`), penulis; publish terjadwal; push pagi lewat cron harian 05.00 WIB. Gambar renungan menyusul (Fase 12).
+- Renungan: judul, tanggal tayang, referensi ayat + kutipan pendek + atribusi, isi, "doa hari ini" (opsional, `prayer`), penulis; publish terjadwal; push pagi lewat cron harian 05.00 WIB. **Foto opsional** (deskripsi wajib; tabel `media`, tampil di halaman detail dan sebagai latar kartu OG) dan **kartu ayat 9:16** (`/renungan/<id>/kartu`, PNG 1080×1920) dari kutipan yang diketik pengurus (tanpa teks Alkitab pihak ketiga; hanya renungan tayang yang punya kutipan; latar foto bila ada), dengan tombol simpan di halaman detail (Fase 12b, D-77).
 - Pengumuman: periode tampil, cabang, tampil di situs/warta, push opsional.
 - Pokok doa: daftar mingguan, masuk warta (bagian dari Minggu Ini §4.0).
 - **Lagu minggu ini:** per ibadah, berupa nomor + buku lagu (KJ, PKJ, NKB, Buku Ende, dll; daftar singkatan bisa ditambah) **atau** judul lagu pujian. Tanpa lirik (hak cipta). Supaya jemaat bisa bersiap.
@@ -167,7 +167,7 @@ Persembahan adalah hak gereja, tapi isu uang gereja sensitif di Indonesia; prins
 - Bukan payment gateway: tidak memproses pembayaran, tidak menyimpan data finansial jemaat.
 
 ### 4.8 Warta mingguan
-- Warta = **keluaran Minggu Ini** (§4.0): halaman-halaman (D-54: turunan snapshot minggu terbit tanpa tabel sendiri; D-66: halaman manual ikut di isi minggu, bukan `bulletins`/`bulletin_blocks`) yang diisi otomatis dari minggu terbit (jadwal ibadah, tema & lagu, petugas, ulang tahun opt-in, pengumuman & kabar jemaat, pokok doa, ringkasan keuangan opsional, info persembahan sesuai visibilitas §4.7, pengumuman nikah) dan **di-snapshot saat terbit**. Halaman manual (D-66): hingga 3 tulisan (judul, teks polos ≤4000 huruf, satu foto dengan deskripsi wajib), ditulis di langkah 5 wizard dan ikut snapshot terbit; belum ada gambar story 9:16 untuk halaman manual.
+- Warta = **keluaran Minggu Ini** (§4.0): halaman-halaman (D-54: turunan snapshot minggu terbit tanpa tabel sendiri; D-66: halaman manual ikut di isi minggu, bukan `bulletins`/`bulletin_blocks`) yang diisi otomatis dari minggu terbit (jadwal ibadah, tema & lagu, petugas, ulang tahun opt-in, pengumuman & kabar jemaat, pokok doa, ringkasan keuangan opsional, info persembahan sesuai visibilitas §4.7, pengumuman nikah) dan **di-snapshot saat terbit**. Halaman manual (D-66): hingga 3 tulisan (judul, teks polos ≤4000 huruf, satu foto dengan deskripsi wajib), ditulis di langkah 5 wizard dan ikut snapshot terbit; halaman manual ikut story 9:16 (Fase 12a): judul, teks (dipecah per ~450 huruf bila ada foto, ~1100 bila tidak; lanjutan berjudul "(lanjutan)") dan foto di halaman pertama, tanpa data pribadi tambahan.
 - Output: web mobile-first, cetak A5/A4, gambar story 9:16 per halaman (PNG 1080×1920), share WA.
 - Struktur acuan (Warta GBT Banyumas, 13 Des 2026, 8 halaman): cover + judul renungan → renungan → pokok doa → jadwal ibadah rutin → penata layanan → ulang tahun & pengumuman → penutup (jadwal singkat + sosmed).
 
@@ -268,13 +268,14 @@ Anggaran (diukur di HP Android kelas menengah, 4G): beranda publik **LCP ≤ 2,0
 
 ## 6. Skema (ringkas)
 
-Sumber kebenaran: `db/migrations/*.sql` (001–035). Daftar tabel per area (nama persis di kode):
+Sumber kebenaran: `db/migrations/*.sql` (001–036). Daftar tabel per area (nama persis di kode):
 
 ```
 Auth (Better Auth): user (+ username, mustChangePassword, disabledAt; 033), session, account, verification, twoFactor, rateLimit,
                     login_attempts (hash pengenal + waktu, pembatasan masuk; 033),
                     staff_notifications, staff_push_subscriptions (notifikasi internal pengurus; 034),
-                    service_requests.child_name/child_born_on (data anak untuk family tree; 035)
+                    service_requests.child_name/child_born_on (data anak untuk family tree; 035),
+                    devotionals.image_media_id/image_alt (foto renungan; 036)
 Gereja & akses:     churches (profil, tema, logo_media_id, setup_step, text_scale; D-64), branches, service_times,
                     user_roles (peran & izin di kode, §2a), audit_log (append-only), retention_settings
 Minggu Ini:         weeks (draft + published jsonb, divalidasi zod; D-29), events (D-31), pages (draft + published jsonb; D-32)

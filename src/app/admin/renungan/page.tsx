@@ -5,17 +5,13 @@ import { can } from '@/lib/auth/permissions'
 import { getSession } from '@/lib/auth/session'
 import { listDevotionals } from '@/lib/data/devotionals'
 import { getGrants } from '@/lib/data/grants'
-import { isScheduled, STATUS_LABELS } from '@/lib/devotionals/schema'
+import { GALAT_LABELS, isScheduled, STATUS_LABELS } from '@/lib/devotionals/schema'
 import { jakartaDate } from '@/lib/weeks/content'
 import { DevotionalForm } from './DevotionalForm'
 
 // Area pengurus dirender per permintaan (nonce CSP tidak cocok dengan shell statis).
 export const instant = false
 
-const GALAT: Record<string, string> = {
-  izin: 'Peran Anda belum diizinkan mengelola renungan ini.',
-  isian: 'Isian belum tepat. Judul wajib diisi dan tanggal harus nyata.',
-}
 const OK: Record<string, string> = {
   dibuat: 'Renungan disimpan.',
   diubah: 'Perubahan tersimpan.',
@@ -55,7 +51,7 @@ export default async function KelolaRenungan({
       )}
       {q.galat && (
         <p role="alert" className="rounded-xl bg-red-100 p-4 text-red-900">
-          {GALAT[q.galat] ?? 'Terjadi kesalahan.'}
+          {GALAT_LABELS[q.galat] ?? 'Terjadi kesalahan.'}
         </p>
       )}
       <ul className="flex flex-col gap-3">

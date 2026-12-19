@@ -48,6 +48,34 @@ describe('Renungan publik', () => {
     expect(html).toContain('href="/renungan"')
     expect(html).toContain(encodeURIComponent(`http://localhost:3000/renungan/${DEMO}`))
   })
+  it('detail: kartu ayat hanya bila ada kutipan; foto tampil dengan deskripsi', async () => {
+    const { RenunganDetail } = await load()
+    const d = await import('@/lib/data/devotionals')
+    const html = renderToStaticMarkup(await RenunganDetail({ id: DEMO }))
+    expect(html).toContain(`href="/renungan/${DEMO}/kartu"`)
+    expect(html).toContain('Simpan kartu ayat untuk story')
+    expect(html).not.toContain('src="/media/')
+    await d.updateDevotional(
+      DEMO,
+      {
+        title: 'Cukup',
+        publishOn: '2000-01-01',
+        verseRef: '',
+        verseQuote: '',
+        verseAttribution: '',
+        body: '',
+        author: '',
+        prayer: '',
+        status: 'terbit',
+        scope: 'church',
+      },
+      { mediaId: '11111111-1111-4111-8111-111111111111', width: 800, height: 600, alt: 'Jemaat' },
+    )
+    const withImg = renderToStaticMarkup(await RenunganDetail({ id: DEMO }))
+    expect(withImg).toContain('src="/media/11111111-1111-4111-8111-111111111111"')
+    expect(withImg).toContain('alt="Jemaat"')
+    expect(withImg).not.toContain('kartu ayat')
+  })
   it('detail: draf, terjadwal, atau tak ada → notFound', async () => {
     const { RenunganDetail } = await load()
     const d = await import('@/lib/data/devotionals')

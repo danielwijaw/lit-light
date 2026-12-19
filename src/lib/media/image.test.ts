@@ -1,6 +1,6 @@
 import sharp from 'sharp'
 import { describe, expect, it } from 'vitest'
-import { ImageRejected, MAX_UPLOAD_BYTES, processImage } from './image'
+import { ImageRejected, MAX_UPLOAD_BYTES, processImage, toStoryPhoto } from './image'
 
 const make = (format: 'jpeg' | 'png' | 'webp' | 'gif', w = 100, h = 50) =>
   sharp({ create: { width: w, height: h, channels: 3, background: '#cc3300' } })
@@ -45,5 +45,14 @@ describe('processImage', () => {
     expect(await reason(processImage(Buffer.from('bukan gambar'), 'photo'))).toBe('format')
     expect(await reason(processImage(new Uint8Array(0), 'photo'))).toBe('ukuran')
     expect(await reason(processImage(new Uint8Array(MAX_UPLOAD_BYTES + 1), 'photo'))).toBe('ukuran')
+  })
+})
+
+describe('toStoryPhoto', () => {
+  it('WebP → JPEG seukuran tampil (cover); berkas rusak → null', async () => {
+    const out = await toStoryPhoto(await make('webp', 400, 300), { width: 200, height: 100 })
+    const meta = await sharp(out!).metadata()
+    expect([meta.format, meta.width, meta.height]).toEqual(['jpeg', 200, 100])
+    expect(await toStoryPhoto(new Uint8Array([1, 2, 3]), { width: 200, height: 100 })).toBeNull()
   })
 })

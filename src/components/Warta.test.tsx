@@ -98,6 +98,9 @@ describe('WartaContent', () => {
     expect(html).toContain('Baris dua &lt;b&gt;tebal&lt;/b&gt;') // teks polos, bukan HTML
     expect(html).toContain('src="/media/11111111-1111-4111-8111-111111111111"')
     expect(html).toContain('alt="Jemaat bernyanyi"')
+    // halaman manual ikut sebagai gambar story (12a)
+    expect(html).toContain('Halaman 2: Sapaan Gembala')
+    expect(html).toContain('/story/4')
     expect(html).toContain('Isi saja')
     expect(html).toContain('alt="Panitia"')
     expect(html).toContain(`/warta/${now}`)

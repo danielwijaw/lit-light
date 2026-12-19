@@ -62,3 +62,24 @@ describe('renungan (mode mock)', () => {
     expect((await d.listPublishedDevotionals('b1', '2026-12-17', 1)).length).toBe(1)
   })
 })
+
+describe('foto renungan (mode mock)', () => {
+  const img = {
+    mediaId: '11111111-1111-4111-8111-111111111111',
+    width: 800,
+    height: 600,
+    alt: 'Foto',
+  }
+  it('buat dengan foto; ubah: undefined membiarkan, objek mengganti, null menghapus', async () => {
+    const d = await load()
+    const id = await d.createDevotional('b1', input(), img)
+    expect((await d.getDevotional(id))!.image).toEqual(img)
+    expect((await d.createDevotional('b1', input()).then(d.getDevotional))!.image).toBeNull()
+    await d.updateDevotional(id, input({ title: 'Ubah' }))
+    expect((await d.getDevotional(id))!.image).toEqual(img)
+    await d.updateDevotional(id, input(), { ...img, alt: 'Lain' })
+    expect((await d.getDevotional(id))!.image!.alt).toBe('Lain')
+    await d.updateDevotional(id, input(), null)
+    expect((await d.getDevotional(id))!.image).toBeNull()
+  })
+})
