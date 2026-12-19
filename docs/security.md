@@ -19,7 +19,7 @@ Setiap gereja yang memasang Lit Light adalah **pengendali data**; proyek open so
 | # | Ancaman | Dampak | Kontrol utama |
 |---|---|---|---|
 | T1 | Akun pengurus dibobol (password lemah, phishing) | Kebocoran data jemaat/anak, QRIS ditukar | MFA sangat dianjurkan untuk role sensitif (tidak wajib, D-16), sesi pendek, re-auth aksi kritis, maker-checker QRIS, audit + notifikasi admin |
-| T2 | Broken access control antar cabang/role | Pengurus cabang A melihat data cabang B | `can(user, perm, branchId)` di setiap Server Action/query + RLS lapisan kedua + tes otorisasi |
+| T2 | Broken access control antar cabang/role | Pengurus cabang A melihat data cabang B | `can(user, perm, branchId)` di setiap Server Action/query + constraint DB + tes otorisasi (RLS Postgres belum dipasang, kandidat lapisan kedua) |
 | T3 | Data privat bocor ke publik (slug, cache, warta) | Pelanggaran PDP | Lapis akses di spec §2, filter persetujuan di query publik, snapshot warta hanya data opt-in, cache publik tidak pernah memuat data pengurus |
 | T4 | Spam/abuse form publik & push | Banjir pengajuan, notifikasi palsu | Honeypot, rate limit, zod + batas panjang, verifikasi WA oleh sekretariat |
 | T5 | Supply chain (npm worm, Action disusupi) | Pencurian secret, kode berbahaya | §6 |
@@ -32,13 +32,13 @@ Setiap gereja yang memasang Lit Light adalah **pengendali data**; proyek open so
 
 | Kategori | Kontrol di Lit Light |
 |---|---|
-| A01 Broken Access Control (termasuk SSRF) | Otorisasi server-side per aksi + per cabang, RLS, deny-by-default; tidak ada fetch ke URL bebas dari input user |
+| A01 Broken Access Control (termasuk SSRF) | Otorisasi server-side per aksi + per cabang, deny-by-default; tidak ada fetch ke URL bebas dari input user |
 | A02 Security Misconfiguration | Header & CSP dari satu modul, env tervalidasi zod saat boot, `next dev` hanya bind localhost |
 | A03 Software Supply Chain Failures | §6 |
 | A04 Cryptographic Failures | HTTPS + HSTS, token perangkat disimpan sebagai hash, secret di env server |
 | A05 Injection | SQL berparameter saja, zod di semua input, output di-escape React, rich text disanitasi |
 | A06 Insecure Design | Threat model §2, maker-checker pembayaran, data minimum (tanpa NIK) |
-| A07 Authentication Failures | Better Auth self-managed, MFA dianjurkan, rate limit login, magic link sekali pakai |
+| A07 Authentication Failures | Better Auth self-managed, MFA dianjurkan, rate limit login (magic link sekali pakai bila nanti diaktifkan, D-70 menundanya) |
 | A08 Software or Data Integrity Failures | Lockfile, Actions dipin SHA, snapshot warta immutable, audit log |
 | A09 Security Logging & Alerting Failures | Audit log aksi sensitif (tanpa PII di log aplikasi), notifikasi admin untuk perubahan QRIS/role |
 | A10 Mishandling of Exceptional Conditions | Error boundary + halaman error ramah, tidak membocorkan stack trace, fail-closed pada error otorisasi |
@@ -47,7 +47,7 @@ Setiap gereja yang memasang Lit Light adalah **pengendali data**; proyek open so
 
 **Auth & sesi:** Better Auth self-managed di Next.js; users & sessions di tabel Postgres kita sendiri (D-15; Managed Better Auth Neon belum punya MFA per 16 Des 2026). **MFA (TOTP) sangat dianjurkan, tidak wajib** (D-16): Admin Gereja & Bendahara diingatkan berkala, ada lencana "belum MFA" di daftar pengurus, dan admin lain bisa melihat siapa yang belum. Sesi admin pendek + re-auth (password/magic link) untuk aksi kritis (hapus data, ubah QRIS, ubah role). Karena MFA opsional, maker-checker QRIS dan audit log adalah pengaman utama T1. Konfigurasi saat ini (`src/lib/auth/auth.ts`): pendaftaran publik **ditutup** (akun dibuat server-side/undangan), password minimal 12 karakter, sesi 3 hari dengan `freshAge` 5 menit untuk aksi kritis, rate limit login disimpan di database (30 permintaan/menit), plugin `twoFactor` (TOTP) tersedia. **Mode mock (`USE_MOCK_DATA=true`, D-21) hanya untuk demo:** akun demo berkata sandi publik di repo dan ditampilkan di halaman masuk; datanya fiktif di memori, tidak menyentuh database. Jangan menyalakannya pada instalasi gereja sungguhan. `pnpm db:seed --with-admin` menaruh akun yang sama di Postgres — hanya untuk branch dev/demo. `/admin` dialihkan ke halaman masuk oleh `src/proxy.ts` bila tidak ada cookie sesi (optimistis); keabsahan sesi tetap diperiksa di halaman. Tabel auth ada di Postgres kita (`db/migrations/001_auth.sql`), bukan di layanan terkelola, sehingga data bisa dipindah ke Postgres mana pun.
 
-**Otorisasi (terimplementasi):** `can(user, permission, branchId)` di `src/lib/auth/permissions.ts` (deny-by-default, peran tak dikenal ditolak, konten lintas cabang hanya Admin Gereja); helper `authorize()` di `src/lib/auth/authorize.ts` menjalankan authn → authz, mencatat penolakan (`authz.denied`) lalu melempar `ForbiddenError` (fail-closed). Grant dibaca dari `user_roles` (constraint DB: Admin Gereja lintas cabang, peran lain satu cabang, tanpa duplikat). Matriks: `spec.md` §2a. Setiap Server Action: authn → `can(user, permission, branchId)` → zod → eksekusi → audit. RLS Postgres (`app.user_id`, `app.branch_ids` di-set per transaksi) sebagai lapisan kedua.
+**Otorisasi (terimplementasi):** `can(user, permission, branchId)` di `src/lib/auth/permissions.ts` (deny-by-default, peran tak dikenal ditolak, konten lintas cabang hanya Admin Gereja); helper `authorize()` di `src/lib/auth/authorize.ts` menjalankan authn → authz, mencatat penolakan (`authz.denied`) lalu melempar `ForbiddenError` (fail-closed). Grant dibaca dari `user_roles` (constraint DB: Admin Gereja lintas cabang, peran lain satu cabang, tanpa duplikat). Matriks: `spec.md` §2a. Setiap Server Action: authn → `can(user, permission, branchId)` → zod → eksekusi → audit. RLS Postgres **belum diterapkan** (tidak ada di migrasi); lapisan kedua yang ada: constraint DB, pernyataan SQL atomik untuk aturan kritis, dan tes otorisasi.
 
 **Audit log (terimplementasi):** tabel `audit_log` **append-only** (trigger menolak UPDATE/DELETE/TRUNCATE; diuji), tanpa FK ke akun sehingga jejak bertahan setelah akun dihapus. `recordAudit()` (`src/lib/data/audit.ts`) memvalidasi zod: format aksi `domain.nama_aksi`, rincian hanya nilai primitif, dan **menolak kunci yang terlihat seperti data pribadi** (nama, email, telepon, alamat, dll). Sudah tercatat: `auth.login`, `auth.login_failed` (tanpa email), `auth.logout`, `authz.denied`. Pembacaan butuh `audit.read` (Admin Gereja). Sejak 8c juga: `auth.mfa_*`, `retention.purged`, `retention.settings_saved`, `role.granted`/`role.revoked` (id akun + kode peran, tanpa nama/email), dan aksi data per modul.
 
@@ -85,7 +85,7 @@ Setiap gereja yang memasang Lit Light adalah **pengendali data**; proyek open so
 
 **Push v1 (publik, D-46):** langganan hanya endpoint + kunci + topik (tanpa nama/akun); endpoint https ke FCM/Mozilla/Windows/Apple saja (cegah SSRF lewat endpoint buatan); throttle per cabang tanpa menyimpan IP; topik dibatasi `renungan`/`pengumuman` (DB + zod), tidak ada topik persembahan; jam tenang 21.00–05.00 WIB; satu kiriman per item (`push_dispatches`); isi notifikasi & endpoint tidak di-log. Service worker tidak menyimpan halaman (data jemaat di `/admin` tidak boleh ke cache perangkat). Cron `/api/cron/harian` hanya dengan `Authorization: Bearer CRON_SECRET` (perbandingan waktu-konstan; tanpa rahasia = 503). Dependensi baru `web-push@4` (enkripsi pesan + VAPID); tanpa skrip install; CSP tidak dilonggarkan.
 
-**Persembahan:** decode QR saat upload → tampilkan nama merchant + NMID; perubahan perlu admin kedua; notifikasi semua admin; audit. Tidak ada push/pengingat persembahan; ringkasan keuangan publik hanya agregat (tanpa data per orang), diterbitkan dengan `finance.publish` dan dicatat audit.
+**Persembahan:** isi QR ditempel sebagai teks (tanpa unggah gambar, D-59) → server memeriksa CRC/EMV dan menampilkan nama merchant + NMID; perubahan perlu admin kedua; pemberitahuan admin saat ini lencana dasbor (notifikasi push: Fase 10); audit. Tidak ada push/pengingat persembahan; ringkasan keuangan publik hanya agregat (tanpa data per orang), diterbitkan dengan `finance.publish` dan dicatat audit.
 
 **Backup:** instant restore Neon Free hanya **6 jam**, jadi bukan satu-satunya backup. Wajib: ekspor berkala terenkripsi (`pg_dump`/ekspor aplikasi, minimal mingguan) disimpan di luar Neon + panduan restore. Cache publik tidak pernah memuat data pribadi (T3).
 
@@ -113,7 +113,7 @@ Setiap gereja yang memasang Lit Light adalah **pengendali data**; proyek open so
 - [x] Catatan persetujuan per tujuan + penarikan (D-35; pemakaian sebagai filter publik menyusul)
 - [x] Persetujuan orang tua/wali untuk data anak (D-35: wali harus tertaut di family tree)
 - [x] Ekspor & hapus/anonimkan data satu jemaat (D-37)
-- [x] Audit log data jemaat, keuangan, QRIS/rekening, MFA, retensi (ditinjau 8c: semua aksi pengurus mencatat audit). Catatan: peran (`user_roles`) belum punya antarmuka, jadi diubah lewat seed/SQL dan belum terjejak; audit baru ada saat antarmuka peran dibuat
+- [x] Audit log data jemaat, keuangan, QRIS/rekening, MFA, retensi (ditinjau 8c: semua aksi pengurus mencatat audit). Peran (`user_roles`) kini diubah lewat `/admin/peran` (D-69) dan terjejak `role.granted`/`role.revoked`
 - [x] MFA (TOTP) tersedia di `/admin/keamanan` (QR + kode cadangan, konfirmasi kode, matikan dengan kata sandi; audit `auth.mfa_enabled/disabled`) + pengingat & lencana untuk Admin Gereja/Bendahara di dasbor (dianjurkan, tidak wajib)
 - [x] Panduan backup & restore (ekspor di luar Neon; restore Neon hanya 6 jam): `install.md` §5
 - [x] Template notifikasi insiden (selaras PP 33/2026): `incident.md`

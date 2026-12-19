@@ -1,6 +1,6 @@
 # Agent context — Lit Light
 
-Aturan untuk **semua** AI agent (Claude, Codex, Gemini, Cursor, Copilot, …) dan manusia. Anggap tidak ada ingatan dari sesi sebelumnya: semua yang dibutuhkan ada di repo ini. File ini satu-satunya sumber aturan; `CLAUDE.md` hanya menunjuk ke sini.
+Aturan untuk **semua** AI agent (Claude, Codex, Gemini, Cursor, Copilot, …) dan manusia. Anggap tidak ada ingatan dari sesi sebelumnya: semua yang dibutuhkan ada di repo ini. File ini satu-satunya sumber aturan; `CLAUDE.md` hanya menunjuk ke sini. Alur kontribusi (manual maupun vibe coding) untuk orang luar: `CONTRIBUTING.md`.
 
 **Lit Light** — aplikasi gereja open source (MIT) untuk gereja kecil di Indonesia: modul inti "Minggu Ini" (isi sekali → situs, warta, teks WA, slide), halaman tambahan, jemaat + family tree, penatalayanan, kalender, renungan, warta, pengajuan layanan, keuangan & persembahan (transparansi dulu, QRIS/rekening), keuangan sederhana, multi cabang, PWA + push. Produk lengkap: `docs/spec.md`.
 
@@ -90,8 +90,6 @@ Aturan untuk **semua** AI agent (Claude, Codex, Gemini, Cursor, Copilot, …) da
 
 ## 6. Perintah
 
-> `package.json` sudah ada (scaffold Fase 0). Perintah bertanda *(belum)* menunggu bagiannya di Fase 0.
-
 | Perintah | Fungsi |
 |---|---|
 | `pnpm install` | install (pnpm 12, Node sesuai `.nvmrc`; setup: `nvm use && npm i -g pnpm@latest-12`) |
@@ -100,8 +98,9 @@ Aturan untuk **semua** AI agent (Claude, Codex, Gemini, Cursor, Copilot, …) da
 | `pnpm test` / `pnpm test:coverage` | Vitest (semua tes) |
 | `pnpm test:unit` | hanya unit test + mock (tanpa DB) |
 | `pnpm test:db` | hanya tes integrasi di database sementara PGlite (`*.int.test.ts`) |
-| `pnpm e2e` | Playwright |
+| `pnpm e2e` | Playwright (mode mock; sekali: `pnpm exec playwright install chromium`) |
 | `pnpm db:migrate` | jalankan migrasi ke branch Neon dev (membaca `.env.local`; jangan ke production) |
+| `pnpm db:init --gereja … --nama … --email …` | buat gereja + Admin Gereja pertama di database kosong (menolak bila sudah ada gereja; lihat `docs/install.md`) |
 | `pnpm db:seed [--with-admin]` | isi data demo fiktif ke Postgres (hanya dev/demo) |
 | `pnpm format` / `pnpm format:check` | Prettier |
 
@@ -113,11 +112,18 @@ Mode data: `USE_MOCK_DATA=true` (demo, tanpa DB) atau `false` (Postgres). Tes me
 
 | Path | Isi |
 |---|---|
-| `docs/` | Spec, desain, security, progress — peta di `docs/README.md` |
-| `src/app/` | Route Next.js (publik, `/admin`) *(Fase 0)* |
-| `src/blocks/` | Blok page builder *(Fase 1)* |
-| `src/lib/db/`, `src/lib/auth/`, `src/lib/security/` | Akses DB, auth & otorisasi, header/CSP *(Fase 0)* |
-| `db/migrations/` | Migrasi SQL bernomor *(Fase 0)* |
+| `docs/` | Spec, desain, security, install, insiden, progress — peta di `docs/README.md` |
+| `CONTRIBUTING.md` | Cara berkontribusi: manual dan vibe coding |
+| `src/app/` | Route Next.js: publik (`/`, `/warta`, `/keuangan`, …) dan `/admin` |
+| `src/blocks/` | Blok page builder (`schema.ts`, `Render.tsx`, `Editor.tsx`) |
+| `src/components/` | Komponen UI bersama |
+| `src/lib/<domain>/` | Logika per domain (weeks, members, finance, giving, ministry, …) |
+| `src/lib/data/` | Seam data: satu fungsi per kebutuhan, cabang mock + Postgres |
+| `src/lib/db/`, `src/lib/auth/`, `src/lib/security/` | Akses DB, auth & otorisasi, header/CSP |
+| `src/lib/mock/` | Data dan akun demo FIKTIF (mode `USE_MOCK_DATA=true`) |
+| `db/migrations/` | Migrasi SQL bernomor |
+| `scripts/` | `db:migrate`, `db:init`, `db:seed` |
+| `tests/`, `e2e/` | Pembantu tes (PGlite) dan tes Playwright |
 | `.github/` | CI, CodeQL, dependency review, zizmor, Dependabot, template PR |
 
 <!-- BEGIN:nextjs-agent-rules -->

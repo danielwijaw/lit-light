@@ -1,6 +1,6 @@
 # docs/ — peta & kepemilikan
 
-Ditulis untuk AI agent atau manusia tanpa ingatan sesi sebelumnya. Aturan kerja ada di `../AGENTS.md`; file ini hanya peta.
+Ditulis untuk AI agent atau manusia tanpa ingatan sesi sebelumnya. Aturan kerja ada di `../AGENTS.md`; alur kontribusi untuk orang luar (manual dan vibe coding, plus tabel "mengubah apa → dokumen mana ikut berubah") ada di `../CONTRIBUTING.md`; file ini hanya peta.
 
 ## Kepemilikan topik (satu topik = satu dokumen)
 

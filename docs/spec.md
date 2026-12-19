@@ -1,6 +1,6 @@
 # Spec produk — Lit Light
 
-> Pelita kecil untuk gereja kecil (Matius 5:13–16, garam & terang). Versi spec: v2, 17 Des 2026 (Minggu Ini, keuangan & persembahan, fitur P1).
+> Pelita kecil untuk gereja kecil (Matius 5:13–16, garam & terang). Versi spec: v2, 17 Des 2026 (Minggu Ini, keuangan & persembahan, fitur P1); diselaraskan dengan kode 19 Des 2026. Bagian yang masih rencana ditandai "belum"/"menyusul" beserta fasenya di `progress.md` §2.
 > Keputusan final ada di `progress.md` §1. Kewajiban hukum & keamanan ada di `security.md`. Aturan visual/UX ada di `design.md`.
 
 ---
@@ -31,7 +31,7 @@ Jemaat **tidak login**. Pengurus login.
 | **Publik-dengan-izin** | siapa saja, hanya data jemaat yang opt-in | Nama di daftar ulang tahun (tanggal & bulan, tanpa tahun), nama petugas pelayanan |
 | **Pengurus** | admin/sekretariat/bendahara/gembala, dibatasi per cabang | Data jemaat lengkap, keluarga & family tree, kunjungan, pengajuan masuk, keuangan |
 
-- **Slug cabang** (`/c/<cabang>`) boleh sebagai jalan pintas, tapi isinya hanya lapis Publik & Publik-dengan-izin. Tidak ada slug rahasia untuk data privat.
+- **Slug cabang** (`/c/<cabang>`, belum dibuat) boleh sebagai jalan pintas, tapi isinya hanya lapis Publik & Publik-dengan-izin. Tidak ada slug rahasia untuk data privat.
 - **Menautkan perangkat jemaat (tanpa password):**
   1. Pengurus klik "Kirim tautan" di data jemaat → membuka `wa.me` berisi tautan sekali pakai (berlaku 7 hari).
   2. Jemaat membuka tautan di HP → PWA menyimpan token perangkat → push personal aktif (jadwal pelayanan, ulang tahun keluarga, status pengajuan).
@@ -58,7 +58,8 @@ Peran dan izin ditetapkan di kode (`src/lib/auth/permissions.ts`), bukan tabel: 
 | `giving.approve` (admin kedua, maker-checker) | ✔ | | | |
 | `finance.read` / `finance.write` | ✔ | | ✔ | |
 | `finance.publish` (terbitkan ringkasan keuangan publik) | ✔ | | ✔ | |
-| `user.manage`, `audit.read` | ✔ | | | |
+| `komsel.manage` (kelola daftar komsel) | ✔ | ✔ | | ✔ |
+| `user.manage` (peran, profil & sambutan gereja, retensi), `audit.read` | ✔ | | | |
 
 Bendahara tidak melihat data jemaat (data minimum). Peran dan matriks ini usulan awal; ubah di `permissions.ts` beserta tesnya.
 
@@ -100,9 +101,11 @@ Satu "minggu" (`weeks`, per cabang, Senin–Minggu) adalah sumber tunggal untuk 
 **Katalog blok v1 (halaman tambahan)**
 | Kelompok | Blok |
 |---|---|
-| Teks & media | Teks · Gambar + teks · Galeri (foto anak hanya dengan izin, `security.md` §4) · Video YouTube (v1: tautan) · Kutipan ayat (referensi + kutipan pendek + atribusi) |
-| Ajakan | Tombol WhatsApp · Form pengajuan layanan · Kartu tamu |
+| Teks & media | Teks · Foto (atas/samping/penuh, deskripsi wajib) · Video YouTube (v1: tautan) · Kutipan ayat (referensi + kutipan pendek + atribusi) |
+| Ajakan | Tombol WhatsApp · Kartu tamu |
 | Lainnya | Pelayan/gembala · Tanya-jawab · Kontak & jam kantor |
+
+Sembilan blok ini ada di `src/blocks/registry.ts`. **Belum ada:** galeri (foto anak hanya dengan izin, `security.md` §4), blok form pengajuan layanan (pengajuan lewat `/ajukan`). Template halaman: Halaman baru, Tentang Kami, Jadwal & Lokasi, Pelayanan Anak.
 
 Blok dinamis (kalender, warta terbaru, daftar cabang + peta) menyusul; komsel: halaman `/komsel` sudah ada (D-65), blok di beranda dibuat di 9d. **Tidak ada blok persembahan** (§4.7).
 
@@ -110,17 +113,18 @@ Blok dinamis (kalender, warta terbaru, daftar cabang + peta) menyusul; komsel: h
 - Registry: `src/blocks/<nama>/` berisi `schema.ts` (zod: isian, default, varian, `schemaVersion`), `Render.tsx` (Server Component), `Editor.tsx`, `preview.png`, label Bahasa Indonesia. Menambah blok tidak menyentuh inti.
 - Data: `pages(id, branch_id, slug, title, template, status, published_version_id, seo jsonb)` + `page_versions(id, page_id, blocks jsonb, created_by, created_at)`. Blok = `{id, type, variant, props, hidden}`, divalidasi schema saat simpan; migrasi per blok saat `schemaVersion` naik.
 - Blok dinamis hanya menyimpan parameter (cabang, jumlah item); data di-query saat render, cache di-revalidate saat data berubah.
-- Route: `/` (gereja), `/c/<cabang>` (homepage cabang, bisa mewarisi homepage utama), `/<slug>` (halaman bebas).
+- Route: `/` (gereja), `/<slug>` (halaman bebas). `/c/<cabang>` (homepage cabang) belum dibuat.
+- Data kode saat ini (D-32): tabel `pages` dengan `draft`/`published` jsonb; `page_versions` (riwayat) belum ada.
 - Menu navigasi: urutkan, sub-menu 1 tingkat, menawarkan halaman yang baru terbit.
 - Permission: `page.edit` (draf) dan `page.publish`, bisa per cabang.
 - Tema/palet: dipilih per gereja, bisa di-override per cabang (`design.md` §2).
 
 ### 4.2 Jemaat & rumah tangga
-- Data: nama lengkap, panggilan, jenis kelamin, tanggal lahir (`birth_day`, `birth_month`, `birth_year` nullable), no. WA (opsional), status hidup/meninggal, tanggal baptis/sidi/nikah (opsional), foto (opsional).
+- Data: nama lengkap, panggilan, jenis kelamin, tanggal lahir (`birth_day`, `birth_month`, `birth_year` nullable), no. WA (opsional), status hidup/meninggal, tanggal baptis/sidi/nikah (opsional). Foto jemaat belum ada (dan tidak boleh lewat unggahan media saat ini, `security.md` §4).
 - Alamat di level **rumah tangga** (`households`) untuk kunjungan.
 - **Tanpa NIK/KK/KTP, tanpa scan dokumen.**
 - Persetujuan per tujuan (`consents`): tampil di warta/publik, ulang tahun publik, foto, kontak. Dicatat siapa, kapan, dan caranya (lisan/form/kertas); bisa ditarik. Untuk anak: dari orang tua/wali yang tertaut (`security.md` §4).
-- Import/export CSV/Excel.
+- Import/export CSV (D-36); Excel `.xlsx` langsung belum ada.
 
 ### 4.3 Family tree
 - Model graf: `relationships(person_a, person_b, type, subtype, married_on)` dengan `parent_of` (kandung/angkat/tiri/wali) dan `spouse_of` (tanggal nikah, status menikah/cerai/janda-duda).
@@ -134,21 +138,21 @@ Blok dinamis (kalender, warta terbaru, daftar cabang + peta) menyusul; komsel: h
 - Jenis layanan dikonfigurasi admin: nama, deskripsi, lead time minimum, checklist syarat, pertanyaan form, cabang, penanggung jawab. Seed contoh: Penyerahan Anak, Baptis Anak, Baptis Dewasa, Sidi/Katekisasi, Pemberkatan Nikah, Atestasi, Kunjungan/Doa, Kedukaan.
 - Form publik: pemohon + no. WA, detail, pernyataan persetujuan (dari orang tua/wali untuk data anak), anti-spam.
 - Status: `Diajukan → Diverifikasi → Dijadwalkan → Selesai / Ditolak`, catatan internal, pengingat lead time.
-- Selesai → otomatis update data jemaat (anak masuk family tree, tanggal baptis/nikah). Opsional cetak surat/piagam.
+- Selesai → otomatis update data jemaat: tanggal baptis/sidi/nikah sudah (D-53); anak masuk family tree menyusul (Fase 11, D-73). Cetak surat/piagam: §4.20.
 - Nikah: dokumen fisik (KTP, KK, N1–N4, surat baptis/sidi) hanya dicentang ✔/✘, **tidak diunggah**; opsi pengumuman nikah di warta.
 
 ### 4.5 Kalender & penatalayanan
-- **Kalender:** acara berulang (RRULE) + pengecualian + acara khusus; tampilan bulan/minggu/agenda; filter cabang; langganan `.ics` tanpa login.
+- **Kalender:** v1 (D-31): acara berulang mingguan (RRULE `WEEKLY` di `.ics`, tanpa pustaka `rrule`) + acara sekali; daftar 60 hari ke depan; langganan `.ics` tanpa login. Belum: pengecualian per kejadian, pengulangan bulanan, tampilan bulan/minggu, filter cabang.
 - **Penatalayanan:**
   - Peran per jenis ibadah (v1, D-47: per cabang, berlaku untuk semua ibadah) (WL, Singer, LCD/Multimedia, Kolektan, Pembaca Ayat, Pendoa Syafaat, Penerima Tamu, Pemain Musik, Pemimpin Doa, …) + jumlah orang.
   - Tim/pool per peran.
-  - Generator jadwal bulanan: rotasi adil, hormati tanggal berhalangan, batas X kali/bulan, cegah bentrok jam, opsi satu rumah tangga bertugas bersama.
+  - Generator jadwal bulanan (D-49): rotasi adil, hormati tanggal berhalangan, batas X kali/bulan. Belum: cegah bentrok jam antar ibadah (ibadah belum dibedakan), peringatan satu rumah tangga (Fase 11, D-72).
   - Konfirmasi/tolak/tukar via perangkat tertaut; tukar disetujui pengurus.
-  - Push H-3 & H-1; rekap "belum konfirmasi" untuk koordinator.
+  - Push H-3 & H-1 (sudah); rekap "belum konfirmasi" untuk koordinator ada sebagai halaman rekap, push ke koordinator menyusul (Fase 11).
   - Output publik (sesuai persetujuan) + otomatis ke warta.
 
 ### 4.6 Renungan, pengumuman, pokok doa
-- Renungan: judul, tanggal tayang, referensi ayat + kutipan pendek + atribusi, isi, "doa hari ini" (opsional, `prayer`), penulis, gambar; publish terjadwal; push pagi (default 05.00).
+- Renungan: judul, tanggal tayang, referensi ayat + kutipan pendek + atribusi, isi, "doa hari ini" (opsional, `prayer`), penulis; publish terjadwal; push pagi lewat cron harian 05.00 WIB. Gambar renungan menyusul (Fase 12).
 - Pengumuman: periode tampil, cabang, tampil di situs/warta, push opsional.
 - Pokok doa: daftar mingguan, masuk warta (bagian dari Minggu Ini §4.0).
 - **Lagu minggu ini:** per ibadah, berupa nomor + buku lagu (KJ, PKJ, NKB, Buku Ende, dll; daftar singkatan bisa ditambah) **atau** judul lagu pujian. Tanpa lirik (hak cipta). Supaya jemaat bisa bersiap.
@@ -159,7 +163,7 @@ Persembahan adalah hak gereja, tapi isu uang gereja sensitif di Indonesia; prins
 - Halaman `/keuangan` per cabang, urutan: (1) ringkasan bulan lalu dari modul keuangan §4.9 (total masuk, keluar, dipakai untuk apa — diterbitkan bendahara dengan `finance.publish`, tanpa data per orang), (2) 2–3 cerita pemakaian (teks pendek) dengan satu foto opsional per bulan (D-68, deskripsi wajib, tanpa wajah/identitas penerima bantuan), (3) cara memberi: QRIS (gambar), rekening (bank, no., atas nama), keterangan per jenis, tombol salin & unduh, (4) kalimat untuk tamu: "Tamu tidak perlu memberi. Kami senang Anda hadir."
 - **Visibilitas** (pengaturan gereja): `publik` (default, tautan di footer & warta) · `tautan khusus` (tidak ada di navigasi; hanya lewat warta/teks WA) · `sembunyi`.
 - **Aturan tetap:** tidak pernah di beranda, tidak pernah blok halaman, tidak pernah lewat push notifikasi, tidak ada pengingat "belum memberi".
-- Anti-tukar QRIS: server membaca isi QR dan menampilkan nama merchant + NMID untuk dicocokkan; halaman publik menulis "Pastikan penerima: <nama>"; perubahan butuh persetujuan admin kedua + notifikasi ke semua admin + audit; tampil "terakhir diubah".
+- Anti-tukar QRIS: server membaca isi QR dan menampilkan nama merchant + NMID untuk dicocokkan; halaman publik menulis "Pastikan penerima: <nama>"; perubahan butuh persetujuan admin kedua + audit; tampil "terakhir diubah". Pemberitahuan ke admin kini berupa lencana di dasbor; notifikasi sungguhan menyusul di §4.18. Isi QR **ditempel sebagai teks** hasil pindai (D-59), bukan dibaca dari gambar unggahan.
 - Bukan payment gateway: tidak memproses pembayaran, tidak menyimpan data finansial jemaat.
 
 ### 4.8 Warta mingguan
@@ -185,6 +189,8 @@ Persembahan adalah hak gereja, tapi isu uang gereja sensitif di Indonesia; prins
 
 Web Push + VAPID; jam tenang 21.00–05.00; pengiriman terjadwal via cron. **Tidak ada topik persembahan/keuangan** (§4.7).
 
+**Status kode:** sudah = renungan harian, pengumuman umum (opsional), jadwal pelayanan H-3/H-1. Belum = Minggu Ini/warta terbit, ulang tahun keluarga, status pengajuan ke pemohon (kini lewat tombol WhatsApp, D-53), dan seluruh baris Pengurus (menunggu §4.18, Fase 10).
+
 ### 4.11 Pertama kali datang & kartu tamu
 - Halaman `/pertama-kali` (tautan menonjol di beranda): lima tanya-jawab (gaya + lama ibadah, pakaian, anak, parkir & akses, perlu memberi persembahan?) dan kontak WA penyambut (nama penyambut dari profil gereja). Bahasa dan "saat Anda tiba" tetap disimpan tetapi tidak ditampilkan (9e). Diisi Admin Gereja di `/admin/sambutan` (D-67): jawaban pendek, WA penyambut, dan satu foto sambutan (deskripsi wajib) yang tampil di antara judul dan tanya-jawab; jawaban yang dikosongkan disembunyikan.
 - **Kartu tamu** (opsional, tanpa login): nama panggilan, no. WA (opsional), minat sebagai chip (komsel, kelas anak, didoakan, ngobrol dengan pendeta, ikut melayani), persetujuan. Kolom "datang dengan siapa" tidak lagi ada di form (kolom `companions` tetap ada di database). Masuk **antrean tindak lanjut** pengurus (`guest.manage`): Baru → Sudah dihubungi → Selesai; pengingat bila >7 hari belum dihubungi. Data dihapus otomatis setelah N bulan bila tidak menjadi jemaat (`security.md` §4).
@@ -198,12 +204,12 @@ Web Push + VAPID; jam tenang 21.00–05.00; pengiriman terjadwal via cron. **Tid
 
 ### 4.14 Berbagi
 - Setiap renungan, warta, acara, dan halaman punya tombol **Bagikan ke WhatsApp** + pratinjau tautan (gambar OG otomatis berwarna tema gereja).
-- **Kartu ayat/renungan 9:16** untuk status WA/IG (referensi + kutipan pendek + atribusi).
+- **Kartu ayat/renungan 9:16** untuk status WA/IG (referensi + kutipan pendek + atribusi): belum ada (Fase 12). Yang sudah: story 9:16 warta dan kartu OG beranda, warta, renungan.
 - Teks WA mingguan & mode tayang: §4.0.
 
 ### 4.15 Aksesibilitas pembaca
 - Pilihan ukuran huruf Normal / Besar (default) / Sangat besar, tersimpan di perangkat.
-- **Dengarkan** pada renungan & warta memakai suara bawaan perangkat (Web Speech API, tanpa server); tombol hanya tampil bila suara Bahasa Indonesia tersedia.
+- **Dengarkan** pada renungan dan tema di papan beranda (warta belum) memakai suara bawaan perangkat (Web Speech API, tanpa server); tombol hanya tampil bila suara Bahasa Indonesia tersedia.
 
 ### 4.16 Fase berikutnya (P2, belum dirinci)
 Pencari komsel dengan geolokasi · info Sekolah Minggu untuk orang tua · catat jumlah hadir per ibadah (angka, bukan nama) · RSVP acara (Natal, retret) · "Gabung pelayanan" → masuk pool penatalayanan §4.5 · editor halaman lengkap.
@@ -232,15 +238,15 @@ Pencari komsel dengan geolokasi · info Sekolah Minggu untuk orang tua · catat 
 | Area | Pilihan |
 |---|---|
 | App | Next.js 16 App Router, TypeScript strict, Server Components + Server Actions |
-| DB | Neon Postgres `aws-ap-southeast-1` (database saja), `@neondatabase/serverless`, migrasi SQL bernomor, tanpa ORM. Otorisasi di layer server (`can()`), RLS sebagai lapisan kedua |
+| DB | Neon Postgres `aws-ap-southeast-1` (database saja), `@neondatabase/serverless`, migrasi SQL bernomor, tanpa ORM. Otorisasi di layer server (`can()`); RLS belum dipasang (pengaman lain: constraint DB, SQL atomik, tes otorisasi) |
 | Auth pengurus | Better Auth self-managed di Next.js (tabel di Postgres Neon): email+password (tanpa sign-up publik)/Google, magic link setelah ada penyedia email; MFA (TOTP) sangat dianjurkan untuk role sensitif, tidak wajib (D-15, D-16) |
 | File | `src/lib/storage` (`put/get/remove`), Vercel Blob private + memori untuk demo (D-19); gambar WebP lewat `/media/<id>`, metadata di tabel `media` |
 | Jobs | Vercel Cron/Schedules atau penjadwal luar memanggil endpoint ber-secret (D-19) |
-| PWA | manifest, service worker (offline: jadwal, warta & renungan terakhir), Web Push |
-| UI | Tailwind v4 + design tokens, react-hook-form + zod |
-| Gambar warta | satori / `next/og` |
-| Kalender | rrule + iCal |
-| i18n | next-intl, default `id` |
+| PWA | manifest, service worker (kini hanya push; cache offline = Fase 15, D-76), Web Push (`web-push`) |
+| UI | Tailwind v4 + design tokens (CSS variables), formulir = Server Actions + zod (tanpa react-hook-form) |
+| Gambar | `next/og` (story/OG warta, beranda, renungan), `sharp` (unggahan → WebP tanpa EXIF), `qrcode-generator` (QRIS) |
+| Kalender | iCal (`.ics`) ditulis sendiri, pengulangan mingguan saja (D-31, tanpa `rrule`) |
+| i18n | Teks UI Bahasa Indonesia langsung di kode (tanpa next-intl) |
 | Test | Vitest (≥90%), Playwright |
 | Paket | pnpm 12, Node 26 (`.nvmrc`) |
 | Deploy | Vercel (atau host Node lain) + Neon free plan |
@@ -252,32 +258,32 @@ Pencari komsel dengan geolokasi · info Sekolah Minggu untuk orang tua · catat 
 Anggaran (diukur di HP Android kelas menengah, 4G): beranda publik **LCP ≤ 2,0 s**, interaksi ≤ 200 ms, JS halaman publik ≤ 150 KB gzip; daftar jemaat tampil ≤ 1 s untuk 1.000 baris (paginasi 50).
 - **Halaman publik** (beranda, `/c/<cabang>`, halaman bebas, warta, renungan, kalender, persembahan): dirender dari cache dan **di-revalidate per tag** (`page:<id>`, `branch:<id>`, `bulletin:<id>`, …) saat konten terbit/berubah; tidak menyentuh DB saat dibaca, jadi tidak terpengaruh cold start Neon. Blok dinamis (jadwal terdekat, ulang tahun) memakai tag data masing-masing + revalidate terjadwal pada pergantian hari. Cara memakai cache Next.js 16: baca `node_modules/next/dist/docs/` dulu.
 - **Daftar jemaat & halaman pengurus:** dinamis (per pengguna), **tanpa cache bersama**. Cepat lewat paginasi keyset, indeks (nama, cabang, status), pencarian di server, `Suspense` + skeleton, prefetch tautan, dan query ramping (hanya kolom yang ditampilkan). Hanya cache per-permintaan; tidak pernah cache lintas pengguna untuk data pribadi (`security.md` T3).
-- **Aset:** gambar dikompres/diubah ukuran saat unggah, `next/image` dengan ukuran tetap, font via `next/font`, service worker menyimpan halaman terakhir untuk akses ulang instan (§4.10 PWA).
+- **Aset:** gambar dikompres/diubah ukuran saat unggah, `next/image` dengan ukuran tetap, font via `next/font`; service worker yang menyimpan halaman publik terakhir untuk akses ulang instan baru direncanakan (Fase 15, D-76).
 - **Pola Next.js 16 (Cache Components, aktif sejak scaffold):** halaman publik = komponen/fungsi `'use cache'` + `cacheTag(...)`, dibuang dengan `revalidateTag` di Server Action publish. Pembacaan sesi/`cookies()` hanya di area pengurus dan di balik `<Suspense>`. Rute `/admin` memakai `export const instant = false` karena CSP bernonce tidak cocok dengan shell statis (`progress.md` D-20). `'use cache: private'` hanya menyimpan di browser — boleh untuk data pengurus, tanpa cache server bersama.
-- **Pengujian:** anggaran dicek di CI (Lighthouse CI atau setara) begitu beranda ada; regresi melewati anggaran = gagal.
+- **Pengujian:** anggaran **belum** dicek otomatis di CI (rencana: Lighthouse CI atau setara; regresi melewati anggaran = gagal).
 
 ---
 
 ## 6. Skema (ringkas)
+
+Sumber kebenaran: `db/migrations/*.sql` (001–032). Daftar tabel per area (nama persis di kode):
+
 ```
-komsel (branch_id, name, day_of_week, start_time, area, description, leader_nickname, status; tanpa alamat rumah/kontak pribadi, D-65), churches (name, tagline, city, address, office_hours, office_wa, greeter_name, logo_path, theme = id preset; D-64), branches (theme_override jsonb, menyusul)
-members, member_branches, households (v1 kode: `members.household_id`, tanpa tabel `household_members`; D-34)
-relationships (parent_of / spouse_of)
-consents (member_id, purpose, granted_by_member_id, method, granted_at, revoked_at)
-devices (member_id?, token_hash, linked_at, revoked_at), push_subscriptions (device_id, endpoint, keys, topics[])
-service_types, service_requests, service_request_events
-events (branch_id?, title, starts_on, start_time, end_time?, repeat none|weekly, repeat_until?) — exdates/override menyusul (D-31)
-ministry_roles, ministry_teams, team_members, blockouts, schedules, assignments (pending/accepted/declined/swapped)
-weeks (branch_id, starts_on, draft jsonb, published jsonb, published_at) — isi minggu (ibadah, tema, ayat, pengkhotbah, lagu, kabar) ada di jsonb tervalidasi zod; snapshot terbit terpisah dari draf (D-29)
-devotionals, announcements (kind: umum/sukacita/dukacita), prayer_items
-guests (branch_id, nickname, wa?, companions, interests[], consent_at, status, contacted_at, purge_after), church_welcome (jawaban halaman Pertama kali, jsonb), prayer_requests (body, name?, wa?, share_in_bulletin, status, purge_after)
-finance_public_summaries (branch_id, period, totals jsonb, stories jsonb, photo jsonb, published_by, published_at)
-churches.setup_step (kemajuan wizard awal 0–5), churches.text_scale (ukuran huruf bawaan jemaat); church_settings.giving_visibility (publik/tautan/sembunyi), church_settings.denomination_template
-giving_channels (qris/bank, payload, merchant_name, nmid, status), giving_channel_approvals
-finance_categories, finance_transactions, finance_periods
-users (Better Auth), user_roles (branch_id; peran & izin di kode, §2a), branches, audit_log (append-only)
-pages (branch_id?, slug unik, title, template, draft jsonb, published jsonb, show_in_menu, menu_order) — snapshot terbit, riwayat versi menyusul (D-32), media
+Auth (Better Auth): user, session, account, verification, twoFactor, rateLimit
+Gereja & akses:     churches (profil, tema, logo_media_id, setup_step, text_scale; D-64), branches, service_times,
+                    user_roles (peran & izin di kode, §2a), audit_log (append-only), retention_settings
+Minggu Ini:         weeks (draft + published jsonb, divalidasi zod; D-29), events (D-31), pages (draft + published jsonb; D-32)
+Jemaat:             members, member_branches, households, relationships (parent_of/spouse_of), consents
+Perangkat jemaat:   device_links (tautan sekali pakai), devices, device_push, blockouts, push_subscriptions, push_dispatches
+Penatalayanan:      ministry_roles, ministry_pool, ministry_assignments, ministry_swaps
+Konten & layanan:   devotionals, announcements, sermons, komsel, guests, church_welcome, prayer_requests,
+                    service_types, service_requests
+Keuangan:           finance_categories, finance_transactions, finance_periods, finance_settings, finance_public_summaries,
+                    giving_settings, giving_channels, giving_proposals, giving_qris, giving_qris_proposals
+Berkas:             media
 ```
+
+Catatan: rancangan awal (`households`+`household_members`, `service_request_events`, `church_settings`, `prayer_items`, `bulletins`, `page_versions`, `week_services`) sengaja tidak dibuat (YAGNI); lihat keputusan D-29, D-32, D-34, D-52, D-64, D-66 di `progress.md`. Kolom `branches.theme_override` menyusul bersama tema per cabang. Isi minggu dan halaman memakai jsonb; skemanya ada di zod (`src/lib/weeks`, `src/lib/pages`).
 
 ---
 

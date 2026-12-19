@@ -56,13 +56,14 @@ Pra-rilis (menuju v1.0): seluruh fitur di atas sudah dibangun dan lolos tes otom
 | [`docs/security.md`](docs/security.md) | Keamanan & privasi |
 | [`docs/install.md`](docs/install.md) | Panduan pasang, cadangan & pemulihan |
 | [`docs/incident.md`](docs/incident.md) | Penanganan insiden data pribadi |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | Cara berkontribusi: manual dan vibe coding |
 | [`AGENTS.md`](AGENTS.md) | Aturan kerja untuk kontributor dan AI agent |
 
 Teknologi: Next.js · TypeScript · Neon (Postgres) · Better Auth · Tailwind CSS · PWA.
 
 ## Ikut membantu
 
-Ide, masukan, laporan bug, dan kontribusi kode semuanya disambut. Sebelum mulai, mohon baca [`AGENTS.md`](AGENTS.md) — aturannya berlaku untuk manusia maupun AI. Menemukan celah keamanan? Laporkan secara pribadi sesuai [`SECURITY.md`](SECURITY.md).
+Ide, masukan, laporan bug, dan kontribusi kode semuanya disambut. Mulai dari [`CONTRIBUTING.md`](CONTRIBUTING.md): ada jalur **ngoding sendiri** dan jalur **vibe coding** dengan AI agent. Aturan teknis yang berlaku untuk manusia maupun AI ada di [`AGENTS.md`](AGENTS.md). Menemukan celah keamanan? Laporkan secara pribadi sesuai [`SECURITY.md`](SECURITY.md).
 
 ## Dukung Lit Light
 

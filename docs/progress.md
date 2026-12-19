@@ -5,7 +5,7 @@
 
 ## 0. Resume
 
-- **Status (18 Des 2026):** Fase 0–8 selesai di kode (kecuali sisa kecil di bawah); `pnpm verify` hijau (989 tes, coverage 96,6%; dicek ulang setelah F-03). Commit lokal, belum ada push. **Fase 9 (tampilan 1:1 dengan kanvas desain v2, D-62) selesai**: 9a–9k, termasuk e2e Playwright + axe hijau. Dokumen sudah selaras dengan kanvas (`design.md` §2–4a, §8).
+- **Status (19 Des 2026):** Fase 0–8 selesai di kode (kecuali sisa kecil di bawah); `pnpm verify` hijau (191 berkas, 1055 tes; coverage lines 96,7%, branches 94,2%, functions 94,1%, statements 96,6%; dicek 19 Des). Commit lokal, belum ada push. Panduan kontribusi: [`../CONTRIBUTING.md`](../CONTRIBUTING.md). **Fase 9 (tampilan 1:1 dengan kanvas desain v2, D-62) selesai**: 9a–9k, termasuk e2e Playwright + axe hijau. Dokumen sudah selaras dengan kanvas (`design.md` §2–4a, §8).
 - **Demo:** `USE_MOCK_DATA=true` di `.env.local` (sudah) → `pnpm build && pnpm start` → `/admin`: masuk `admin@demo.litlight.test` / `demo-lit-light-2026` (ditampilkan juga di halaman masuk saat mode mock). Diuji manual di browser: salah sandi, masuk, dasbor, keluar.
 - **Tugas berikutnya:** rilis v1.0 menunggu owner (penghalang di bawah). Pekerjaan lanjutan sudah dipecah jadi **Fase 10–15** (§2, keputusan usulan D-70–D-76): urutan 10 → 11 → 12 → 13 → 14 → 15 (notifikasi dulu karena Fase 11 dan 13 memakainya; kebersihan media sesudah semua slot gambar ada). Mulai dari 10a.
 - **Catatan teknis:** `PublicHeader`/`PublicFooter` dipakai semua halaman publik; footer global di `layout.tsx` disembunyikan di beranda lewat `body:has([data-home])`. Kelas gerak `.press`/`.press-sm`/`.stagger`/`.pop` tersedia di `globals.css`.
@@ -15,8 +15,8 @@
 
 ## 1. Keputusan (final kecuali owner mengubah)
 
-| ID | Tanggal | Keputusan |
-|---|---|---|
+| ID | Tanggal | Keputusan | Fase |
+|---|---|---|---|
 | D-01 | 2026-12-16 | **Neon hanya sebagai database** (Postgres, region `aws-ap-southeast-1`); bukan Supabase. Seluruh backend (auth, aksi, job, push) ada di aplikasi Next.js — diubah oleh D-15. |
 | D-02 | 2026-12-16 | Nama: **Lit Light** (variasi boleh, harus memuat "Lit Light"). |
 | D-03 | 2026-12-16 | Lisensi: **MIT** untuk kode; konten bawaan CC BY 4.0. Teks Alkitab pihak ketiga tidak dibundel. |
@@ -109,7 +109,7 @@
   - [x] Migrasi, seed, query, dan login mode database sudah diuji di Postgres sementara (PGlite, D-22)
   - [ ] Neon: project + branch dev dibuat owner, migrasi dijalankan, uji login nyata (opsional; satu-satunya yang belum teruji adalah driver Neon itu sendiri)
   - [x] Better Auth self-managed (D-15): email+password (pendaftaran publik ditutup), Google opsional, `twoFactor`, rate limit di DB. Adapter menerima Pool Neon (terverifikasi sampai tahap koneksi). Magic link menunggu penyedia email (§3 no. 8)
-  - [ ] Strategi cache publik: pola sudah didokumentasikan (`spec.md` §5a); implementasi `use cache` + `cacheTag` bersama page builder (Fase 1). Anggaran kinerja dicek di CI saat beranda nyata ada
+  - [x] Strategi cache publik: `use cache` + `cacheTag` dipakai halaman publik (`spec.md` §5a). Belum: anggaran kinerja (LCP dst.) belum dicek otomatis di CI
   - [x] `src/lib/storage` (D-19, 9j); job terjadwal sudah (cron harian)
   - [x] Header/CSP (`src/lib/security/headers.ts`, `src/proxy.ts`)
   - [x] RBAC per cabang (`can()`, `authorize()`, `user_roles`) + audit log append-only (migrasi `003`, D-23)
@@ -122,7 +122,7 @@
   - [x] Kalender + `.ics`: migrasi `006_events`, `/kalender` (60 hari, ter-cache tag `calendar`), `/kalender/ics` (semua atau `?id=`), `/admin/kalender` (izin `schedule.manage`, acara seluruh gereja hanya Admin), tautan di beranda (D-31)
   - [x] Halaman tambahan v1 (D-32): migrasi `007_pages`, 8 blok (`src/blocks/*`), 4 template, `/[slug]` ter-cache, menu situs, `/admin/halaman` + editor (tambah/naik/turun/sembunyikan/hapus bagian, draf, terbit, batal terbit, hapus), diuji manual di browser (mock)
   - [x] Wizard Siapkan Minggu (D-33): 5 langkah (ibadah, tema/ayat/pengkhotbah, lagu + ikut dari rumah, kabar jemaat, pratinjau HP + terbit), simpan tiap langkah, saran nama minggu gerejawi otomatis; formulir panjang tetap ada sebagai `?mode=lengkap`
-  - [ ] Sisa Fase 1: tema per gereja/cabang + wizard awal (bagian Fase 0), E2E Playwright dijalankan
+  - [x] Sisa Fase 1 selesai di Fase 9: tema per gereja (9b), wizard awal (9i), e2e Playwright (9k). Belum: tema override per cabang, rute `/c/<cabang>`
 - [ ] **Fase 2** — Jemaat, rumah tangga, family tree, persetujuan, import CSV, laporan dasar
   - [x] Jemaat v1 (D-34): migrasi `008_members`, daftar keyset + cari, tambah/ubah, rumah tangga (alamat di rumah tangga), status cabang; `/admin/jemaat`
   - [x] Family tree + persetujuan v1 (D-35): migrasi `009_family`, `relationships` (parent_of/spouse_of) + `consents`, kartu keluarga (orang tua, pasangan, anak, saudara, kakek/nenek, cucu), tautkan/lepas, persetujuan per tujuan (catat/tarik, wali untuk anak)
@@ -139,18 +139,18 @@
   - [x] Pengumuman & kabar jemaat v1 (D-44): migrasi `014_announcements`, admin `/admin/pengumuman`, publik `/pengumuman`, kartu di beranda
   - [x] Ikut dari rumah v1 (D-45): tautan live per ibadah sudah di papan (D-33); baru arsip khotbah: migrasi `015_sermons`, admin `/admin/khotbah`, publik `/khotbah`, kartu beranda
   - [x] PWA + push v1 (D-46): manifest, ikon, `public/sw.js` (hanya push), `/notifikasi`, langganan publik 2 topik, jam tenang, `web-push`, cron `/api/cron/harian`
-  - [ ] Sisa: kartu ayat 9:16 + gambar renungan (butuh `src/lib/storage`), pokok doa warta dari permohonan berizin (menunggu Fase 6), cache offline (jadwal, warta & renungan terakhir), push Minggu Ini/warta terbit, push personal & pengurus (Fase 4), hubungkan cron ke penjadwal hosting, uji push nyata di perangkat
+  - [ ] Sisa: kartu ayat 9:16 + gambar renungan → Fase 12; cache offline → Fase 15; push pengurus → Fase 10; push Minggu Ini/warta terbit belum direncanakan; uji push nyata di perangkat (owner). Sudah beres: pokok doa warta (6b), cron harian di `vercel.json`
 - [ ] **Fase 4** — Penatalayanan: peran/tim, generator, tautan perangkat, konfirmasi/berhalangan/tukar, push personal
   - [x] 4a Peran, tim, jadwal manual (D-47): migrasi `017_ministry`, `/admin/penatalayanan` + `/jadwal`
   - [x] 4b Tautan perangkat + konfirmasi/berhalangan/tanggal berhalangan (D-48): migrasi `018_devices`, `/tautan/<token>`, `/saya`, bagian "HP jemaat" di detail jemaat
   - [x] 4c Susun otomatis sebulan + peringatan berhalangan (D-49)
   - [x] 4d Tukar petugas, rekap konfirmasi, pengingat push personal H-3/H-1 (D-50): migrasi `019_roster_swaps_push`
   - [x] 4e Petugas publik berizin (beranda, tayang, teks WA) + langkah petugas di wizard (D-51)
-  - [ ] Sisa Fase 4: opsi satu rumah tangga di generator, push "belum konfirmasi" ke koordinator
+  - [ ] Sisa Fase 4 → Fase 11: peringatan satu rumah tangga (D-72), push "belum konfirmasi" ke koordinator
 - [ ] **Fase 5** — Pengajuan layanan
   - [x] 5a Jenis layanan, form publik, kode lacak, alur status, antrean admin, retensi (D-52)
   - [x] 5b Selesai → tanggal baptis/sidi/nikah di data jemaat, tautan ke jemaat, peringatan lead time, penanda dasbor, kabari WA (D-53)
-  - [ ] Sisa Fase 5: anak ke family tree, cetak surat/piagam, push ke pengurus, tes E2E Playwright
+  - [ ] Sisa Fase 5: anak ke family tree → Fase 11; cetak surat/piagam → Fase 14; push ke pengurus → Fase 10. E2E pengajuan sudah ada (`e2e/ajukan.spec.ts`)
 - [ ] **Fase 6** — Warta sebagai keluaran Minggu Ini: halaman manual, cetak A5/A4, story 9:16
   - [x] 6a Warta web `/warta`, `/warta/<tanggal>`, cetak A4/A5, arsip, tautan di teks WA & beranda (D-54)
   - [x] 6b Pokok doa (teks pengurus tanpa detail pribadi) + ulang tahun berizin di warta (D-55); nikah lewat Kabar jemaat
@@ -210,10 +210,10 @@
 2. ~~Denominasi target awal~~ → kharismatik/Pentakosta dulu (D-27).
 3. Default ulang tahun & petugas di publik: opt-in (rekomendasi, aman PDP) vs opt-out.
 4. Siapa 2–3 pengurus sepuh untuk uji kegunaan wizard Siapkan Minggu & halaman tambahan.
-5. Arah visual: mockup v2 (https://claude.ai/artifact/DUQxhjRZYwn9NgpDkzTaab) — pilih beranda arah A "Papan" atau B "Lembar warta", dan setujui huruf angka papan, sebelum coding UI (`design.md` §7).
-6. Penyimpanan file (D-19): R2, Vercel Blob, atau lainnya? Pertimbangkan biaya, lokasi data, dan kemudahan pasang non-teknis.
-7. Hosting: pasang di Vercel Hobby atau Pro? Hobby dibatasi untuk penggunaan non-komersial/pribadi dan cron hanya harian (verifikasi ke Vercel sebelum panduan instalasi); push terjadwal butuh cron lebih rapat.
-8. Penyedia email (magic link, undangan pengurus, pemulihan akun): SMTP sendiri, Resend, atau lainnya? Better Auth butuh pengirim email untuk magic link/verifikasi; sampai ada, login = email+password atau Google, dan akun dibuat server-side.
+5. ~~Arah visual~~ → arah A "Papan" (D-29), kanvas v2 (D-62).
+6. ~~Penyimpanan file~~ → Vercel Blob private (D-19).
+7. Hosting: pasang di Vercel Hobby atau Pro? Hobby dibatasi untuk penggunaan non-komersial/pribadi dan cron hanya harian (verifikasi ke Vercel sebelum rilis); push terjadwal butuh cron lebih rapat. `install.md` kini mengasumsikan Vercel + cron harian.
+8. ~~Penyedia email~~ → usulan D-70: tanpa email sama sekali (akun dibuat Admin Gereja, masuk dengan nama pengguna). Magic link ditunda.
 
 ## 4. Known issues
 
@@ -231,6 +231,7 @@
 
 ## 5. Log sesi
 
+- 2026-12-19 — Audit dokumen vs kode: `spec.md` (stack, skema, izin, katalog blok, cakupan modul), `security.md` (RLS belum ada, UI peran sudah ada, QRIS), `design.md`, `AGENTS.md`, README disamakan dengan kode; `pnpm verify` hijau (1055 tes). Ditambah `CONTRIBUTING.md` (kontribusi manual dan vibe coding).
 - 2026-12-18 — Job `e2e` ditambahkan ke `ci.yml` (Playwright, 29 tes); diuji di salinan bersih tanpa `.env.local`. Belum terbukti di GitHub.
 - 2026-12-18 — Persiapan v1.0: CI di `main` ternyata merah (env build + audit `zod`) → diperbaiki dan disimulasikan di salinan bersih; `metadataBase` agar OG tak ke localhost; README pra-rilis; e2e 29 lulus. Sisa penghalang di §0 hanya bisa dilakukan owner.
 - 2026-12-18 — Slot foto Keuangan (D-68): migrasi 032 `photo`, formulir terbit ringkasan dengan foto, tampil di `/keuangan`; spec §4.7 dan design G9/G20 diselaraskan. G20 tuntas.

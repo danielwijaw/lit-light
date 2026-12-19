@@ -55,11 +55,11 @@ Dipilih dari **kartu pratinjau**, bukan color picker hex.
 - **Musim gerejawi (opsional, otomatis per tanggal):** Adven ungu, Natal putih-emas, Pra-Paskah ungu, Paskah putih-emas, Pentakosta merah, masa biasa hijau. Hanya aksen yang berubah. Bisa dimatikan; kalender bisa disesuaikan per denominasi.
 - **Per cabang:** mewarisi tema gereja, boleh override.
 - **Netral di luar Pelita:** latar krem kertas hanya milik preset Pelita; preset lain memakai permukaan netral bersih supaya identitas papan, bukan warna krem, yang dikenali.
-- **Teknis:** token = CSS variables (`--ll-primary-50…900`, `--ll-accent-*`, `--ll-surface`, `--ll-text`, `--ll-radius`, …) di-inject dari `church_settings.theme` / `branches.theme_override`; Tailwind v4 membaca variable; template warta 9:16 memakai token yang sama.
+- **Teknis:** token = CSS variables (`--ll-primary-50…900`, `--ll-accent-*`, `--ll-surface`, `--ll-text`, `--ll-radius`, …) di-inject dari `churches.theme` (id preset, D-64; `branches.theme_override` belum ada); Tailwind v4 membaca variable; template warta 9:16 memakai token yang sama.
 
 ## 3. Tipografi
 
-- Tiga pasangan preset: **Hangat** (sans humanis + serif untuk renungan), **Modern** (sans saja), **Klasik** (serif judul + sans isi). Kandidat: Plus Jakarta Sans (OFL) untuk sans, Literata/Source Serif (OFL) untuk serif. Dimuat via `next/font`.
+- Satu pasangan font tetap (belum ada pilihan pasangan Hangat/Modern/Klasik): Plus Jakarta Sans (OFL) untuk sans dan Literata (OFL) untuk serif judul warta. Dimuat via `next/font`.
 - Ukuran publik: Normal 16px / **Besar 18px (default)** / Sangat besar 22px (sama dengan artboard HurufBesar). Admin 16px. Satuan `rem` supaya ikut setelan HP.
 - **Angka papan:** Barlow Condensed 700 (OFL, via `next/font`, kelas `.num`/`.board-figure`) untuk tanggal, jam, dan nomor lagu; dipakai hemat, hanya di papan Minggu Ini, warta, dan slide tayang. Judul warta dan pratinjau tema memakai Literata.
 
@@ -68,7 +68,7 @@ Dipilih dari **kartu pratinjau**, bukan color picker hex.
 - WCAG 2.2 AA: kontras teks ≥4,5:1, fokus keyboard terlihat, label pada setiap input.
 - Target sentuh ≥48px; satu aksi utama per layar; label teks di samping ikon.
 - Tanpa animasi yang wajib; hormati `prefers-reduced-motion`. Aturan gerak (rasa "tidak murahan") ada di §4a.
-- Pilihan ukuran huruf + tombol **Dengarkan** (suara bawaan perangkat) di renungan & warta (`spec.md` §4.15).
+- Pilihan ukuran huruf + tombol **Dengarkan** (suara bawaan perangkat) di renungan dan papan beranda; warta belum (`spec.md` §4.15).
 
 ## 4a. Gerak (D-63)
 
@@ -116,7 +116,7 @@ Wizard (6 langkah di kode; pokok doa berupa kartu pengantar, D-33; langkah 5 = t
 Berlaku untuk halaman tambahan (`spec.md` §4.1). Untuk v1 (D-26) yang dikerjakan: no. 1, 2, 4, 6, 7, 9, 10; no. 3, 5, 8 menyusul di editor lengkap.
 
 1. **Bukan kanvas bebas:** halaman = tumpukan blok dari atas ke bawah. Tiap blok ≤5 isian dan 2–3 varian tampilan bergambar.
-2. **Mulai dari template:** Tentang Kami, Jadwal & Lokasi, Kegiatan, Pelayanan Anak/Pemuda, Galeri, Halaman Kosong — sudah berisi contoh.
+2. **Mulai dari template:** Halaman baru, Tentang Kami, Jadwal & Lokasi, Pelayanan Anak — sudah berisi contoh (Kegiatan, Pemuda, Galeri belum).
 3. **Edit langsung di pratinjau:** klik teks → ketik; klik gambar → "Ganti foto" (galeri/kamera, otomatis dikompres & dipotong).
 4. **Tombol besar & sedikit:** Tambah bagian · ⬆⬇ Pindah (drag hanya tambahan untuk desktop) · Sembunyikan · Hapus (bisa dibatalkan).
 5. **Aman dari salah klik:** simpan otomatis sebagai draf, tombol "Terbitkan" terpisah, riwayat versi, batal/ulang.
@@ -141,7 +141,7 @@ Berlaku untuk halaman tambahan (`spec.md` §4.1). Untuk v1 (D-26) yang dikerjaka
 
 - **Mockup v1** (17 Des 2026, kanvas: https://claude.ai/artifact/DUQxhjRZYwn9NgpDkzTaab): status & peta layar, beranda publik (HP), ajukan pelayanan (HP, interaktif), warta 9:16, masuk pengurus, beranda pengurus, susun halaman (interaktif), pilih warna (6 preset, interaktif). Masuk & beranda pengurus = target restyle dari kode yang sudah ada.
 - Nilai warna 6 preset (kertas, krem, utama, utama tua, aksen, tinta, teks tombol) ada di artboard "Pilih warna"; jadikan sumber `src/lib/theme` saat mengerjakan token.
-- Belum: kalender, family tree, penatalayanan; skala 50–900 tiap preset dibangkitkan mesin tema.
+- Kalender, family tree, dan penatalayanan tidak punya artboard; dibuat dengan token dan kerangka yang sama. Skala 50–900 tiap preset dibangkitkan mesin tema.
 
 ## 8. Kesesuaian dengan kanvas v2 (Fase 9, aturan: 1:1, tanpa beda)
 
