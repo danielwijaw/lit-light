@@ -210,6 +210,21 @@ Pencari komsel dengan geolokasi · info Sekolah Minggu untuk orang tua · catat 
 
 **Sengaja tidak dibuat:** prayer wall publik & chat (privasi, moderasi), gamifikasi/streak, pembayaran online, check-in anak, lirik lagu (hak cipta), direktori lintas instalasi (nanti, bila ada adopsi).
 
+### 4.17 Akun pengurus (Fase 10, usulan D-70)
+- Admin Gereja membuat akun pengurus di `/admin/pengurus`: nama pengguna + sandi sementara; peran diberikan lewat layar peran. Tanpa email/WhatsApp/OTP.
+- Pengguna wajib mengganti sandi saat masuk pertama dan bisa menggantinya sendiri. Lupa sandi → Admin Gereja mereset (sandi sementara baru). Admin Gereja terakhir yang lupa → `pnpm db:reset-admin` di server.
+- Sandi min. 8 karakter, sandi umum ditolak, percobaan masuk dibatasi; akun bisa dinonaktifkan (sesi dicabut). MFA tetap dianjurkan.
+
+### 4.18 Notifikasi internal pengurus (Fase 10, usulan D-71)
+- Lonceng + daftar di `/admin`, dibatasi cabang dan izin penerima; tandai dibaca. Push ke perangkat pengurus yang berlangganan (terikat akun; terpisah dari langganan publik §4.10). Isi generik tanpa data pribadi; jam tenang hanya untuk push.
+- Pemicu: pengajuan layanan baru, usulan rekening/QRIS menunggu persetujuan, jemaat belum konfirmasi jadwal (koordinator), gambar akan dihapus (§4.19), sandi akun direset.
+
+### 4.19 Kebersihan media (Fase 13, usulan D-75)
+- Tiap 3 hari: berkas di `media` yang tak dirujuk di mana pun dan berumur >3 hari ditandai hapus; Admin Gereja diberi notifikasi berisi daftar + tautan unduh manual sebagai cadangan; 3 hari kemudian yang masih tak terpakai dihapus dari penyimpanan, yang dipakai lagi dipulihkan. Daftar tempat gambar dipakai ada di satu modul dan dijaga tes agar slot baru ikut.
+
+### 4.20 Surat dan piagam (Fase 14, usulan D-74)
+- Dari pengajuan layanan Selesai atau data jemaat, pengurus mencetak surat/piagam (baptis, sidi, nikah, penyerahan anak) lewat tampilan cetak peramban. v1: satu format bawaan; lalu template tersimpan dengan versi (Baptis v1/v2, Nikah v1/v2) yang bisa disalin dan disesuaikan (teks dengan penanda data, kertas, logo, penandatangan). Data pribadi: hanya pengurus berizin, tanpa cache, audit hanya id.
+
 ---
 
 ## 5. Stack
