@@ -3,6 +3,7 @@
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import { createRequest, getType } from '@/lib/data/services'
+import { notifyStaff } from '@/lib/notifications/notify'
 import { getPrimaryBranchId } from '@/lib/data/weeks'
 import { requestFromForm } from '@/lib/services/schema'
 
@@ -18,10 +19,12 @@ export async function submitRequestAction(formData: FormData) {
   if (!branchId) redirect(`${back}&galat=layanan`)
   const type = await getType(branchId, id.data)
   if (!type || !type.active) redirect('/ajukan')
-  const parsed = requestFromForm(formData, type.questions)
+  const parsed = requestFromForm(formData, type.questions, type.kind)
   if (!parsed.success) redirect(`${back}&galat=isian`)
 
   const r = await createRequest(branchId, type.id, parsed.data)
   if (r.status !== 'ok') redirect(r.status === 'throttled' ? `${back}&galat=ramai` : '/ajukan')
+  // Jenis saja, tanpa isi pengajuan; gagal mengirim tak menggagalkan pengajuan.
+  await notifyStaff({ kind: 'pengajuan', branchId })
   redirect(`/ajukan/status/${r.token}?baru=1`)
 }

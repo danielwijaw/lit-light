@@ -244,6 +244,46 @@ describe('halaman peran & tim', () => {
     m.listPool.mockResolvedValue({})
     expect(await peran()).toContain('Tim belum diisi')
   })
+  it('peringatan satu rumah tangga: ringkasan bulan, penanda di hari itu, dan petunjuk di pilihan; tidak menolak', async () => {
+    const H = { id: 'h1', name: 'Santoso', address: '' }
+    listAllMembers.mockResolvedValue([
+      { id: P, fullName: 'Budi Santoso', household: H },
+      { id: 'p2', fullName: 'Ani Wijaya', household: H },
+      { id: 'p3', fullName: 'Citra Lain', household: null },
+    ])
+    m.listRoles.mockResolvedValue([{ id: R, name: 'Singer', headcount: 3 }])
+    m.listPool.mockResolvedValue({ [R]: [P, 'p2', 'p3'] })
+    const day = [{ id: A, roleId: R, memberId: P, serviceDate: '2026-12-20', status: 'pending' }]
+    m.listAssignments.mockResolvedValue(day)
+    // belum bentrok: hanya petunjuk di pilihan untuk anggota serumah
+    m.listAssignmentsRange.mockResolvedValue(day)
+    const before = await jadwal({ tanggal: '2026-12-20' })
+    expect(before).not.toContain('satu rumah tangga bertugas bersamaan')
+    expect(before).toContain('Ani Wijaya (serumah dengan Budi Santoso yang sudah bertugas)')
+    expect(before).toContain('<option value="p3">Citra Lain</option>')
+    // bentrok di hari lain pada bulan itu muncul di ringkasan, bukan di penanda hari ini
+    const other = {
+      id: 'x',
+      roleId: R,
+      memberId: 'p2',
+      serviceDate: '2026-12-27',
+      status: 'pending',
+    }
+    const other2 = { ...other, id: 'y', memberId: P }
+    m.listAssignmentsRange.mockResolvedValue([...day, other, other2])
+    const month = await jadwal({ tanggal: '2026-12-20' })
+    expect(m.listAssignmentsRange).toHaveBeenLastCalledWith('b1', '2026-12-01', '2026-12-31')
+    expect(month).toContain('satu rumah tangga bertugas bersamaan')
+    expect(month).toContain('tanggal=2026-12-27')
+    expect(month).not.toContain('yang juga bertugas hari ini')
+    // bentrok di hari yang dibuka: penanda di baris penugasan
+    const both = [...day, { ...day[0]!, id: 'z', memberId: 'p2' }]
+    m.listAssignments.mockResolvedValue(both)
+    m.listAssignmentsRange.mockResolvedValue(both)
+    const today = await jadwal({ tanggal: '2026-12-20' })
+    expect(today).toContain('serumah dengan Ani Wijaya yang juga bertugas hari ini')
+    expect(today).toContain('serumah dengan Budi Santoso yang juga bertugas hari ini')
+  })
   it('tanpa izin/sesi', async () => {
     getGrants.mockResolvedValue([{ role: 'treasurer', branchId: 'b1' }])
     expect(await peran()).toContain('belum diizinkan')

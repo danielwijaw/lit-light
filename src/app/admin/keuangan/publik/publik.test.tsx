@@ -35,6 +35,10 @@ vi.mock('@/lib/media/upload', async (orig) => ({
   ...(await orig<typeof import('@/lib/media/upload')>()),
   uploadImage: (...a: unknown[]) => uploadImage(...a),
 }))
+const notifyStaff = vi.fn()
+vi.mock('@/lib/notifications/notify', () => ({
+  notifyStaff: (...a: unknown[]) => notifyStaff(...a),
+}))
 vi.mock('next/cache', () => ({ updateTag: (t: string) => updateTag(t) }))
 vi.mock('@/lib/data/giving', () =>
   Object.fromEntries(Object.entries(g).map(([k, fn]) => [k, (...a: unknown[]) => fn(...a)])),
@@ -218,6 +222,13 @@ describe('aksi halaman publik', () => {
     const e = recordAudit.mock.calls[0][0]
     expect(e).toMatchObject({ action: 'giving.channel_proposed', details: { change: 'add' } })
     expect(JSON.stringify(e)).not.toContain('123456789')
+    // admin kedua diberi tahu; pengaju sendiri dikecualikan; tanpa nomor rekening
+    expect(notifyStaff).toHaveBeenCalledWith({
+      kind: 'usulan_rekening',
+      branchId: 'b1',
+      exceptUserId: 'u1',
+    })
+    expect(JSON.stringify(notifyStaff.mock.calls)).not.toContain('123456789')
     await expect(proposeChannelAction(form({ aksi: 'replace', id: ID, ...ch }))).rejects.toThrow(
       'ok=ajukan',
     )
@@ -285,6 +296,11 @@ describe('aksi QRIS', () => {
     const e = recordAudit.mock.calls[0][0]
     expect(e).toMatchObject({ action: 'giving.qris_proposed', details: { change: 'set' } })
     expect(JSON.stringify(e)).not.toContain('GKI')
+    expect(notifyStaff).toHaveBeenCalledWith({
+      kind: 'usulan_qris',
+      branchId: 'b1',
+      exceptUserId: 'u1',
+    })
   })
   it('menolak teks rusak dengan alasan; hapus; tak ada QRIS', async () => {
     await expect(proposeQrisAction(form({ payload: 'ngawur' }))).rejects.toThrow(

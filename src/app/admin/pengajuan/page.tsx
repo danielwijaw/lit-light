@@ -5,6 +5,7 @@ import { can } from '@/lib/auth/permissions'
 import { getSession } from '@/lib/auth/session'
 import { getGrants } from '@/lib/data/grants'
 import { searchMembers } from '@/lib/data/members'
+import { childPreview } from '@/lib/data/service-child'
 import { listRequests } from '@/lib/data/services'
 import {
   isClosed,
@@ -13,7 +14,12 @@ import {
   NEXT_STATUS,
   STATUS_LABELS,
 } from '@/lib/services/schema'
-import { linkRequestMemberAction, saveRequestNotesAction, setRequestStatusAction } from './actions'
+import {
+  addChildAction,
+  linkRequestMemberAction,
+  saveRequestNotesAction,
+  setRequestStatusAction,
+} from './actions'
 
 // Memuat data pemohon: per permintaan, tanpa cache bersama.
 export const instant = false
@@ -22,11 +28,14 @@ const GALAT: Record<string, string> = {
   izin: 'Peran Anda belum diizinkan mengelola pengajuan layanan.',
   isian: 'Perubahan tidak dapat diproses.',
   tanggal: 'Status "Dijadwalkan" wajib memakai tanggal.',
+  anak: 'Anak belum bisa ditambahkan. Pastikan pengajuan Selesai dan orang tua sudah tertaut ke jemaat.',
 }
 const OK: Record<string, string> = {
   jemaat: 'Selesai. Tanggalnya sudah dicatat di data jemaat.',
   sudahada: 'Selesai. Data jemaat sudah punya tanggal itu, jadi tidak diubah.',
   selesai: 'Selesai.',
+  anak: 'Anak sudah ditambahkan ke family tree orang tuanya.',
+  anakada: 'Anak itu sudah ada di family tree, jadi tidak ditambahkan lagi.',
 }
 const WAKTU = new Intl.DateTimeFormat('id-ID', {
   timeZone: 'Asia/Jakarta',
@@ -54,6 +63,14 @@ export default async function AntreanPengajuan({
   }
   const { galat, ok, req, cari } = await searchParams
   const items = await listRequests(branchId)
+  // Pratinjau anak (D-73) hanya untuk pengajuan jenis anak yang sudah Selesai.
+  const previews = new Map(
+    await Promise.all(
+      items
+        .filter((r) => r.kind === 'anak' && r.status === 'selesai')
+        .map(async (r) => [r.id, await childPreview(branchId, r.id)] as const),
+    ),
+  )
   const found =
     req && cari && cari.trim().length >= 2 ? await searchMembers(branchId, cari.trim()) : []
 
@@ -108,12 +125,54 @@ export default async function AntreanPengajuan({
                 </p>
               ))}
               {r.details && <p>{r.details}</p>}
+              {r.child && (
+                <p>
+                  <span className="text-sm">Data anak</span>
+                  <br />
+                  {r.child.name} · lahir {r.child.bornOn}
+                </p>
+              )}
+              {(() => {
+                const p = previews.get(r.id)
+                if (!p || p.state === 'not_applicable' || p.state === 'not_done') return null
+                if (p.state === 'no_parent')
+                  return (
+                    <p role="note" className="rounded-xl bg-amber-100 p-3 text-amber-900">
+                      Anak belum bisa masuk family tree: tautkan pemohon ke jemaat (orang tuanya)
+                      dulu, lalu buka pengajuan ini lagi.
+                    </p>
+                  )
+                if (!('childName' in p)) return null
+                if (p.state === 'exists')
+                  return <p role="note">Anak ini sudah ada di family tree {p.parentName}.</p>
+                return (
+                  <form
+                    action={addChildAction}
+                    className="flex flex-col gap-2 rounded-xl border border-primary/40 p-3"
+                  >
+                    <input type="hidden" name="id" value={r.id} />
+                    <p>
+                      Pratinjau: tambahkan <strong>{p.childName}</strong> (lahir {p.bornOn}) sebagai
+                      anak kandung <strong>{p.parentName}</strong>
+                      {p.household ? ', serumah dengan orang tuanya' : ''}. Tanpa nomor kontak.
+                    </p>
+                    <button
+                      type="submit"
+                      className="min-h-12 self-start rounded-xl bg-primary px-6 text-on-primary"
+                    >
+                      Tambahkan ke family tree
+                    </button>
+                  </form>
+                )
+              })()}
               {r.kind !== 'lainnya' && !isClosed(r.status) && (
                 <div className="flex flex-col gap-2">
                   <p className="text-sm">
                     {r.memberId
-                      ? `Tertaut ke jemaat. ${KIND_LABELS[r.kind]} saat selesai.`
-                      : `Tautkan ke jemaat agar saat selesai: ${KIND_LABELS[r.kind].toLowerCase()}.`}
+                      ? r.kind === 'anak'
+                        ? 'Tertaut ke jemaat (orang tua). Setelah Selesai, pratinjau anak muncul di sini.'
+                        : `Tertaut ke jemaat. ${KIND_LABELS[r.kind]} saat selesai.`
+                      : `Tautkan ke jemaat (orang tua) agar saat selesai: ${KIND_LABELS[r.kind].toLowerCase()}.`}
                   </p>
                   {r.memberId ? (
                     <form action={linkRequestMemberAction}>

@@ -119,6 +119,34 @@ describe('requestFromForm', () => {
   })
 })
 
+describe('requestFromForm: jenis anak (D-73)', () => {
+  const qs = ['Nama ayah dan ibu']
+  const ok = {
+    applicantName: 'Budi',
+    wa: '0812 3456 7890',
+    a0: 'Budi dan Ani',
+    consent: 'on',
+    childName: '  Eka Putra ',
+    childBornOn: '2024-03-09',
+  }
+  it('nama + tanggal lahir anak wajib dan ikut tersimpan; jenis lain mengabaikannya', () => {
+    const r = requestFromForm(form(ok), qs, 'anak')
+    expect(r.success && r.data.child).toEqual({ name: 'Eka Putra', bornOn: '2024-03-09' })
+    const other = requestFromForm(form(ok), qs, 'baptis')
+    expect(other.success && other.data.child).toBeNull()
+  })
+  it('menolak: nama/tanggal kosong, tanggal di masa depan atau rusak, nomor KTP di nama', () => {
+    for (const bad of [
+      { childName: '' },
+      { childBornOn: '' },
+      { childBornOn: '2999-01-01' },
+      { childBornOn: 'kemarin' },
+      { childName: '3201123456789012' },
+    ])
+      expect(requestFromForm(form({ ...ok, ...bad }), qs, 'anak').success).toBe(false)
+  })
+})
+
 describe('lead time dan jenis catatan', () => {
   it('tanggal harapan sebelum batas lead time ditandai', () => {
     expect(leadTimeShort('2027-01-05', '2026-12-17T03:00:00Z', 30)).toBe(true)

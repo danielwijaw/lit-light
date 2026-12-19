@@ -19,6 +19,7 @@ const sv = {
   linkRequestMember: vi.fn(),
 }
 const searchMembers = vi.fn()
+const child = vi.hoisted(() => ({ childPreview: vi.fn(), addChildFromRequest: vi.fn() }))
 const getMember = vi.fn()
 vi.mock('@/lib/auth/session', () => ({ getSession: () => getSession() }))
 vi.mock('@/lib/data/grants', () => ({ getGrants: () => getGrants() }))
@@ -35,6 +36,10 @@ vi.mock('@/lib/data/services', () => ({
   seedDefaultTypes: (...a: unknown[]) => sv.seedDefaultTypes(...a),
   applyCompletion: (...a: unknown[]) => sv.applyCompletion(...a),
   linkRequestMember: (...a: unknown[]) => sv.linkRequestMember(...a),
+}))
+vi.mock('@/lib/data/service-child', () => ({
+  childPreview: (...a: unknown[]) => child.childPreview(...a),
+  addChildFromRequest: (...a: unknown[]) => child.addChildFromRequest(...a),
 }))
 vi.mock('@/lib/data/members', () => ({
   searchMembers: (...a: unknown[]) => searchMembers(...a),
@@ -59,7 +64,12 @@ import {
   updateTypeAction,
 } from '../layanan/actions'
 import JenisLayanan from '../layanan/page'
-import { linkRequestMemberAction, saveRequestNotesAction, setRequestStatusAction } from './actions'
+import {
+  addChildAction,
+  linkRequestMemberAction,
+  saveRequestNotesAction,
+  setRequestStatusAction,
+} from './actions'
 import AntreanPengajuan from './page'
 
 const ID = '11111111-1111-4111-8111-111111111111'
@@ -93,6 +103,7 @@ const req = (o = {}) => ({
   kind: 'baptis',
   leadDays: 30,
   memberId: null,
+  child: null,
   createdAt: '2026-12-17T03:00:00.000Z',
   ...o,
 })
@@ -114,6 +125,8 @@ beforeEach(() => {
   sv.seedDefaultTypes.mockResolvedValue(8)
   sv.applyCompletion.mockResolvedValue('none')
   sv.linkRequestMember.mockResolvedValue(true)
+  child.childPreview.mockReset().mockResolvedValue({ state: 'not_applicable' })
+  child.addChildFromRequest.mockReset()
   searchMembers.mockReset().mockResolvedValue([])
   getMember.mockReset().mockResolvedValue({ id: 'm' })
 })
@@ -370,5 +383,90 @@ describe('jenis layanan admin', () => {
     getSession.mockResolvedValue({ user: { id: 'u1' } })
     getGrants.mockResolvedValue([])
     expect(await render()).toContain('belum diizinkan')
+  })
+})
+
+describe('anak dari pengajuan (D-73)', () => {
+  const render = async (q = {}) =>
+    renderToStaticMarkup(await AntreanPengajuan({ searchParams: Promise.resolve(q) }))
+  const done = (o = {}) =>
+    req({
+      kind: 'anak',
+      status: 'selesai',
+      memberId: 'm1',
+      child: { name: 'Eka Putra', bornOn: '2024-03-09' },
+      ...o,
+    })
+  const detail = {
+    childName: 'Eka Putra',
+    bornOn: '2024-03-09',
+    parentName: 'Andi',
+    household: true,
+  }
+
+  it('aksi: audit hanya id; ada → pesan; belum siap → galat; tanpa isi anak di audit', async () => {
+    child.addChildFromRequest.mockResolvedValue('ok')
+    await expect(addChildAction(form({ id: ID }))).rejects.toThrow(
+      'REDIRECT:/admin/pengajuan?ok=anak',
+    )
+    expect(child.addChildFromRequest).toHaveBeenCalledWith('b1', ID)
+    expect(recordAudit).toHaveBeenCalledWith({
+      actorUserId: 'u1',
+      action: 'service.child_added',
+      targetType: 'service_request',
+      targetId: ID,
+      branchId: 'b1',
+    })
+    recordAudit.mockClear()
+    child.addChildFromRequest.mockResolvedValue('exists')
+    await expect(addChildAction(form({ id: ID }))).rejects.toThrow('ok=anakada')
+    for (const r of ['not_ready', 'failed']) {
+      child.addChildFromRequest.mockResolvedValue(r)
+      await expect(addChildAction(form({ id: ID }))).rejects.toThrow('galat=anak')
+    }
+    await expect(addChildAction(form({ id: 'x' }))).rejects.toThrow('galat=isian')
+    expect(recordAudit).not.toHaveBeenCalled()
+    authorize.mockRejectedValue(new ForbiddenError('service_request.manage'))
+    await expect(addChildAction(form({ id: ID }))).rejects.toThrow('galat=izin')
+  })
+
+  it('halaman: data anak + pratinjau siap dengan tombol; sudah ada; tanpa orang tua; pesan', async () => {
+    sv.listRequests.mockResolvedValue([done()])
+    child.childPreview.mockResolvedValue({ state: 'ready', ...detail })
+    const ready = await render()
+    expect(child.childPreview).toHaveBeenCalledWith('b1', ID)
+    expect(ready).toContain('Eka Putra · lahir 2024-03-09')
+    expect(ready).toContain('Tambahkan ke family tree')
+    expect(ready).toContain('serumah dengan orang tuanya')
+    expect(ready).toContain('Tanpa nomor kontak')
+
+    child.childPreview.mockResolvedValue({ state: 'exists', ...detail })
+    const exists = await render()
+    expect(exists).toContain('sudah ada di family tree Andi')
+    expect(exists).not.toContain('Tambahkan ke family tree')
+
+    child.childPreview.mockResolvedValue({ state: 'no_parent' })
+    expect(await render()).toContain('tautkan pemohon ke jemaat')
+
+    child.childPreview.mockResolvedValue({ state: 'ready', ...detail, household: false })
+    expect(await render()).not.toContain('serumah dengan orang tuanya')
+
+    expect(await render({ ok: 'anak' })).toContain('Anak sudah ditambahkan')
+    expect(await render({ ok: 'anakada' })).toContain('tidak ditambahkan lagi')
+    expect(await render({ galat: 'anak' })).toContain('Anak belum bisa ditambahkan')
+  })
+
+  it('pengajuan anak yang belum Selesai tidak dipratinjau; petunjuk tautan khusus orang tua', async () => {
+    sv.listRequests.mockResolvedValue([
+      done({ status: 'dijadwalkan' }),
+      done({ id: 'x', status: 'diajukan', memberId: null }),
+    ])
+    const html = await render()
+    expect(child.childPreview).not.toHaveBeenCalled()
+    expect(html).toContain('pratinjau anak muncul di sini')
+    expect(html).toContain('Tautkan ke jemaat (orang tua)')
+    child.childPreview.mockResolvedValue({ state: 'not_done' })
+    sv.listRequests.mockResolvedValue([done({ memberId: null, child: null })])
+    expect(await render()).not.toContain('Tambahkan ke family tree')
   })
 })

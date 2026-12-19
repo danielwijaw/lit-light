@@ -122,6 +122,18 @@ export async function Ajukan({ jenis, galat }: { jenis?: string; galat?: string 
                 className={input}
               />
             </label>
+            {type.kind === 'anak' && (
+              <>
+                <label className="font-semibold">
+                  Nama lengkap anak
+                  <input name="childName" required maxLength={120} className={input} />
+                </label>
+                <label className="font-semibold">
+                  Tanggal lahir anak
+                  <input name="childBornOn" type="date" required className={input} />
+                </label>
+              </>
+            )}
             {type.questions.map((q, i) => (
               <label key={q} className="font-semibold">
                 {q}

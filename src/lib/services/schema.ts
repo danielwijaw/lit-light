@@ -26,14 +26,16 @@ export const NEXT_STATUS: Record<RequestStatus, readonly RequestStatus[]> = {
   ditolak: [],
 }
 /** Jenis catatan: bila pengajuan selesai dan ditautkan ke jemaat, tanggal ini diisi di data jemaat. */
-export const TYPE_KINDS = ['lainnya', 'baptis', 'sidi', 'nikah'] as const
+export const TYPE_KINDS = ['lainnya', 'baptis', 'sidi', 'nikah', 'anak'] as const
 export type TypeKind = (typeof TYPE_KINDS)[number]
 export const KIND_LABELS: Record<TypeKind, string> = {
   lainnya: 'Tidak mengubah data jemaat',
   baptis: 'Mengisi tanggal baptis',
   sidi: 'Mengisi tanggal sidi',
   nikah: 'Mengisi tanggal nikah',
+  anak: 'Menambahkan anak ke family tree',
 }
+/** Jenis yang mengisi satu tanggal di data jemaat; `anak` memakai alur pratinjau tersendiri (D-73). */
 export const KIND_FIELD = { baptis: 'baptizedOn', sidi: 'sidiOn', nikah: 'marriedOn' } as const
 
 /** Pengajuan yang tanggal harapannya kurang dari lead time sejak diajukan. */
@@ -99,13 +101,17 @@ export type RequestInput = {
   details: string
   answers: { q: string; a: string }[]
   preferredDate: string | null
+  /** Hanya untuk jenis `anak`: nama + tanggal lahir (tanpa kontak). */
+  child?: { name: string; bornOn: string } | null
 }
 
 /** Formulir publik untuk satu jenis layanan; jumlah jawaban mengikuti pertanyaan jenis itu. */
 export function requestFromForm(
   fd: FormData,
   questions: readonly string[],
+  kind: TypeKind = 'lainnya',
 ): { success: true; data: RequestInput } | { success: false } {
+  const wantsChild = kind === 'anak'
   const schema = z.object({
     applicantName: z.string().trim().min(1).max(80),
     wa: z
@@ -119,6 +125,10 @@ export function requestFromForm(
     details: free(1000),
     answers: z.array(free(300)).length(questions.length),
     preferredDate: z.union([z.literal(''), ymd]).transform((v) => v || null),
+    childName: wantsChild ? free(120).pipe(z.string().min(1)) : z.literal(''),
+    childBornOn: wantsChild
+      ? ymd.refine((d) => d <= new Date().toISOString().slice(0, 10))
+      : z.literal(''),
     consent: z.literal(true),
   })
   const r = schema.safeParse({
@@ -127,6 +137,8 @@ export function requestFromForm(
     details: fd.get('details') ?? '',
     answers: questions.map((_, i) => fd.get(`a${i}`) ?? ''),
     preferredDate: fd.get('preferredDate') ?? '',
+    childName: wantsChild ? (fd.get('childName') ?? '') : '',
+    childBornOn: wantsChild ? (fd.get('childBornOn') ?? '') : '',
     consent: fd.get('consent') === 'on',
   })
   if (!r.success) return { success: false }
@@ -139,6 +151,7 @@ export function requestFromForm(
       details,
       answers: questions.map((q, i) => ({ q, a: answers[i] })),
       preferredDate,
+      child: wantsChild ? { name: r.data.childName, bornOn: r.data.childBornOn } : null,
     },
   }
 }
@@ -152,11 +165,11 @@ export const statusInputSchema = z.object({
 export const DEFAULT_TYPES: TypeInput[] = [
   {
     name: 'Penyerahan Anak',
-    kind: 'lainnya',
+    kind: 'anak',
     description: 'Mempersembahkan anak kepada Tuhan di hadapan jemaat.',
     leadDays: 14,
     checklist: ['Orang tua jemaat/simpatisan', 'Akta kelahiran anak (dilihat, tidak diunggah)'],
-    questions: ['Nama anak dan tanggal lahir', 'Nama ayah dan ibu'],
+    questions: ['Nama ayah dan ibu'],
   },
   {
     name: 'Baptis Anak',

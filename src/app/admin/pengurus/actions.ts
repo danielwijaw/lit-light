@@ -7,6 +7,7 @@ import { authorize, ForbiddenError } from '@/lib/auth/authorize'
 import { usernameSchema } from '@/lib/auth/passwords'
 import { recordAudit } from '@/lib/data/audit'
 import { createStaffAccount, resetStaffPassword, setStaffDisabled } from '@/lib/data/staff-accounts'
+import { notifyStaff } from '@/lib/notifications/notify'
 
 const BASE = '/admin/pengurus'
 
@@ -74,6 +75,7 @@ export async function resetStaffPasswordAction(
     targetType: 'user',
     targetId: id.data,
   })
+  await notifyStaff({ kind: 'sandi_direset', branchId: null, toUserId: id.data })
   revalidatePath(BASE)
   return { status: 'direset', password: result.password }
 }

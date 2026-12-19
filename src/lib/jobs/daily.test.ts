@@ -47,6 +47,7 @@ describe('runDaily', () => {
       guestsPurged: 1,
       prayerPurged: 1,
       requestsPurged: 0,
+      notificationsPurged: 0,
       devotionalPush: 'sent',
       rosterReminders: 0,
     })

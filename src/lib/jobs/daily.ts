@@ -3,6 +3,7 @@ import { listPublishedDevotionals } from '@/lib/data/devotionals'
 import { purgeExpiredGuests } from '@/lib/data/guests'
 import { purgeExpiredPrayer } from '@/lib/data/prayer'
 import { purgeExpiredRequests } from '@/lib/data/services'
+import { purgeOldNotifications } from '@/lib/data/staff-notifications'
 import { getPrimaryBranchId } from '@/lib/data/weeks'
 import { sendRosterReminders } from '@/lib/push/reminders'
 import { notifyTopic } from '@/lib/push/send'
@@ -12,6 +13,7 @@ export type DailyResult = {
   guestsPurged: number
   prayerPurged: number
   requestsPurged: number
+  notificationsPurged: number
   devotionalPush: string
   rosterReminders: number
 }
@@ -57,5 +59,14 @@ export async function runDaily(now = new Date()): Promise<DailyResult> {
     }
   }
   const rosterReminders = await sendRosterReminders(now)
-  return { guestsPurged, prayerPurged, requestsPurged, devotionalPush, rosterReminders }
+  // Notifikasi pengurus lewat 90 hari dibuang (isinya generik; ini hanya merapikan daftar).
+  const notificationsPurged = await purgeOldNotifications(now)
+  return {
+    guestsPurged,
+    prayerPurged,
+    requestsPurged,
+    notificationsPurged,
+    devotionalPush,
+    rosterReminders,
+  }
 }

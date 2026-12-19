@@ -43,6 +43,7 @@ export type RequestRow = {
   kind: TypeKind
   leadDays: number
   memberId: string | null
+  child: { name: string; bornOn: string } | null
   createdAt: string
 }
 export type PublicStatus = {
@@ -101,10 +102,12 @@ const toRequest = (x: Record<string, unknown>): RequestRow => ({
   kind: String(x.kind) as TypeKind,
   leadDays: Number(x.lead_days),
   memberId: x.member_id ? String(x.member_id) : null,
+  child: x.child_name ? { name: String(x.child_name), bornOn: dateText(x.child_born_on) } : null,
   createdAt: iso(x.created_at),
 })
 const REQ_COLS = `id, type_id, type_name, applicant_name, wa, details, answers, preferred_date::text AS preferred_date,
-  status, scheduled_on::text AS scheduled_on, note, checklist, checked, kind, lead_days, member_id, created_at`
+  status, scheduled_on::text AS scheduled_on, note, checklist, checked, kind, lead_days, member_id,
+  child_name, child_born_on::text AS child_born_on, created_at`
 const strip = (r: MockRequest): RequestRow => ({
   id: r.id,
   typeId: r.typeId,
@@ -122,6 +125,7 @@ const strip = (r: MockRequest): RequestRow => ({
   kind: r.kind,
   leadDays: r.leadDays,
   memberId: r.memberId,
+  child: r.child,
   createdAt: r.createdAt,
 })
 const plainType = (t: MockType): ServiceType => ({
@@ -314,6 +318,7 @@ export async function createRequest(
       kind: type.kind,
       leadDays: type.leadDays,
       memberId: null,
+      child: type.kind === 'anak' ? (input.child ?? null) : null,
       createdAt: now.toISOString(),
       tokenHash,
       purgeAfter: purgeAfter.getTime(),
@@ -328,8 +333,9 @@ export async function createRequest(
   if (Number(recent.rows[0].n) >= REQUEST_THROTTLE_PER_MINUTE) return { status: 'throttled' }
   await pg.query(
     `INSERT INTO service_requests (branch_id, type_id, type_name, applicant_name, wa, details, answers, preferred_date,
-       checklist, token_hash, consent_at, created_at, updated_at, purge_after, kind, lead_days)
-     VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9::text[], $10, $11, $11, $11, $12, $13, $14)`,
+       checklist, token_hash, consent_at, created_at, updated_at, purge_after, kind, lead_days,
+       child_name, child_born_on)
+     VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9::text[], $10, $11, $11, $11, $12, $13, $14, $15, $16)`,
     [
       branchId,
       typeId,
@@ -345,6 +351,8 @@ export async function createRequest(
       purgeAfter.toISOString(),
       type.kind,
       type.leadDays,
+      type.kind === 'anak' ? (input.child?.name ?? null) : null,
+      type.kind === 'anak' ? (input.child?.bornOn ?? null) : null,
     ],
   )
   return { status: 'ok', token }
@@ -459,7 +467,8 @@ export async function applyCompletion(
   now = new Date(),
 ): Promise<Applied> {
   const r = await getRequest(branchId, id)
-  if (!r || r.status !== 'selesai' || !r.memberId || r.kind === 'lainnya') return 'none'
+  if (!r || r.status !== 'selesai' || !r.memberId || r.kind === 'lainnya' || r.kind === 'anak')
+    return 'none'
   const date = r.scheduledOn ?? now.toISOString().slice(0, 10)
   const res = await setMemberMilestone(branchId, r.memberId, KIND_FIELD[r.kind], date)
   return res === 'ok' ? 'filled' : res === 'already' ? 'already' : 'none'

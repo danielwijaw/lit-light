@@ -6,7 +6,8 @@ import { getSession } from '@/lib/auth/session'
 import { getGrants } from '@/lib/data/grants'
 import { blockedOn } from '@/lib/data/devices'
 import { listAllMembers } from '@/lib/data/members'
-import { listAssignments, listPool, listRoles } from '@/lib/data/ministry'
+import { listAssignments, listAssignmentsRange, listPool, listRoles } from '@/lib/data/ministry'
+import { householdClashes, householdMatesOnDay, monthBounds } from '@/lib/ministry/household'
 import { ASSIGNMENT_LABELS, nextSunday, shiftDays, ymd } from '@/lib/ministry/schema'
 import { jakartaDate } from '@/lib/weeks/content'
 import { assignAction, generateAction, unassignAction } from './actions'
@@ -58,13 +59,25 @@ export default async function JadwalPelayan({
   const q = await searchParams
   const parsed = ymd.safeParse(q.tanggal)
   const date = parsed.success ? parsed.data : nextSunday(jakartaDate(new Date()))
-  const [roles, pool, assignments, members] = await Promise.all([
+  const bounds = monthBounds(date.slice(0, 7))
+  const [roles, pool, assignments, members, monthAssignments] = await Promise.all([
     listRoles(branchId),
     listPool(branchId),
     listAssignments(branchId, date),
     listAllMembers(branchId),
+    listAssignmentsRange(branchId, bounds.from, bounds.to),
   ])
   const name = new Map(members.map((m) => [m.id, m.fullName]))
+  // Peringatan satu rumah tangga (D-72): hanya tanda, jadwal tidak ditolak dan tidak diubah.
+  const householdOf = new Map(
+    members.flatMap((m) => (m.household ? [[m.id, m.household.id] as const] : [])),
+  )
+  const clashes = householdClashes(monthAssignments, householdOf)
+  const clashToday = new Set(
+    clashes.filter((c) => c.serviceDate === date).flatMap((c) => c.memberIds),
+  )
+  const names = (ids: string[]) =>
+    ids.map((id) => name.get(id) ?? 'Anggota (tidak aktif)').join(', ')
   const off = await blockedOn(
     [...new Set([...Object.values(pool).flat(), ...assignments.map((a) => a.memberId)])],
     date,
@@ -116,6 +129,31 @@ export default async function JadwalPelayan({
         <p role="alert" className="rounded-xl bg-red-100 p-4 text-red-900">
           {GALAT[q.galat] ?? 'Terjadi kesalahan.'}
         </p>
+      )}
+      {clashes.length > 0 && (
+        <section
+          aria-labelledby="serumah"
+          role="note"
+          className="flex flex-col gap-2 rounded-2xl border border-accent bg-accent/20 p-4"
+        >
+          <h2 id="serumah" className="text-xl font-semibold">
+            Perhatian: satu rumah tangga bertugas bersamaan
+          </h2>
+          <p>
+            Ini hanya peringatan; jadwal tidak diubah. Ubah bila keluarga itu sebaiknya tidak
+            bertugas di hari yang sama.
+          </p>
+          <ul className="flex flex-col gap-1">
+            {clashes.map((c) => (
+              <li key={`${c.serviceDate}-${c.householdId}`}>
+                <Link className="underline" href={`?tanggal=${c.serviceDate}`}>
+                  {TANGGAL.format(new Date(`${c.serviceDate}T00:00:00Z`))}
+                </Link>
+                : {names(c.memberIds)}
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
       {roles.length > 0 && (
         <section
@@ -181,6 +219,8 @@ export default async function JadwalPelayan({
                       {name.get(a.memberId) ?? 'Anggota (tidak aktif)'} ·{' '}
                       {ASSIGNMENT_LABELS[a.status]}
                       {off.has(a.memberId) && ' · menandai berhalangan di tanggal ini'}
+                      {clashToday.has(a.memberId) &&
+                        ` · Perhatian: serumah dengan ${names(householdMatesOnDay(a.memberId, assignments, householdOf))} yang juga bertugas hari ini`}
                     </span>
                     <form action={unassignAction}>
                       <input type="hidden" name="id" value={a.id} />
@@ -207,6 +247,9 @@ export default async function JadwalPelayan({
                           <option key={id} value={id}>
                             {name.get(id) ?? 'Anggota (tidak aktif)'}
                             {off.has(id) ? ' (berhalangan)' : ''}
+                            {householdMatesOnDay(id, assignments, householdOf).length > 0
+                              ? ` (serumah dengan ${names(householdMatesOnDay(id, assignments, householdOf))} yang sudah bertugas)`
+                              : ''}
                           </option>
                         ))}
                       </select>

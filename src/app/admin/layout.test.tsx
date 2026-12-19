@@ -6,6 +6,10 @@ const getGrants = vi.fn()
 const countNewRequests = vi.fn()
 const countPending = vi.fn()
 vi.mock('@/lib/auth/session', () => ({ getRawSession: () => getSession() }))
+const countUnread = vi.fn()
+vi.mock('@/lib/data/staff-notifications', () => ({
+  countUnread: (...a: unknown[]) => countUnread(...a),
+}))
 vi.mock('@/lib/data/grants', () => ({ getGrants: () => getGrants() }))
 vi.mock('@/lib/data/weeks', () => ({ getPrimaryBranchId: async () => 'b1' }))
 vi.mock('@/lib/data/giving', () => ({ countPending: (...a: unknown[]) => countPending(...a) }))
@@ -32,6 +36,7 @@ beforeEach(() => {
   getGrants.mockReset().mockResolvedValue([{ role: 'church_admin', branchId: null }])
   countNewRequests.mockReset().mockResolvedValue(0)
   countPending.mockReset().mockResolvedValue(0)
+  countUnread.mockReset().mockResolvedValue(0)
 })
 
 describe('/admin layout', () => {
@@ -52,6 +57,12 @@ describe('/admin layout', () => {
     const html = await shell()
     expect(html).toMatch(/Pengajuan<span[^>]*>3</)
     expect(html).toMatch(/Keuangan<span[^>]*>2</)
+  })
+  it('notifikasi belum dibaca tampil sebagai lencana di menu Notifikasi milik akun ini', async () => {
+    countUnread.mockResolvedValue(4)
+    const html = await shell()
+    expect(html).toMatch(/Notifikasi<span[^>]*>4</)
+    expect(countUnread).toHaveBeenCalledWith('u1')
   })
   it('tanpa izin tidak menghitung lencana', async () => {
     getGrants.mockResolvedValue([{ role: 'pastor', branchId: 'b1' }])

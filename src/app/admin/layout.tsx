@@ -4,6 +4,7 @@ import { managedBranchId } from '@/lib/auth/branch'
 import { can } from '@/lib/auth/permissions'
 import { getRawSession } from '@/lib/auth/session'
 import { countPending } from '@/lib/data/giving'
+import { countUnread } from '@/lib/data/staff-notifications'
 import { getGrants } from '@/lib/data/grants'
 import { countNewRequests } from '@/lib/data/services'
 import { AdminNav, type NavGroup } from './AdminNav'
@@ -25,12 +26,19 @@ async function Shell({ children }: { children: ReactNode }) {
   const grants = await getGrants(session.user.id)
   const user = { id: session.user.id, grants }
   const branchId = await managedBranchId(grants)
-  const [newRequests, pendingGiving] = await Promise.all([
+  const [unread, newRequests, pendingGiving] = await Promise.all([
+    countUnread(session.user.id),
     branchId && can(user, 'service_request.manage', branchId) ? countNewRequests(branchId) : 0,
     branchId && can(user, 'giving.approve', branchId) ? countPending(branchId) : 0,
   ])
   const groups: NavGroup[] = [
-    { title: '', items: [{ href: '/admin', label: 'Beranda' }] },
+    {
+      title: '',
+      items: [
+        { href: '/admin', label: 'Beranda' },
+        { href: '/admin/notifikasi', label: 'Notifikasi', badge: unread },
+      ],
+    },
     {
       title: 'Mingguan',
       items: [

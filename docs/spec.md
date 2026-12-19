@@ -138,7 +138,7 @@ Blok dinamis (kalender, warta terbaru, daftar cabang + peta) menyusul; komsel: h
 - Jenis layanan dikonfigurasi admin: nama, deskripsi, lead time minimum, checklist syarat, pertanyaan form, cabang, penanggung jawab. Seed contoh: Penyerahan Anak, Baptis Anak, Baptis Dewasa, Sidi/Katekisasi, Pemberkatan Nikah, Atestasi, Kunjungan/Doa, Kedukaan.
 - Form publik: pemohon + no. WA, detail, pernyataan persetujuan (dari orang tua/wali untuk data anak), anti-spam.
 - Status: `Diajukan → Diverifikasi → Dijadwalkan → Selesai / Ditolak`, catatan internal, pengingat lead time.
-- Selesai → otomatis update data jemaat: tanggal baptis/sidi/nikah sudah (D-53); anak masuk family tree menyusul (Fase 11, D-73). Cetak surat/piagam: §4.20.
+- Selesai → otomatis update data jemaat: tanggal baptis/sidi/nikah sudah (D-53); **anak masuk family tree (D-73, 11b):** jenis layanan berkategori "anak" (contoh Penyerahan Anak) meminta nama + tanggal lahir anak di form (tanpa kontak anak); setelah status Selesai dan pemohon tertaut ke jemaat (orang tuanya), halaman Pengajuan menampilkan **pratinjau**, lalu satu klik membuat anak (serumah dengan orang tua, status cabang sama) + relasi `parent_of` kandung. Idempoten (nama + tanggal lahir sama dilewati); audit hanya id pengajuan. Jenis lama tidak berubah sampai kategorinya diganti di Atur jenis layanan. Cetak surat/piagam: §4.20.
 - Nikah: dokumen fisik (KTP, KK, N1–N4, surat baptis/sidi) hanya dicentang ✔/✘, **tidak diunggah**; opsi pengumuman nikah di warta.
 
 ### 4.5 Kalender & penatalayanan
@@ -146,7 +146,7 @@ Blok dinamis (kalender, warta terbaru, daftar cabang + peta) menyusul; komsel: h
 - **Penatalayanan:**
   - Peran per jenis ibadah (v1, D-47: per cabang, berlaku untuk semua ibadah) (WL, Singer, LCD/Multimedia, Kolektan, Pembaca Ayat, Pendoa Syafaat, Penerima Tamu, Pemain Musik, Pemimpin Doa, …) + jumlah orang.
   - Tim/pool per peran.
-  - Generator jadwal bulanan (D-49): rotasi adil, hormati tanggal berhalangan, batas X kali/bulan. Belum: cegah bentrok jam antar ibadah (ibadah belum dibedakan), peringatan satu rumah tangga (Fase 11, D-72).
+  - Generator jadwal bulanan (D-49): rotasi adil, hormati tanggal berhalangan, batas X kali/bulan. Peringatan satu rumah tangga (D-72, 11a): jadwal menandai anggota serumah yang bertugas di hari yang sama (kotak ringkasan bulan, penanda per penugasan, petunjuk saat memilih), hanya peringatan: tidak menolak dan tidak mengubah hasil susun. Belum: cegah bentrok jam antar ibadah (ibadah belum dibedakan).
   - Konfirmasi/tolak/tukar via perangkat tertaut; tukar disetujui pengurus.
   - Push H-3 & H-1 (sudah); rekap "belum konfirmasi" untuk koordinator ada sebagai halaman rekap, push ke koordinator menyusul (Fase 11).
   - Output publik (sesuai persetujuan) + otomatis ke warta.
@@ -189,7 +189,7 @@ Persembahan adalah hak gereja, tapi isu uang gereja sensitif di Indonesia; prins
 
 Web Push + VAPID; jam tenang 21.00–05.00; pengiriman terjadwal via cron. **Tidak ada topik persembahan/keuangan** (§4.7).
 
-**Status kode:** sudah = renungan harian, pengumuman umum (opsional), jadwal pelayanan H-3/H-1. Belum = Minggu Ini/warta terbit, ulang tahun keluarga, status pengajuan ke pemohon (kini lewat tombol WhatsApp, D-53), dan seluruh baris Pengurus (menunggu §4.18, Fase 10).
+**Status kode:** sudah = renungan harian, pengumuman umum (opsional), jadwal pelayanan H-3/H-1. Belum = Minggu Ini/warta terbit, ulang tahun keluarga, status pengajuan ke pemohon (kini lewat tombol WhatsApp, D-53). Baris Pengurus: sudah = pengajuan baru, usulan rekening/QRIS, sandi direset (§4.18, 10b); belum = belum konfirmasi (11c), kartu tamu baru, permohonan doa baru.
 
 ### 4.11 Pertama kali datang & kartu tamu
 - Halaman `/pertama-kali` (tautan menonjol di beranda): lima tanya-jawab (gaya + lama ibadah, pakaian, anak, parkir & akses, perlu memberi persembahan?) dan kontak WA penyambut (nama penyambut dari profil gereja). Bahasa dan "saat Anda tiba" tetap disimpan tetapi tidak ditampilkan (9e). Diisi Admin Gereja di `/admin/sambutan` (D-67): jawaban pendek, WA penyambut, dan satu foto sambutan (deskripsi wajib) yang tampil di antara judul dan tanya-jawab; jawaban yang dikosongkan disembunyikan.
@@ -222,9 +222,10 @@ Pencari komsel dengan geolokasi · info Sekolah Minggu untuk orang tua · catat 
 - Sandi min. 8 karakter, maks. 128; sandi umum, huruf berulang, dan sandi = nama pengguna ditolak. Percobaan masuk: 5 gagal per 15 menit per nama pengguna/email → kunci sementara. Akun bisa dinonaktifkan (sesi dicabut, tak bisa masuk) dan diaktifkan lagi; tak bisa menonaktifkan diri sendiri atau Admin Gereja aktif terakhir. Audit: `staff.created`, `staff.password_reset`, `staff.disabled`, `staff.enabled`, `auth.password_changed`, `auth.login_locked` (hanya id). MFA tetap dianjurkan.
 - **Belum** (menunggu 10b): notifikasi "sandi akun direset" ke pengurus; konfirmasi ulang sandi admin sebelum mereset akun.
 
-### 4.18 Notifikasi internal pengurus (Fase 10, usulan D-71)
-- Lonceng + daftar di `/admin`, dibatasi cabang dan izin penerima; tandai dibaca. Push ke perangkat pengurus yang berlangganan (terikat akun; terpisah dari langganan publik §4.10). Isi generik tanpa data pribadi; jam tenang hanya untuk push.
-- Pemicu: pengajuan layanan baru, usulan rekening/QRIS menunggu persetujuan, jemaat belum konfirmasi jadwal (koordinator), gambar akan dihapus (§4.19), sandi akun direset.
+### 4.18 Notifikasi internal pengurus (Fase 10b, D-71)
+- Menu **Notifikasi** (lencana jumlah belum dibaca) membuka `/admin/notifikasi`: daftar 50 terbaru milik akun ini, tandai satu/semua dibaca, tombol Buka ke layar terkait. Penerima ditentukan **saat notifikasi dibuat** dari peran + izin di cabang itu (satu baris per penerima di `staff_notifications`); akun nonaktif tidak menerima. Isi (judul, kalimat, tautan) tetap di kode per jenis (`src/lib/notifications/kinds.ts`), sehingga data pribadi tak mungkin ikut, termasuk lewat push service pihak ketiga. Notifikasi dibuang setelah 90 hari (cron harian).
+- Push ke perangkat pengurus: tombol di `/admin/notifikasi` meminta izin hanya saat ditekan; langganan terikat akun (`staff_push_subscriptions`, terpisah dari langganan publik §4.10; masuk dengan akun lain di perangkat yang sama memindahkannya). Butuh kunci VAPID; jam tenang 21.00–05.00 WIB hanya menahan push, daftar tetap dibuat. Kegagalan notifikasi tak pernah menggagalkan aksi utamanya.
+- Pemicu yang sudah ada: pengajuan layanan baru (`service_request.manage`), usulan rekening dan usulan QRIS (`giving.approve`, pengaju dikecualikan), kata sandi akun direset (ke pemilik akun, sebagai sinyal keamanan). Lencana jumlah di menu Pengajuan dan Keuangan tetap ada (hitungan yang menunggu), bukan diganti. **Belum:** jemaat belum konfirmasi jadwal (11c), gambar akan dihapus (§4.19, 13b), kartu tamu dan permohonan doa baru, pesan khusus per peran, pengaturan jenis yang diterima.
 
 ### 4.19 Kebersihan media (Fase 13, usulan D-75)
 - Tiap 3 hari: berkas di `media` yang tak dirujuk di mana pun dan berumur >3 hari ditandai hapus; Admin Gereja diberi notifikasi berisi daftar + tautan unduh manual sebagai cadangan; 3 hari kemudian yang masih tak terpakai dihapus dari penyimpanan, yang dipakai lagi dipulihkan. Daftar tempat gambar dipakai ada di satu modul dan dijaga tes agar slot baru ikut.
@@ -267,11 +268,13 @@ Anggaran (diukur di HP Android kelas menengah, 4G): beranda publik **LCP ≤ 2,0
 
 ## 6. Skema (ringkas)
 
-Sumber kebenaran: `db/migrations/*.sql` (001–033). Daftar tabel per area (nama persis di kode):
+Sumber kebenaran: `db/migrations/*.sql` (001–035). Daftar tabel per area (nama persis di kode):
 
 ```
 Auth (Better Auth): user (+ username, mustChangePassword, disabledAt; 033), session, account, verification, twoFactor, rateLimit,
-                    login_attempts (hash pengenal + waktu, pembatasan masuk; 033)
+                    login_attempts (hash pengenal + waktu, pembatasan masuk; 033),
+                    staff_notifications, staff_push_subscriptions (notifikasi internal pengurus; 034),
+                    service_requests.child_name/child_born_on (data anak untuk family tree; 035)
 Gereja & akses:     churches (profil, tema, logo_media_id, setup_step, text_scale; D-64), branches, service_times,
                     user_roles (peran & izin di kode, §2a), audit_log (append-only), retention_settings
 Minggu Ini:         weeks (draft + published jsonb, divalidasi zod; D-29), events (D-31), pages (draft + published jsonb; D-32)

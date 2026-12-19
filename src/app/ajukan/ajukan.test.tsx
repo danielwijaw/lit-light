@@ -12,6 +12,10 @@ vi.mock('@/lib/data/services', () => ({
   listTypes: (...a: unknown[]) => listTypes(...a),
   getStatusByToken: (...a: unknown[]) => getStatusByToken(...a),
 }))
+const notifyStaff = vi.fn()
+vi.mock('@/lib/notifications/notify', () => ({
+  notifyStaff: (...a: unknown[]) => notifyStaff(...a),
+}))
 vi.mock('@/lib/data/weeks', () => ({ getPrimaryBranchId: () => getPrimaryBranchId() }))
 vi.mock('next/server', () => ({ connection: vi.fn(async () => {}) }))
 vi.mock('next/navigation', () => ({
@@ -54,6 +58,7 @@ beforeEach(() => {
   getType.mockResolvedValue(type)
   listTypes.mockResolvedValue([type])
   createRequest.mockResolvedValue({ status: 'ok', token: 'tok123' })
+  notifyStaff.mockReset()
 })
 
 describe('submitRequestAction', () => {
@@ -66,6 +71,9 @@ describe('submitRequestAction', () => {
       ID,
       expect.objectContaining({ applicantName: 'Budi', answers: [{ q: 'Nama anak', a: 'Eka' }] }),
     )
+    // pengurus diberi tahu hanya jenisnya; tak ada isi pengajuan yang ikut
+    expect(notifyStaff).toHaveBeenCalledWith({ kind: 'pengajuan', branchId: 'b1' })
+    expect(JSON.stringify(notifyStaff.mock.calls)).not.toContain('Budi')
   })
   it('honeypot, id rusak, tanpa cabang, jenis hilang/nonaktif, isian tak sah, ramai, tak ditemukan', async () => {
     await expect(submitRequestAction(form({ ...ok, website: 'x' }))).rejects.toThrow(
@@ -88,6 +96,34 @@ describe('submitRequestAction', () => {
     await expect(submitRequestAction(form(ok))).rejects.toThrow('&galat=ramai')
     createRequest.mockResolvedValue({ status: 'not_found' })
     await expect(submitRequestAction(form(ok))).rejects.toThrow('REDIRECT:/ajukan')
+  })
+})
+
+describe('jenis anak (D-73)', () => {
+  const kid = { ...type, kind: 'anak', questions: ['Nama ayah dan ibu'] }
+  it('formulir menampilkan nama + tanggal lahir anak; data anak ikut disimpan', async () => {
+    getType.mockResolvedValue(kid)
+    listTypes.mockResolvedValue([kid])
+    const html = renderToStaticMarkup(await Ajukan({ jenis: ID }))
+    expect(html).toContain('name="childName"')
+    expect(html).toContain('name="childBornOn"')
+    expect(renderToStaticMarkup(await Ajukan({ jenis: ID }))).toContain('Nama ayah dan ibu')
+
+    await expect(
+      submitRequestAction(form({ ...ok, childName: 'Eka Putra', childBornOn: '2024-03-09' })),
+    ).rejects.toThrow('REDIRECT:/ajukan/status/tok123')
+    expect(createRequest).toHaveBeenCalledWith(
+      'b1',
+      ID,
+      expect.objectContaining({ child: { name: 'Eka Putra', bornOn: '2024-03-09' } }),
+    )
+    // tanpa data anak → ditolak
+    createRequest.mockClear()
+    await expect(submitRequestAction(form(ok))).rejects.toThrow('&galat=isian')
+    expect(createRequest).not.toHaveBeenCalled()
+  })
+  it('jenis lain tidak menampilkan isian anak', async () => {
+    expect(renderToStaticMarkup(await Ajukan({ jenis: ID }))).not.toContain('childName')
   })
 })
 

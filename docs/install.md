@@ -22,7 +22,7 @@ Kebutuhan: akun GitHub, Vercel, dan Neon (paket gratis cukup untuk gereja kecil)
 | `NEXT_PUBLIC_APP_URL` | alamat situs, mis. `https://gereja.example` |
 | `BLOB_READ_WRITE_TOKEN` | token store Vercel Blob (buat store **private**); tanpa ini logo/foto tidak bisa diunggah |
 | `CRON_SECRET` | acak ≥ 32 karakter; Vercel mengirimnya otomatis ke pekerjaan harian |
-| `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | opsional, untuk notifikasi (`pnpm exec web-push generate-vapid-keys`); kunci publik dan privat diisi bersama |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | opsional, untuk notifikasi jemaat **dan** push ke perangkat pengurus (tanpa ini daftar notifikasi pengurus di `/admin/notifikasi` tetap bekerja) (`pnpm exec web-push generate-vapid-keys`); kunci publik dan privat diisi bersama |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | opsional, masuk dengan Google; keduanya diisi bersama, redirect `<NEXT_PUBLIC_APP_URL>/api/auth/callback/google` |
 
 3. `vercel.json` sudah menjadwalkan `/api/cron/harian` pukul 05.00 WIB (22.00 UTC): menghapus data yang lewat masa simpan dan mengirim renungan pagi.

@@ -7,6 +7,7 @@ import { managedBranchId } from '@/lib/auth/branch'
 import { getSession } from '@/lib/auth/session'
 import { recordAudit } from '@/lib/data/audit'
 import { getGrants } from '@/lib/data/grants'
+import { addChildFromRequest } from '@/lib/data/service-child'
 import { getMember } from '@/lib/data/members'
 import {
   applyCompletion,
@@ -118,4 +119,25 @@ export async function saveRequestNotesAction(formData: FormData) {
     details: { checked: parsed.data.checked.length },
   })
   redirect(BACK)
+}
+
+/**
+ * Tambahkan anak dari pengajuan Selesai ke family tree (D-73) setelah pengurus melihat pratinjau. Idempoten.
+ * Audit hanya id pengajuan + hasil; nama dan tanggal lahir anak tidak dicatat.
+ */
+export async function addChildAction(formData: FormData) {
+  const { userId, branchId } = await gate()
+  const id = z.uuid().safeParse(formData.get('id'))
+  if (!id.success) redirect(`${BACK}?galat=isian`)
+  const r = await addChildFromRequest(branchId, id.data)
+  if (r === 'not_ready' || r === 'failed') redirect(`${BACK}?galat=anak`)
+  if (r === 'ok')
+    await recordAudit({
+      actorUserId: userId,
+      action: 'service.child_added',
+      targetType: 'service_request',
+      targetId: id.data,
+      branchId,
+    })
+  redirect(`${BACK}?ok=${r === 'ok' ? 'anak' : 'anakada'}`)
 }

@@ -30,6 +30,10 @@ vi.mock('@/lib/data/staff-accounts', () => ({
   resetStaffPassword: (...a: unknown[]) => h.resetStaffPassword(...a),
   setStaffDisabled: (...a: unknown[]) => h.setStaffDisabled(...a),
 }))
+const notifyStaff = vi.fn()
+vi.mock('@/lib/notifications/notify', () => ({
+  notifyStaff: (...a: unknown[]) => notifyStaff(...a),
+}))
 const revalidatePath = vi.fn()
 vi.mock('next/cache', () => ({ revalidatePath: (p: string) => revalidatePath(p) }))
 vi.mock('next/navigation', () => ({
@@ -235,6 +239,13 @@ describe('resetStaffPasswordAction', () => {
       password: 'BaruBaru2345',
     })
     expect(revalidatePath).toHaveBeenCalledWith('/admin/pengurus')
+    // pemilik akun diberi tahu (sinyal keamanan); isinya tidak memuat sandi
+    expect(notifyStaff).toHaveBeenCalledWith({
+      kind: 'sandi_direset',
+      branchId: null,
+      toUserId: 'u2',
+    })
+    expect(JSON.stringify(notifyStaff.mock.calls)).not.toContain('BaruBaru2345')
     expect(h.recordAudit).toHaveBeenCalledWith({
       actorUserId: 'u1',
       action: 'staff.password_reset',

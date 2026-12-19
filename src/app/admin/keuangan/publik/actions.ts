@@ -31,6 +31,7 @@ import {
   type SummaryPhoto,
 } from '@/lib/giving/schema'
 import { pickedFile, uploadImage } from '@/lib/media/upload'
+import { notifyStaff } from '@/lib/notifications/notify'
 
 const BASE = '/admin/keuangan/publik'
 const go = (q = '') => `${BASE}${q ? `?${q}` : ''}`
@@ -145,6 +146,7 @@ export async function proposeChannelAction(formData: FormData) {
   const r = await createProposal(branchId, { action: action.data, channelId, input }, userId)
   if (r !== 'ok') redirect(go('galat=isian'))
   await audit(userId, branchId, 'giving.channel_proposed', channelId, { change: action.data })
+  await notifyStaff({ kind: 'usulan_rekening', branchId, exceptUserId: userId })
   redirect(go('ok=ajukan'))
 }
 
@@ -179,6 +181,7 @@ export async function proposeQrisAction(formData: FormData) {
   }
   if ((await proposeQris(branchId, qris, userId)) !== 'ok') redirect(go('galat=isian'))
   await audit(userId, branchId, 'giving.qris_proposed', null, { change: remove ? 'remove' : 'set' })
+  await notifyStaff({ kind: 'usulan_qris', branchId, exceptUserId: userId })
   redirect(go('ok=ajukan'))
 }
 
