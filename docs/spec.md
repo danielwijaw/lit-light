@@ -163,7 +163,7 @@ Persembahan adalah hak gereja, tapi isu uang gereja sensitif di Indonesia; prins
 - Halaman `/keuangan` per cabang, urutan: (1) ringkasan bulan lalu dari modul keuangan §4.9 (total masuk, keluar, dipakai untuk apa — diterbitkan bendahara dengan `finance.publish`, tanpa data per orang), (2) 2–3 cerita pemakaian (teks pendek) dengan satu foto opsional per bulan (D-68, deskripsi wajib, tanpa wajah/identitas penerima bantuan), (3) cara memberi: QRIS (gambar), rekening (bank, no., atas nama), keterangan per jenis, tombol salin & unduh, (4) kalimat untuk tamu: "Tamu tidak perlu memberi. Kami senang Anda hadir."
 - **Visibilitas** (pengaturan gereja): `publik` (default, tautan di footer & warta) · `tautan khusus` (tidak ada di navigasi; hanya lewat warta/teks WA) · `sembunyi`.
 - **Aturan tetap:** tidak pernah di beranda, tidak pernah blok halaman, tidak pernah lewat push notifikasi, tidak ada pengingat "belum memberi".
-- Anti-tukar QRIS: server membaca isi QR dan menampilkan nama merchant + NMID untuk dicocokkan; halaman publik menulis "Pastikan penerima: <nama>"; perubahan butuh persetujuan admin kedua + audit; tampil "terakhir diubah". Pemberitahuan ke admin kini berupa lencana di dasbor; notifikasi sungguhan menyusul di §4.18. Isi QR **ditempel sebagai teks** hasil pindai (D-59), bukan dibaca dari gambar unggahan.
+- Anti-tukar QRIS: server membaca isi QR dan menampilkan nama merchant + NMID untuk dicocokkan; halaman publik menulis "Pastikan penerima: <nama>"; perubahan butuh persetujuan admin kedua + audit; tampil "terakhir diubah". Usulan baru memberi notifikasi internal ke admin penyetuju (§4.18) selain lencana di dasbor. Isi QR **ditempel sebagai teks** hasil pindai (D-59), bukan dibaca dari gambar unggahan.
 - Bukan payment gateway: tidak memproses pembayaran, tidak menyimpan data finansial jemaat.
 
 ### 4.8 Warta mingguan
@@ -206,7 +206,7 @@ Web Push + VAPID; jam tenang 21.00–05.00; pengiriman terjadwal via cron. **Tid
 
 ### 4.14 Berbagi
 - Setiap renungan, warta, acara, dan halaman punya tombol **Bagikan ke WhatsApp** + pratinjau tautan (gambar OG otomatis berwarna tema gereja).
-- **Kartu ayat/renungan 9:16** untuk status WA/IG (referensi + kutipan pendek + atribusi): belum ada (Fase 12). Yang sudah: story 9:16 warta dan kartu OG beranda, warta, renungan.
+- **Kartu ayat/renungan 9:16** untuk status WA/IG (referensi + kutipan pendek + atribusi): sudah ada untuk renungan tayang (`/renungan/<id>/kartu`, §4.6, D-77). Lainnya: story 9:16 warta (termasuk halaman manual) dan kartu OG beranda, warta, renungan.
 - Teks WA mingguan & mode tayang: §4.0.
 
 ### 4.15 Aksesibilitas pembaca
@@ -222,7 +222,7 @@ Pencari komsel dengan geolokasi · info Sekolah Minggu untuk orang tua · catat 
 - Admin Gereja (`user.manage`) membuat akun pengurus di `/admin/pengurus`: nama lengkap + nama pengguna (huruf kecil, angka, titik, garis bawah; 3–30 karakter, tetap). Sandi sementara 12 karakter acak tampil **sekali** di layar dan diberikan langsung ke orangnya; peran diberikan lewat `/admin/peran`. Tanpa email/WhatsApp/OTP (email internal sintetis `…@pengurus.litlight.invalid`, tak pernah dikirimi apa pun).
 - Layar masuk menerima nama pengguna atau email (Admin Gereja pertama dari `db:init` masuk dengan email). Akun ber-sandi sementara dialihkan ke `/admin/ganti-sandi` dan tak bisa membuka halaman atau aksi lain sebelum menggantinya; mengganti sandi (juga lewat Keamanan akun) mencabut sesi lain. Lupa sandi → Admin Gereja mereset (sandi sementara baru, sesi dicabut, wajib ganti lagi). Admin Gereja terakhir yang lupa → `pnpm db:reset-admin` di server (`install.md` §4).
 - Sandi min. 8 karakter, maks. 128; sandi umum, huruf berulang, dan sandi = nama pengguna ditolak. Percobaan masuk: 5 gagal per 15 menit per nama pengguna/email → kunci sementara. Akun bisa dinonaktifkan (sesi dicabut, tak bisa masuk) dan diaktifkan lagi; tak bisa menonaktifkan diri sendiri atau Admin Gereja aktif terakhir. Audit: `staff.created`, `staff.password_reset`, `staff.disabled`, `staff.enabled`, `auth.password_changed`, `auth.login_locked` (hanya id). MFA tetap dianjurkan.
-- **Belum** (menunggu 10b): notifikasi "sandi akun direset" ke pengurus; konfirmasi ulang sandi admin sebelum mereset akun.
+- Notifikasi "sandi akun direset" ke pemilik akun sudah ada (§4.18). **Belum:** konfirmasi ulang sandi admin sebelum mereset akun.
 
 ### 4.18 Notifikasi internal pengurus (Fase 10b, D-71)
 - Menu **Notifikasi** (lencana jumlah belum dibaca) membuka `/admin/notifikasi`: daftar 50 terbaru milik akun ini, tandai satu/semua dibaca, tombol Buka ke layar terkait. Penerima ditentukan **saat notifikasi dibuat** dari peran + izin di cabang itu (satu baris per penerima di `staff_notifications`); akun nonaktif tidak menerima. Isi (judul, kalimat, tautan) tetap di kode per jenis (`src/lib/notifications/kinds.ts`), sehingga data pribadi tak mungkin ikut, termasuk lewat push service pihak ketiga. Notifikasi dibuang setelah 90 hari (cron harian).
@@ -266,7 +266,7 @@ Pencari komsel dengan geolokasi · info Sekolah Minggu untuk orang tua · catat 
 Anggaran (diukur di HP Android kelas menengah, 4G): beranda publik **LCP ≤ 2,0 s**, interaksi ≤ 200 ms, JS halaman publik ≤ 150 KB gzip; daftar jemaat tampil ≤ 1 s untuk 1.000 baris (paginasi 50).
 - **Halaman publik** (beranda, `/c/<cabang>`, halaman bebas, warta, renungan, kalender, persembahan): dirender dari cache dan **di-revalidate per tag** (`page:<id>`, `branch:<id>`, `bulletin:<id>`, …) saat konten terbit/berubah; tidak menyentuh DB saat dibaca, jadi tidak terpengaruh cold start Neon. Blok dinamis (jadwal terdekat, ulang tahun) memakai tag data masing-masing + revalidate terjadwal pada pergantian hari. Cara memakai cache Next.js 16: baca `node_modules/next/dist/docs/` dulu.
 - **Daftar jemaat & halaman pengurus:** dinamis (per pengguna), **tanpa cache bersama**. Cepat lewat paginasi keyset, indeks (nama, cabang, status), pencarian di server, `Suspense` + skeleton, prefetch tautan, dan query ramping (hanya kolom yang ditampilkan). Hanya cache per-permintaan; tidak pernah cache lintas pengguna untuk data pribadi (`security.md` T3).
-- **Aset:** gambar dikompres/diubah ukuran saat unggah, `next/image` dengan ukuran tetap, font via `next/font`; service worker yang menyimpan halaman publik terakhir untuk akses ulang instan baru direncanakan (Fase 15, D-76).
+- **Aset:** gambar dikompres/diubah ukuran saat unggah, `next/image` dengan ukuran tetap, font via `next/font`; service worker menyimpan halaman publik terakhir untuk dibuka tanpa sinyal (D-76, §4.10).
 - **Pola Next.js 16 (Cache Components, aktif sejak scaffold):** halaman publik = komponen/fungsi `'use cache'` + `cacheTag(...)`, dibuang dengan `revalidateTag` di Server Action publish. Pembacaan sesi/`cookies()` hanya di area pengurus dan di balik `<Suspense>`. Rute `/admin` memakai `export const instant = false` karena CSP bernonce tidak cocok dengan shell statis (`progress.md` D-20). `'use cache: private'` hanya menyimpan di browser — boleh untuk data pengurus, tanpa cache server bersama.
 - **Pengujian:** anggaran **belum** dicek otomatis di CI (rencana: Lighthouse CI atau setara; regresi melewati anggaran = gagal).
 
@@ -274,7 +274,7 @@ Anggaran (diukur di HP Android kelas menengah, 4G): beranda publik **LCP ≤ 2,0
 
 ## 6. Skema (ringkas)
 
-Sumber kebenaran: `db/migrations/*.sql` (001–036). Daftar tabel per area (nama persis di kode):
+Sumber kebenaran: `db/migrations/*.sql` (001–038). Daftar tabel per area (nama persis di kode):
 
 ```
 Auth (Better Auth): user (+ username, mustChangePassword, disabledAt; 033), session, account, verification, twoFactor, rateLimit,

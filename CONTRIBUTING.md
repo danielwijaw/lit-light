@@ -39,7 +39,7 @@ Aturan teknis lengkap yang berlaku untuk manusia **dan** AI ada di [`AGENTS.md`]
 **Pekerjaan apa yang bisa diambil?**
 
 - Bug dan perbaikan kecil: langsung kerjakan, lalu kirim PR.
-- Fitur baru atau perubahan besar: **buka issue dulu** dan tunggu tanggapan pemilik proyek. Rencana fitur ada di `docs/progress.md` §2 (Fase 10–15 belum dikerjakan; sebagian masih "usulan" dan bisa berubah).
+- Fitur baru atau perubahan besar: **buka issue dulu** dan tunggu tanggapan pemilik proyek. Rencana fitur ada di `docs/progress.md` §2 (Fase 10–15a sudah dikerjakan; yang tersisa: uji perangkat nyata 15b dan rilis v1.0).
 - Dokumen yang tidak cocok dengan kode: perbaiki dokumennya. **Kode dan git adalah kebenaran.**
 
 ---
