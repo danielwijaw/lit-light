@@ -321,3 +321,25 @@ html[data-size='sangat-besar'] {
     padding: 0;
   }
 }
+
+/* Cetak surat/piagam (D-74): kertas A4 atau A5 mengikuti format; kontrol dan menu disembunyikan lewat `print:hidden`. */
+@page letter-a4 {
+  size: A4;
+  margin: 20mm;
+}
+@page letter-a5 {
+  size: A5;
+  margin: 12mm;
+}
+.letter-a4 {
+  page: letter-a4;
+}
+.letter-a5 {
+  page: letter-a5;
+}
+@media print {
+  [data-letter] {
+    padding: 0;
+    break-inside: avoid;
+  }
+}

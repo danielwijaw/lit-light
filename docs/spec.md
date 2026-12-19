@@ -232,8 +232,10 @@ Pencari komsel dengan geolokasi · info Sekolah Minggu untuk orang tua · catat 
 - Berkas yang ditandai tetap dilayani `/media/<id>`, jadi tak ada yang rusak selama tenggang. `/admin/media-bersih` (Admin Gereja) mendaftar berkas bertanda dengan perkiraan tanggal hapus dan tautan unduh cadangan (`/admin/media-bersih/<id>`, lampiran, `no-store`, hanya berkas bertanda). Gagal menghapus dari penyimpanan: baris dibiarkan, dicoba lagi putaran berikutnya.
 - Tempat gambar dirujuk ada di satu modul, `src/lib/media/references.ts` (FK `logo_media_id`, `image_media_id`; jsonb `weeks`, `pages`, `church_welcome`, `finance_public_summaries.photo`). `references.int.test.ts` membandingkannya dengan skema nyata: kolom FK ke `media` atau kolom jsonb baru yang belum diputuskan menggagalkan tes. Mode demo tak melacak berkas yatim (semua kosong).
 
-### 4.20 Surat dan piagam (Fase 14, usulan D-74)
-- Dari pengajuan layanan Selesai atau data jemaat, pengurus mencetak surat/piagam (baptis, sidi, nikah, penyerahan anak) lewat tampilan cetak peramban. v1: satu format bawaan; lalu template tersimpan dengan versi (Baptis v1/v2, Nikah v1/v2) yang bisa disalin dan disesuaikan (teks dengan penanda data, kertas, logo, penandatangan). Data pribadi: hanya pengurus berizin, tanpa cache, audit hanya id.
+### 4.20 Surat dan piagam (Fase 14, D-74)
+- **Cetak:** `/admin/surat/<id jemaat>?jenis=baptis|sidi|nikah` (izin `member.read`; tautan "Cetak surat …" muncul di detail jemaat bila tanggalnya terisi, dan di pengajuan yang Selesai dan tertaut). Data jemaat (nama, tanggal baptis/sidi/nikah, pasangan dari family tree untuk nikah, nama/kota/logo gereja) dibaca server; tanggal surat, nama dan jabatan penandatangan diisi di peramban (tidak dikirim ke server, tidak di URL). Pratinjau = surat itu sendiri; cetak lewat dialog peramban (`@page` A4/A5 per format, menu dan kontrol `print:hidden`, tanpa dependensi PDF). Penanda yang datanya kosong diperingatkan sebelum cetak. Jemaat anonim ditolak. Halaman dinamis, tak di-cache bersama; audit `letter.opened` hanya id jemaat + jenis.
+- **Format:** teks dengan penanda `{{nama}} {{pasangan}} {{tanggal_baptis}} {{tanggal_sidi}} {{tanggal_nikah}} {{gereja}} {{kota}} {{tanggal_surat}}` (penanda tak dikenal ditolak; deretan 16+ digit ditolak), judul, kertas A4/A5, logo ya/tidak, jabatan penandatangan. **Bawaan di kode** (`src/lib/letters/builtin.ts`): Baptis v1, Baptis v2 (piagam), Sidi v1, Nikah v1, Nikah v2 (piagam); tak bisa diubah. `/admin/surat/format` mendaftar semuanya; **Admin Gereja** (`member.write` untuk seluruh gereja) menyalin, mengubah, menghapus format buatan gereja (tabel `letter_templates`, 038, nama unik se-gereja tanpa peduli huruf besar; "versi" = nama format yang disalin, mis. "Baptis v3"). Audit `letter.template_created/updated/deleted` hanya id.
+- Belum: penyimpanan nama penandatangan bawaan per gereja, surat penyerahan anak, piagam dengan bingkai/gambar latar, riwayat perubahan satu format.
 
 ---
 
@@ -277,7 +279,8 @@ Auth (Better Auth): user (+ username, mustChangePassword, disabledAt; 033), sess
                     login_attempts (hash pengenal + waktu, pembatasan masuk; 033),
                     staff_notifications, staff_push_subscriptions (notifikasi internal pengurus; 034),
                     service_requests.child_name/child_born_on (data anak untuk family tree; 035),
-                    devotionals.image_media_id/image_alt (foto renungan; 036)
+                    devotionals.image_media_id/image_alt (foto renungan; 036),
+                    media.marked_at + job_runs (kebersihan media; 037), letter_templates (format surat; 038)
 Gereja & akses:     churches (profil, tema, logo_media_id, setup_step, text_scale; D-64), branches, service_times,
                     user_roles (peran & izin di kode, §2a), audit_log (append-only), retention_settings
 Minggu Ini:         weeks (draft + published jsonb, divalidasi zod; D-29), events (D-31), pages (draft + published jsonb; D-32)

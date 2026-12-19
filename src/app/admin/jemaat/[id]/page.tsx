@@ -11,6 +11,7 @@ import { listDevices } from '@/lib/data/devices'
 import { NEW_LINK_COOKIE } from '@/lib/devices/token'
 import { getEnv } from '@/lib/env'
 import { getMember, listHouseholds, memberBranches } from '@/lib/data/members'
+import { LETTER_DATE_FIELD, LETTER_KINDS, LETTER_KIND_LABELS } from '@/lib/letters/schema'
 import { ageOf, birthLabel, isChild } from '@/lib/members/schema'
 import { ConsentSection, FamilySection } from '../FamilySections'
 import { ArchiveSection } from '../ArchiveSection'
@@ -146,6 +147,17 @@ export default async function DetailJemaat({
       <Link className="underline" href={`/admin/jemaat/${member.id}/pohon`}>
         Lihat pohon keluarga
       </Link>
+      {!member.anonymizedAt && (
+        <ul className="flex flex-wrap gap-4">
+          {LETTER_KINDS.filter((k) => member[LETTER_DATE_FIELD[k]]).map((k) => (
+            <li key={k}>
+              <Link className="underline" href={`/admin/surat/${member.id}?jenis=${k}`}>
+                Cetak {LETTER_KIND_LABELS[k].toLowerCase()}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
       <FamilySection memberId={member.id} family={family} options={options} canWrite={canWrite} />
       <ConsentSection
         memberId={member.id}

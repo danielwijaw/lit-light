@@ -61,7 +61,7 @@ export function AdminNav({ groups }: { groups: NavGroup[] }) {
     </div>
   )
   return (
-    <aside className="bg-card md:w-[260px] md:shrink-0">
+    <aside className="bg-card md:w-[260px] md:shrink-0 print:hidden">
       <nav
         aria-label="Menu pengurus"
         className="hidden flex-col gap-1.5 px-4 py-6 md:sticky md:top-0 md:flex md:max-h-screen md:overflow-y-auto"

@@ -35,7 +35,8 @@ async function addMedia(createdAt = OLD): Promise<string> {
   return String(r.rows[0]!.id)
 }
 const markedAt = async (id: string) =>
-  (await db.pool.query('SELECT marked_at FROM media WHERE id = $1', [id])).rows[0]?.marked_at ?? null
+  (await db.pool.query('SELECT marked_at FROM media WHERE id = $1', [id])).rows[0]?.marked_at ??
+  null
 
 describe('daftar acuan media vs skema (penjaga slot baru)', () => {
   it('setiap FK ke media dan setiap kolom jsonb sudah diputuskan di references.ts', async () => {

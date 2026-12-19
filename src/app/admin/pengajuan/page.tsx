@@ -7,6 +7,7 @@ import { getGrants } from '@/lib/data/grants'
 import { searchMembers } from '@/lib/data/members'
 import { childPreview } from '@/lib/data/service-child'
 import { listRequests } from '@/lib/data/services'
+import { LETTER_DATE_FIELD } from '@/lib/letters/schema'
 import {
   isClosed,
   KIND_LABELS,
@@ -165,6 +166,11 @@ export default async function AntreanPengajuan({
                   </form>
                 )
               })()}
+              {r.status === 'selesai' && r.memberId && r.kind in LETTER_DATE_FIELD && (
+                <Link className="underline" href={`/admin/surat/${r.memberId}?jenis=${r.kind}`}>
+                  Cetak surat
+                </Link>
+              )}
               {r.kind !== 'lainnya' && !isClosed(r.status) && (
                 <div className="flex flex-col gap-2">
                   <p className="text-sm">

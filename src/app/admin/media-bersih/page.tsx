@@ -42,7 +42,13 @@ export default async function MediaBersihPage() {
           {items.map((m) => (
             <li key={m.id} className="flex items-center gap-4 rounded-lg border p-3">
               {/* eslint-disable-next-line @next/next/no-img-element -- berkas dilayani rute /media sendiri */}
-              <img src={`/media/${m.id}`} alt="" width={72} height={72} className="size-[72px] object-cover" />
+              <img
+                src={`/media/${m.id}`}
+                alt=""
+                width={72}
+                height={72}
+                className="size-[72px] object-cover"
+              />
               <div className="flex-1">
                 <p>{kb(m.bytes)}</p>
                 <p className="text-sm">

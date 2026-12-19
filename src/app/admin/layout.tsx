@@ -76,6 +76,7 @@ async function Shell({ children }: { children: ReactNode }) {
         { href: '/admin/peran', label: 'Peran pengurus' },
         { href: '/admin/keamanan', label: 'Keamanan akun' },
         { href: '/admin/retensi', label: 'Masa simpan data' },
+        { href: '/admin/surat/format', label: 'Format surat' },
         { href: '/admin/media-bersih', label: 'Gambar tak terpakai' },
       ],
     },
