@@ -43,7 +43,7 @@
     "@types/react-dom": "^19",
     "@types/web-push": "^3.6.4",
     "@vitest/coverage-v8": "^5.1.2",
-    "eslint": "^9.39.5",
+    "eslint": "^10.16.0",
     "eslint-config-next": "16.5.2",
     "husky": "^9.1.7",
     "kysely": "^0.29.9",
