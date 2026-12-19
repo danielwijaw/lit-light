@@ -81,10 +81,12 @@ Kanvas v2 statis, jadi gerak ini tambahan di luar kanvas dan tidak boleh menguba
 5. **Titik asal:** menu/popover (Aa, pemilih cabang, menu situs) tumbuh dari tombolnya lewat `transform-origin` di sisi tombol, bukan dari tengah layar.
 6. **Aman:** hanya `transform` dan `opacity` (tanpa animasi layout), semua di CSS (tanpa pustaka), dibungkus `@media (prefers-reduced-motion: no-preference)`; dengan reduced-motion hanya fade ≤100 ms atau tanpa gerak. Mode tayang proyektor hanya cross-fade 300 ms. Gerak tidak boleh menunda isi (isi tampil dulu, gerak mengikuti), dan tidak dipakai di jalur kritis berformulir.
 7. **Satu tempat:** kelas utilitas `.press`, `.stagger`, `.pop` di `globals.css` + token durasi/easing; komponen memakainya, bukan menulis `transition` sendiri. Tes anti-drift memeriksa bahwa semua gerak ada di dalam blok `prefers-reduced-motion`.
+8. **Tanda memuat (D-78):** (a) **bar progres tipis di atas layar** (`NavProgress`, garis aksen 3 px, gaya YouTube) menyala saat berpindah halaman atau ada permintaan (Server Action, API) lebih dari ~120 ms, merambat ke ±92% lalu penuh dan hilang; prefetch dan service worker tidak dihitung; jaring pengaman 15 dtk. (b) **Skeleton** (`Skeleton.tsx`: `PageSkeleton`, `HomeSkeleton`, `ListSkeleton`) menggantikan teks "Memuat…" di semua Suspense halaman dan di `app/loading.tsx`; kilau hanya transform, hilang bila reduced-motion; pembaca layar mendengar "Memuat…" (`role=status`).
 
 ## 5. Susunan layar & alur
 
 ### 5a. Beranda "Minggu Ini" (HP dulu)
+Di layar ≥640 px kolom ponsel (26,7 rem) tetap di tengah dan diberi **bingkai**: latar samping sedikit lebih gelap dari kertas, garis tepi + bayangan tipis di kiri-kanan (D-78), jadi terlihat disengaja, bukan macet di tengah. Di HP tampilan tidak berubah.
 ```
 [Logo] Nama gereja                          [Menu]
 ┌ Papan Minggu Ini ───────────────────────────────┐

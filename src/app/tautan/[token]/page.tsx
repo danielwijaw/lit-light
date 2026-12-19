@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import { SambungContent } from '@/components/SambungContent'
+import { PageSkeleton } from '@/components/Skeleton'
 
 export const metadata: Metadata = {
   title: 'Sambungkan HP',
@@ -9,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function TautanPage({ params }: { params: Promise<{ token: string }> }) {
   return (
-    <Suspense fallback={<p className="px-6 py-16">Memuat…</p>}>
+    <Suspense fallback={<PageSkeleton />}>
       <Resolved params={params} />
     </Suspense>
   )

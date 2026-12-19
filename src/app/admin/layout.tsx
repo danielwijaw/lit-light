@@ -7,12 +7,13 @@ import { countPending } from '@/lib/data/giving'
 import { countUnread } from '@/lib/data/staff-notifications'
 import { getGrants } from '@/lib/data/grants'
 import { countNewRequests } from '@/lib/data/services'
+import { ListSkeleton } from '@/components/Skeleton'
 import { AdminNav, type NavGroup } from './AdminNav'
 
 /** Kerangka area pengurus (kanvas Dasbor): sidebar bila ada sesi; halaman masuk tetap polos. */
 export default function AdminLayout({ children }: { children: ReactNode }) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<ListSkeleton />}>
       <Shell>{children}</Shell>
     </Suspense>
   )

@@ -1,9 +1,10 @@
 import { Suspense } from 'react'
 import { PageContent } from '@/components/PageContent'
+import { PageSkeleton } from '@/components/Skeleton'
 
 export default function SlugPage({ params }: { params: Promise<{ slug: string }> }) {
   return (
-    <Suspense fallback={<p className="px-6 py-16">Memuat…</p>}>
+    <Suspense fallback={<PageSkeleton />}>
       <Resolved params={params} />
     </Suspense>
   )

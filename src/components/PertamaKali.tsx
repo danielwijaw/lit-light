@@ -53,6 +53,8 @@ export function PertamaKali(props: {
             alt={welcome.photo.alt}
             width={welcome.photo.width}
             height={welcome.photo.height}
+            loading="lazy"
+            decoding="async"
             className="h-auto w-full rounded-[1.2222rem]"
           />
         </figure>

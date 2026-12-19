@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import { StatusPengajuan } from '@/components/AjukanContent'
+import { PageSkeleton } from '@/components/Skeleton'
 
 export const metadata: Metadata = {
   title: 'Status pengajuan — Lit Light',
@@ -14,7 +15,7 @@ type P = {
 
 export default function StatusPage(props: P) {
   return (
-    <Suspense fallback={<p className="px-6 py-16">Memuat…</p>}>
+    <Suspense fallback={<PageSkeleton />}>
       <Resolved {...props} />
     </Suspense>
   )

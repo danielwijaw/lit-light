@@ -1,11 +1,12 @@
 import { Suspense } from 'react'
 import { KeuanganContent } from '@/components/KeuanganContent'
+import { PageSkeleton } from '@/components/Skeleton'
 
 export const metadata = { title: 'Keuangan & persembahan — Lit Light' }
 
 export default function KeuanganPage({ searchParams }: { searchParams: Promise<{ t?: string }> }) {
   return (
-    <Suspense fallback={<p className="px-6 py-16">Memuat…</p>}>
+    <Suspense fallback={<PageSkeleton />}>
       <Resolved searchParams={searchParams} />
     </Suspense>
   )

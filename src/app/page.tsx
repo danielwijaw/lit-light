@@ -1,9 +1,10 @@
 import { Suspense } from 'react'
 import { HomeContent } from '@/components/HomeContent'
+import { HomeSkeleton } from '@/components/Skeleton'
 
 export default function Home() {
   return (
-    <Suspense fallback={<p className="px-6 py-16">Memuat…</p>}>
+    <Suspense fallback={<HomeSkeleton />}>
       <HomeContent />
     </Suspense>
   )

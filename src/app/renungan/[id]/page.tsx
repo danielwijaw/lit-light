@@ -1,10 +1,11 @@
 import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
 import { RenunganDetail } from '@/components/RenunganContent'
+import { PageSkeleton } from '@/components/Skeleton'
 
 export default function RenunganItemPage({ params }: { params: Promise<{ id: string }> }) {
   return (
-    <Suspense fallback={<p className="px-6 py-16">Memuat…</p>}>
+    <Suspense fallback={<PageSkeleton />}>
       <Resolved params={params} />
     </Suspense>
   )

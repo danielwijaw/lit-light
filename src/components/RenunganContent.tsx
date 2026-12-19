@@ -133,6 +133,8 @@ export async function RenunganDetail({ id }: { id: string }) {
               alt={item.image.alt}
               width={item.image.width}
               height={item.image.height}
+              loading="lazy"
+              decoding="async"
               className="h-auto w-full rounded-2xl"
             />
           </figure>

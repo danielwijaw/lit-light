@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { Barlow_Condensed, Literata, Plus_Jakarta_Sans } from 'next/font/google'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
+import { NavProgress } from '@/components/NavProgress'
 import { RegisterServiceWorker } from '@/components/RegisterServiceWorker'
 import { getChurchTextScale, getChurchTheme } from '@/lib/data/church'
 import './globals.css'
@@ -47,6 +48,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       className={`${jakarta.variable} ${barlow.variable} ${literata.variable}`}
     >
       <body className="min-h-screen">
+        <NavProgress />
         {children}
         <RegisterServiceWorker />
         <footer className="site-footer px-6 py-6 text-center text-base print:hidden">

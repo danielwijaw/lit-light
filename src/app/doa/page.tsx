@@ -1,5 +1,6 @@
 import { Suspense } from 'react'
 import { MintaDidoakanContent } from '@/components/MintaDidoakanContent'
+import { PageSkeleton } from '@/components/Skeleton'
 
 export const metadata = { title: 'Minta didoakan — Lit Light' }
 
@@ -7,7 +8,7 @@ type Q = { terima?: string; galat?: string }
 
 export default function DoaPage({ searchParams }: { searchParams: Promise<Q> }) {
   return (
-    <Suspense fallback={<p className="px-6 py-16">Memuat…</p>}>
+    <Suspense fallback={<PageSkeleton />}>
       <Resolved searchParams={searchParams} />
     </Suspense>
   )

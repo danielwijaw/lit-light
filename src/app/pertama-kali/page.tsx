@@ -1,5 +1,6 @@
 import { Suspense } from 'react'
 import { PertamaKaliContent } from '@/components/PertamaKaliContent'
+import { PageSkeleton } from '@/components/Skeleton'
 
 export const metadata = { title: 'Baru pertama kali datang? — Lit Light' }
 
@@ -9,7 +10,7 @@ export default function PertamaKaliPage({
   searchParams: Promise<{ terima?: string; galat?: string }>
 }) {
   return (
-    <Suspense fallback={<p className="px-6 py-16">Memuat…</p>}>
+    <Suspense fallback={<PageSkeleton />}>
       <Resolved searchParams={searchParams} />
     </Suspense>
   )

@@ -1,5 +1,6 @@
 import { Suspense } from 'react'
 import { WartaContent } from '@/components/WartaContent'
+import { PageSkeleton } from '@/components/Skeleton'
 
 export const metadata = { title: 'Warta — Lit Light' }
 
@@ -10,7 +11,7 @@ type P = {
 
 export default function WartaTanggalPage(props: P) {
   return (
-    <Suspense fallback={<p className="px-6 py-16">Memuat…</p>}>
+    <Suspense fallback={<PageSkeleton />}>
       <Resolved {...props} />
     </Suspense>
   )

@@ -1,12 +1,13 @@
 import { notFound, redirect } from 'next/navigation'
 import { Suspense } from 'react'
+import { PageSkeleton } from '@/components/Skeleton'
 
 type P = { params: Promise<{ id: string }> }
 
 /** Alamat lama /ajukan/<id> (tautan yang sudah dibagikan) → halaman satu layar. */
 export default function AjukanLamaPage(props: P) {
   return (
-    <Suspense fallback={<p className="px-6 py-16">Memuat…</p>}>
+    <Suspense fallback={<PageSkeleton />}>
       <Resolved {...props} />
     </Suspense>
   )

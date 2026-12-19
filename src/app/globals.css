@@ -195,6 +195,59 @@ body:has([data-home], [data-admin]) .site-footer {
   display: none;
 }
 
+/* Skeleton: balok netral dengan kilau tipis; tanpa gerak bila diminta (kilau hanya di blok no-preference). */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--ll-soft);
+}
+.skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.55), transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton::after {
+    display: none;
+  }
+}
+
+/* Bar progres atas (NavProgress): garis aksen setebal 3 px di atas semua isi. */
+.top-progress {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 9999;
+  height: 3px;
+  pointer-events: none;
+}
+.top-progress-bar {
+  height: 100%;
+  background: var(--ll-accent);
+  box-shadow: 0 0 6px var(--ll-accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  opacity: 0;
+}
+.top-progress-bar[data-visible='true'] {
+  opacity: 1;
+}
+
+/* Beranda di layar lebar: kolom ponsel diberi bingkai (latar samping lebih gelap + garis tepi) supaya jelas batasnya. */
+@media (min-width: 640px) {
+  body:has([data-home]),
+  body:has(.home-frame) {
+    background: color-mix(in srgb, var(--ll-line) 70%, var(--ll-surface));
+  }
+  [data-home],
+  .home-frame {
+    background: var(--ll-surface);
+    min-height: 100dvh;
+    border-inline: 1px solid var(--ll-line);
+    box-shadow: 0 0 48px -24px rgb(0 0 0 / 0.3);
+  }
+}
+
 /* Ukuran huruf pilihan jemaat (Aa): Normal 16px, Besar 18px (bawaan), Sangat besar 22px. */
 html[data-size='normal'] {
   font-size: 100%;
@@ -259,12 +312,30 @@ html[data-size='sangat-besar'] {
   .board-flip {
     animation: board-flip var(--ll-dur-board) var(--ll-ease-out);
   }
+
+  /* Kilau skeleton (pemuatan) dan gerak bar progres atas. */
+  .skeleton::after {
+    animation: ll-shimmer 1.4s linear infinite;
+  }
+  .top-progress-bar {
+    transition:
+      transform var(--ll-dur-panel) linear,
+      opacity var(--ll-dur-ui) linear;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .stagger > :nth-child(-n + 6),
   .pop,
   .board-flip {
     animation: ll-fade 100ms linear;
+  }
+}
+@keyframes ll-shimmer {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
   }
 }
 @keyframes ll-rise {

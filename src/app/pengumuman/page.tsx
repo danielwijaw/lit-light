@@ -1,11 +1,12 @@
 import { Suspense } from 'react'
 import { PengumumanContent } from '@/components/PengumumanContent'
+import { PageSkeleton } from '@/components/Skeleton'
 
 export const metadata = { title: 'Pengumuman — Lit Light' }
 
 export default function PengumumanPage() {
   return (
-    <Suspense fallback={<p className="px-6 py-16">Memuat…</p>}>
+    <Suspense fallback={<PageSkeleton />}>
       <PengumumanContent />
     </Suspense>
   )

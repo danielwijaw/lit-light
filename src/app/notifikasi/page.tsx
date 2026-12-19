@@ -1,11 +1,12 @@
 import { Suspense } from 'react'
 import { NotifikasiContent } from '@/components/NotifikasiContent'
+import { PageSkeleton } from '@/components/Skeleton'
 
 export const metadata = { title: 'Notifikasi — Lit Light' }
 
 export default function NotifikasiPage() {
   return (
-    <Suspense fallback={<p className="px-6 py-16">Memuat…</p>}>
+    <Suspense fallback={<PageSkeleton />}>
       <NotifikasiContent />
     </Suspense>
   )

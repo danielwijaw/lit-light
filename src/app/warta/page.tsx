@@ -1,5 +1,6 @@
 import { Suspense } from 'react'
 import { WartaContent } from '@/components/WartaContent'
+import { PageSkeleton } from '@/components/Skeleton'
 
 export const metadata = { title: 'Warta — Lit Light' }
 
@@ -9,7 +10,7 @@ export default function WartaPage({
   searchParams: Promise<{ kertas?: string }>
 }) {
   return (
-    <Suspense fallback={<p className="px-6 py-16">Memuat…</p>}>
+    <Suspense fallback={<PageSkeleton />}>
       <Resolved searchParams={searchParams} />
     </Suspense>
   )
