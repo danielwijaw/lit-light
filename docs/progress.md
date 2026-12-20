@@ -5,7 +5,7 @@
 
 ## 0. Resume
 
-- **Status (19 Des 2026):** Fase 0–9 selesai di kode (kecuali sisa kecil di bawah), **Fase 10–15a selesai** (10a akun pengurus oleh admin D-70; 10b notifikasi internal D-71). `pnpm verify` exit 0 (220 berkas, 1250 tes; lines 96,4%, branches 94,4%), e2e Playwright 29 tes hijau di build produksi (port 3100); alur 10a diuji manual di browser mode demo. Commit lokal, belum ada push. Panduan kontribusi: [`../CONTRIBUTING.md`](../CONTRIBUTING.md). Fase 9 (tampilan 1:1 dengan kanvas desain v2, D-62) selesai.
+- **Status (19 Des 2026):** Fase 0–9 selesai di kode (kecuali sisa kecil di bawah), **Fase 10–15a selesai** (10a akun pengurus oleh admin D-70; 10b notifikasi internal D-71). `pnpm verify` exit 0 (220 berkas, 1250 tes; lines 96,4%, branches 94,4%), e2e Playwright 33 tes hijau (termasuk 4 tes peran) di build produksi (port 3100); alur 10a diuji manual di browser mode demo. Commit lokal, belum ada push. Panduan kontribusi: [`../CONTRIBUTING.md`](../CONTRIBUTING.md). Fase 9 (tampilan 1:1 dengan kanvas desain v2, D-62) selesai.
 - **Demo:** `USE_MOCK_DATA=true` di `.env.local` (sudah) → `pnpm build && pnpm start` → `/admin`: masuk nama pengguna `admin` (atau `admin@demo.litlight.test`) / `demo-lit-light-2026` (ditampilkan juga di halaman masuk saat mode mock); akun baru yang dibuat di `/admin/pengurus` hanya hidup di memori demo. Diuji manual di browser: salah sandi, masuk, dasbor, keluar.
 - **Tugas berikutnya:** **15b (owner)**: uji cache offline dan push di perangkat nyata (Android Chrome, iOS Layar Utama); lalu rilis v1.0 (penghalang di bawah).
 - **Catatan teknis:** `PublicHeader` (halaman jelajah) dan `PublicFooter` (dari `layout.tsx`, disembunyikan di beranda/admin/tayang lewat `body:has(...)`) dipakai semua halaman publik; gaya tombol/tautan hanya dari `components/ui.ts` (D-80). Kelas gerak `.press`/`.press-sm`/`.stagger`/`.pop` tersedia di `globals.css`.
@@ -238,8 +238,9 @@
 
 ## 5. Log sesi
 
+- 2026-12-20 — Audit tes menyeluruh: lint, typecheck, 1333 tes unit+PGlite (lines 96,6%, branches 94,3%), e2e 33/33 di build produksi. Baru `e2e/peran.spec.ts`: Sekretaris, Bendahara, Gembala (akun dibuat Admin lewat UI, sandi sementara diganti) dan tanpa sesi; pembatasan peran terbukti dari browser.
 - 2026-12-20 — D-82 lanjutan: Peran/Format surat jadi tabel + pratinjau surat, formulir 2 kolom, Log aktivitas, aktivitas dasbor dibatasi 5.
-- 2026-12-20 — Seragamkan area pengurus (D-82): kerangka, komponen bersama, tabel + pagination, dasbor. Dicek di peramban (desktop + 375 px); e2e belum dijalankan.
+- 2026-12-20 — Seragamkan area pengurus (D-82): kerangka, komponen bersama, tabel + pagination, dasbor. Dicek di peramban (desktop + 375 px); e2e 29/29 hijau setelah penyesuaian tes (admin, ajukan, halaman) dan tautan WhatsApp Pertama kali ≥48px.
 - 2026-12-20 — Poles tahap 2 (D-81): kursor, tombol layanan/doa di beranda, cabang + footer berjalan, PrintControl, pagination kalender, kartu renungan, foto gembala. Verify hijau (1290 tes, build ok); dicek di peramban 390 px/desktop. Belum dicek di HP nyata dan e2e belum dijalankan.
 - 2026-12-20 — Rapikan tampilan publik (D-80): header/footer tunggal, `ui.ts`, `PageIntro`, Warta/Kalender/Khotbah/Pengumuman/Komsel/Renungan/Tentang ditata ulang, metadata + ikon mengikuti gereja, 404/error/global-error, tautan khotbah↔warta. Verify hijau (1271 tes, build ok); dicek visual di 390 px mode demo. Belum dicek di HP nyata.
 - 2026-12-19 — Tanda memuat + bingkai beranda (D-78): `NavProgress`, `Skeleton`, `app/loading.tsx`, CSS bingkai; 13 tes baru, verify hijau (222 berkas, 1263 tes), e2e 29 hijau. Belum dicek visual di peramban/HP.

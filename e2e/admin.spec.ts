@@ -14,7 +14,7 @@ test('pengurus demo masuk, melihat dasbor, lalu keluar', async ({ page }) => {
   await page.getByLabel('Kata sandi').fill('demo-lit-light-2026')
   await page.getByRole('button', { name: 'Masuk' }).click()
   await expect(page.getByRole('heading', { name: 'Shalom, Admin Demo' })).toBeVisible()
-  await expect(page.getByText('Gereja Pelita Kasih (Demo)')).toBeVisible()
+  await expect(page.getByText('Gereja Pelita Kasih (Demo)').first()).toBeVisible()
 
   await page.getByRole('button', { name: 'Keluar' }).click()
   await expect(page).toHaveURL(/\/admin\/masuk/)

@@ -7,7 +7,7 @@ test('jemaat mengajukan layanan tanpa akun dan melihat status', async ({ page })
   await page.goto('/admin/layanan')
   await page.getByRole('button', { name: /Tambahkan contoh layanan/ }).click()
   // aksi berjalan lewat JS: tunggu contoh layanan benar-benar muncul sebelum keluar
-  await expect(page.locator('main li summary').first()).toBeVisible()
+  await expect(page.locator('main tbody tr').first()).toBeVisible()
   await page.context().clearCookies()
 
   await page.goto('/ajukan')

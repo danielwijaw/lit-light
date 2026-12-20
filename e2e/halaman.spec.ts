@@ -5,7 +5,7 @@ import { masuk } from './helpers'
 test('Susun halaman: buat, tambah blok Foto, terbit, tampil publik', async ({ page }) => {
   const slug = `uji-${Date.now()}` // server mock dipakai ulang antar-jalan
   await masuk(page)
-  await page.goto('/admin/halaman')
+  await page.goto('/admin/halaman/baru')
   await page.getByLabel('Judul').fill('Tentang Uji')
   await page.getByLabel(/Alamat halaman/).fill(slug)
   await page.getByRole('button', { name: 'Buat halaman' }).click()
@@ -13,13 +13,15 @@ test('Susun halaman: buat, tambah blok Foto, terbit, tampil publik', async ({ pa
 
   await page.getByText('Tambah bagian').click()
   await page.getByRole('button', { name: 'Foto', exact: true }).click()
+  // menambah bagian memuat ulang halaman: tunggu editor Foto sebelum memilih berkas
+  await expect(page.getByRole('heading', { name: 'Ubah: Foto' })).toBeVisible()
 
   const img = await sharp({
     create: { width: 300, height: 200, channels: 3, background: '#a4492e' },
   })
     .png()
     .toBuffer()
-  await page.locator('input[type="file"][name$="_file"]').setInputFiles({
+  await page.getByLabel(/^Pilih foto/).setInputFiles({
     name: 'foto.png',
     mimeType: 'image/png',
     buffer: img,

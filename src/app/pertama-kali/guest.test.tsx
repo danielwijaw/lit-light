@@ -88,7 +88,8 @@ describe('PertamaKali', () => {
       />,
     )
     expect(html).toContain('https://wa.me/628100000000')
-    expect(html).toContain('Kak Ester,')
+    expect(html).toContain('Kak Ester.')
+    expect(html).toContain('Chat lewat WhatsApp')
     expect(html).not.toContain('Pakai baju apa?')
     expect(
       renderToStaticMarkup(
