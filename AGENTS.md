@@ -102,7 +102,7 @@ Aturan untuk **semua** AI agent (Claude, Codex, Gemini, Cursor, Copilot, …) da
 | `pnpm db:migrate` | jalankan migrasi ke branch Neon dev (membaca `.env.local`; jangan ke production) |
 | `pnpm db:init --gereja … --nama … --email …` | buat gereja + Admin Gereja pertama di database kosong (menolak bila sudah ada gereja; lihat `docs/install.md`) |
 | `pnpm db:reset-admin [--pengguna …]` | reset sandi Admin Gereja yang terkunci (sandi sementara baru, sesi dicabut; butuh akses server; lihat `docs/install.md` §4) |
-| `pnpm db:seed [--with-admin]` | isi data demo fiktif ke Postgres (hanya dev/demo) |
+| `pnpm db:seed [--with-admin\|--full]` | isi data demo fiktif ke Postgres (hanya dev/demo); `--full` = semua modul terisi, hanya di database kosong; reset otomatis demo: `docs/install.md` §9 |
 | `pnpm format` / `pnpm format:check` | Prettier |
 
 Mode data: `USE_MOCK_DATA=true` (demo, tanpa DB) atau `false` (Postgres). Tes memakai unit test + mock; akses data baru wajib lewat seam di `src/lib/data/*` yang punya cabang mock.

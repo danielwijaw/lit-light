@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { normalizeWa } from './schema'
+import { normalizeWa } from './schema.ts'
 
 const t = (max: number) => z.string().trim().max(max)
 

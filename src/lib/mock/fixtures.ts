@@ -53,6 +53,26 @@ export const DEMO_CHURCH = {
   ],
 }
 
+/** Akun pengurus demo selain admin/sekretaris (yang sudah ada di fixtures). Sandi sama dengan admin. */
+export const DEMO_EXTRA_STAFF = [
+  {
+    id: 'demo-treasurer',
+    name: 'Bendahara Demo',
+    username: 'bendahara',
+    email: 'bendahara@demo.litlight.test',
+    role: 'treasurer',
+    branchId: DEMO_BRANCHES[0].id,
+  },
+  {
+    id: 'demo-pastor',
+    name: 'Gembala Demo',
+    username: 'gembala',
+    email: 'gembala@demo.litlight.test',
+    role: 'pastor',
+    branchId: DEMO_BRANCHES[0].id,
+  },
+] as const
+
 // Komsel demo (FIKTIF): wilayah umum saja, tanpa alamat rumah/kontak pribadi.
 export const DEMO_KOMSEL = [
   {

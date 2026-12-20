@@ -7,6 +7,9 @@ const envSchema = z
   .object({
     // true = data fiktif di memori (demo/presentasi, tanpa database); false = Postgres sungguhan.
     USE_MOCK_DATA: z.stringbool().default(false),
+    // true = deployment demo publik: halaman masuk menampilkan akun demo dan cron /api/cron/demo-reset boleh
+    // mengosongkan lalu mengisi ulang database (HANYA untuk database demo, jangan pernah di data asli).
+    DEMO_MODE: z.stringbool().optional(),
     DATABASE_URL: z.url().optional(),
     BETTER_AUTH_SECRET: z.string().min(32),
     NEXT_PUBLIC_APP_URL: z.url(),

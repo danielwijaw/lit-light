@@ -25,6 +25,13 @@ describe('parseEnv: push', () => {
   })
 })
 
+describe('parseEnv: demo', () => {
+  it('DEMO_MODE mati secara default dan bisa dinyalakan', () => {
+    expect(parseEnv(valid).DEMO_MODE).toBeFalsy()
+    expect(parseEnv({ ...valid, DEMO_MODE: 'true' }).DEMO_MODE).toBe(true)
+  })
+})
+
 describe('parseEnv', () => {
   it('menerima konfigurasi valid', () => {
     expect(parseEnv(valid).NEXT_PUBLIC_APP_URL).toBe('http://localhost:3000')

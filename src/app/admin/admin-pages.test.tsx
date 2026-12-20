@@ -6,6 +6,7 @@ const getChurchProfile = vi.fn()
 const getGrants = vi.fn()
 const listAudit = vi.fn()
 let mock = false
+let demo = false
 vi.mock('@/lib/auth/session', () => ({ getSession: () => getSession() }))
 vi.mock('@/lib/data/grants', () => ({ getGrants: () => getGrants() }))
 vi.mock('@/lib/data/audit', () => ({ listAudit: (...a: unknown[]) => listAudit(...a) }))
@@ -27,7 +28,7 @@ vi.mock('@/lib/data/giving', () => ({ countPending: (...a: unknown[]) => countPe
 vi.mock('@/lib/data/services', () => ({
   countNewRequests: (...a: unknown[]) => countNewRequests(...a),
 }))
-vi.mock('@/lib/env', () => ({ getEnv: () => ({ USE_MOCK_DATA: mock }) }))
+vi.mock('@/lib/env', () => ({ getEnv: () => ({ USE_MOCK_DATA: mock, DEMO_MODE: demo }) }))
 vi.mock('./masuk/actions', () => ({ signInAction: vi.fn(), signOutAction: vi.fn() }))
 vi.mock('next/navigation', () => ({
   redirect: (url: string) => {
@@ -40,6 +41,7 @@ import MasukPage from './masuk/page'
 
 beforeEach(() => {
   mock = false
+  demo = false
   getSession.mockReset()
   getChurchProfile.mockReset()
   getGrants.mockReset().mockResolvedValue([{ role: 'church_admin', branchId: null }])
@@ -56,6 +58,16 @@ describe('/admin/masuk', () => {
     expect(html).toContain('Lupa kata sandi?')
     expect(html).not.toContain('Mode demo')
     expect(html).not.toContain('role="alert"')
+  })
+
+  it('DEMO_MODE dengan database menampilkan semua akun peran dan catatan reset', async () => {
+    demo = true
+    const html = renderToStaticMarkup(await MasukPage({ searchParams: Promise.resolve({}) }))
+    expect(html).toContain('Mode demo')
+    expect(html).toContain('tiap 3 hari')
+    for (const u of ['admin', 'sekretaris', 'bendahara', 'gembala'])
+      expect(html).toContain(`<code>${u}</code>`)
+    expect(html).toContain('demo-lit-light-2026')
   })
 
   it('mode mock menampilkan akun demo; galat menampilkan pesan', async () => {

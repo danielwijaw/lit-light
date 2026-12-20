@@ -7,12 +7,16 @@ import {
   DEMO_KOMSEL,
   DEMO_SECRETARY,
   DEMO_WEEK,
-} from '@/lib/mock/fixtures'
-import { weekStart } from '@/lib/weeks/content'
+} from '../mock/fixtures.ts'
+import { weekStart } from '../weeks/content.ts'
+import { seedDemoFull } from './seed-full.ts'
 import type { Queryable } from './migrate'
 
-/** Mengisi data demo FIKTIF ke Postgres (idempotent). Akun admin demo hanya bila diminta eksplisit. */
-export async function seedDemo(db: Queryable, options: { withAdmin: boolean }) {
+/**
+ * Mengisi data demo FIKTIF ke Postgres. Akun admin demo hanya bila diminta eksplisit. Bagian dasar idempotent;
+ * `full` (butuh `withAdmin`) menambah data lengkap semua modul dan hanya untuk database yang baru dikosongkan.
+ */
+export async function seedDemo(db: Queryable, options: { withAdmin: boolean; full?: boolean }) {
   await db.query(
     `INSERT INTO churches (id, name, tagline, city, address, office_hours, office_wa, greeter_name, theme)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
@@ -78,6 +82,8 @@ export async function seedDemo(db: Queryable, options: { withAdmin: boolean }) {
     [DEMO_BRANCHES[0].id, weekStart(new Date()), content],
   )
 
+  if (options.full && !options.withAdmin)
+    throw new Error('Seed lengkap butuh akun admin demo (withAdmin).')
   if (!options.withAdmin) return
   const passwordHash = await hashPassword(DEMO_ADMIN.password)
   for (const u of [DEMO_ADMIN, DEMO_SECRETARY]) {
@@ -99,4 +105,5 @@ export async function seedDemo(db: Queryable, options: { withAdmin: boolean }) {
       )
     }
   }
+  if (options.full) await seedDemoFull(db)
 }
