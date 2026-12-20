@@ -6,6 +6,9 @@ import { isLandingOnly } from '@/lib/landing/mode'
 export default function robots(): MetadataRoute.Robots {
   if (isLandingOnly())
     return { rules: { userAgent: '*', allow: '/' }, sitemap: `${siteUrl()}/sitemap.xml` }
+  // Situs demo (data fiktif) tidak perlu muncul di pencarian.
+  if (/^(?:true|1|yes)$/i.test(process.env.USE_MOCK_DATA?.trim() ?? ''))
+    return { rules: { userAgent: '*', disallow: '/' } }
   return {
     rules: {
       userAgent: '*',

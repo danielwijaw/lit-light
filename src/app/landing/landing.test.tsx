@@ -124,6 +124,8 @@ describe('mode landing: layout, robots, sitemap', () => {
     vi.stubEnv('LANDING_ONLY', 'false')
     const app = robots()
     expect((app.rules as { disallow: string[] }).disallow).toContain('/admin')
+    vi.stubEnv('USE_MOCK_DATA', 'true')
+    expect(robots().rules).toEqual({ userAgent: '*', disallow: '/' })
   })
 
   it('sitemap: beranda saja di mode landing; kosong di mode aplikasi (alamat gereja tak ditebak)', () => {

@@ -156,7 +156,7 @@ Rekomendasi **A**: perubahan terkecil, bisa dites. Tes baru: unit (`landing.ts`,
 
 **Penamaan env:** `LANDING_ONLY` (server-only, bukan `NEXT_PUBLIC_*`, karena bukan data publik; `z.stringbool().default(false)`). Jangan memakai `USE_MOCK_DATA` untuk ini: artinya berbeda (demo aplikasi) dan kita tetap butuh demo hidup (§12 no. 3).
 
-**Topologi deploy yang menyertai (usulan):** tiga deployment dari repo yang sama: (1) **promo** `LANDING_ONLY=true` (domain utama); (2) **demo** `USE_MOCK_DATA=true`, `LANDING_ONLY=false` (subdomain `demo.`, data fiktif, direset tiap deploy; banner "ini demo"); (3) gereja nyata, `false` + Postgres. Demo sebaiknya `noindex` (BELUM ada mekanismenya di kode; sementara atur header `X-Robots-Tag` di platform hosting).
+**Topologi deploy yang menyertai (usulan):** tiga deployment dari repo yang sama: (1) **promo** `LANDING_ONLY=true` (domain utama); (2) **demo** `USE_MOCK_DATA=true`, `LANDING_ONLY=false` (subdomain `demo.`, data fiktif, direset tiap deploy; banner "ini demo"); (3) gereja nyata, `false` + Postgres. Demo tidak diindeks: `robots.txt` menutup seluruh situs saat `USE_MOCK_DATA=true` (`src/app/robots.ts`).
 
 ## 10. Fase kerja (tiap fase hijau `pnpm verify`, tes di perubahan yang sama)
 
@@ -187,8 +187,8 @@ Per `AGENTS.md` §2, agen tidak commit/push/deploy; hasil tiap fase disertai sar
 |---|---|---|---|
 | 1 | ✅ **Env mana?** Saya mengira env baru `LANDING_ONLY` (true = hanya landing, false = aplikasi). Atau maksudmu memakai env yang sudah ada? | Env baru `LANDING_ONLY`; jangan `USE_MOCK_DATA` (itu mode demo aplikasi) | §9, env.ts |
 | 2 | ✅ 404 (D-83). Di mode landing, rute lain: **404** atau **dialihkan ke `/`**? | 404 (bersih untuk SEO, tidak membuka `/admin` sama sekali) | proxy |
-| 3 | ✅ Demo belum ada; `DEMO_URL` pengisi `.example` (D-83). Tombol utama "Lihat demo" butuh **demo hidup**. Sudah ada atau mau saya rencanakan deployment kedua (`USE_MOCK_DATA=true`, subdomain `demo.`)? | Deployment demo terpisah + banner demo + `noindex` | CTA, install.md |
-| 4 | ✅ Domain pengisi `.example`; GitHub `danielwijaw/lit-light`; nama tetap "Lit Light" (D-83). **Domain/URL**: domain promo, URL GitHub publik, dan nama final (progress §3 no. 1: "Lit Light" atau "Lit Light · Pelita")? | Tetap "Lit Light" + tagline "Pelita kecil untuk gereja kecil" | metadata, OG |
+| 3 | ✅ Demo hidup: `https://lit-light-demo.vercel.app` (`DEMO_URL`). Tombol utama "Lihat demo" butuh **demo hidup**. Sudah ada atau mau saya rencanakan deployment kedua (`USE_MOCK_DATA=true`, subdomain `demo.`)? | Deployment demo terpisah + banner demo + `noindex` | CTA, install.md |
+| 4 | ✅ Domain landing `https://lit-light.vercel.app`; GitHub `danielwijaw/lit-light`; nama tetap "Lit Light" (D-83). **Domain/URL**: domain promo, URL GitHub publik, dan nama final (progress §3 no. 1: "Lit Light" atau "Lit Light · Pelita")? | Tetap "Lit Light" + tagline "Pelita kecil untuk gereja kecil" | metadata, OG |
 | 5 | ✅ Indonesia (D-83). **Bahasa**: Indonesia saja di v1? | Ya; Inggris menyusul bila ada kontributor luar negeri (hindari 2× konten) | konten |
 | 6 | ✅ **Prioritas audiens**: pengurus gereja (pendeta/sekretaris) utama, pemuda/relawan sebagai penemu (tombol "Kirim ke Pendeta")? | Setuju; CTA primer *Lihat demo*, sekunder GitHub | §3, §5 |
 | 7 | ✅ Tanpa nomor WA: kontak = GitHub + daniel.directory (D-83). **Kontak & gereja pilot**: boleh memasang nomor WhatsApp pribadi/pengelola di halaman (untuk "Minta ditemani / jadi pilot")? Atau lewat GitHub Issues saja? | WhatsApp khusus proyek (bukan pribadi) + Issues; tanpa formulir | bagian 9, PDP |
@@ -206,7 +206,7 @@ Per `AGENTS.md` §2, agen tidak commit/push/deploy; hasil tiap fase disertai sar
 - **Halaman (v2 "Warta", §5):** `src/app/landing/page.tsx` + `src/components/landing/{LandingPage,Shot,content,LandingNotFound}.tsx` (Server Component, nol JS klien, tanya jawab terlihat). Kartu OG `opengraph-image.tsx`; `robots.ts`/`sitemap.ts` sadar-mode.
 - **404 mode landing:** proxy menulis ulang semua rute lain ke `/landing/tidak-ditemukan`, yang memanggil `notFound()` → status 404 sungguhan dan tampilan papan "404" dari `app/not-found.tsx` (cabang `isLandingOnly()`, tanpa menyentuh data gereja). Rute ini ada di kedua mode (di mode aplikasi dipakai untuk 404 `/landing` tanpa mencari halaman di DB).
 - **Visual:** tangkapan layar nyata (§6), bukan tiruan.
-- **Tautan sementara** di satu file: `src/lib/landing/links.ts` (demo dan domain = pengisi `.example`; kontak = GitHub + `daniel.directory`). **Ganti sebelum rilis.**
+- **Tautan** di satu file: `src/lib/landing/links.ts` (demo `lit-light-demo.vercel.app`, landing `lit-light.vercel.app`; kontak = GitHub + `daniel.directory`). `NEXT_PUBLIC_APP_URL` di Vercel landing harus sama dengan URL landing (canonical, OG, sitemap).
 - **Tes:** unit (mode, proxy, halaman, layout, OG, robots) + `e2e/landing.spec.ts` (7 tes; server kedua port 3200, build di `.next-landing` lewat `NEXT_DIST_DIR`; 404 semua rute lain, axe WCAG 2.2 AA di 1440 dan 390 px, tanpa overflow). Belum dikerjakan: Lighthouse terukur.
 
 ## 13. Sync dengan dokumen lain
