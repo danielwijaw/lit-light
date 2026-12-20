@@ -45,6 +45,10 @@ Jemaat tidak perlu membuat akun. Pengurus yang mengelola, jemaat cukup membuka.
 - **Menjaga data jemaat** — data seperlunya, dengan persetujuan, mengikuti UU Pelindungan Data Pribadi.
 - **Ringan dijalankan** — cukup Vercel + Neon paket gratis untuk gereja kecil.
 
+## Situs promo
+
+Satu deployment bisa hanya menampilkan landing page promo: set `LANDING_ONLY=true` saat **build dan jalan**. Semua rute lain (termasuk `/admin` dan `/api`) menjadi 404, dan tidak perlu database atau secret. Dengan `false` (bawaan), yang tampil adalah aplikasinya. Lihat [`docs/install.md`](docs/install.md) dan [`docs/landing.md`](docs/landing.md).
+
 ## Status
 
 Pra-rilis (menuju v1.0): seluruh fitur di atas sudah dibangun dan lolos tes otomatis, tetapi belum dipakai gereja sungguhan dan notifikasi belum diuji di banyak perangkat. Cara memasangnya ada di [`docs/install.md`](docs/install.md); rencana kerja dan perkembangan terbaru di [`docs/progress.md`](docs/progress.md).
@@ -54,7 +58,8 @@ Pra-rilis (menuju v1.0): seluruh fitur di atas sudah dibangun dan lolos tes otom
 | [`docs/spec.md`](docs/spec.md) | Fitur dan cara kerja |
 | [`docs/design.md`](docs/design.md) | Arah desain |
 | [`docs/security.md`](docs/security.md) | Keamanan & privasi |
-| [`docs/install.md`](docs/install.md) | Panduan pasang, cadangan & pemulihan |
+| [`docs/install.md`](docs/install.md) | Panduan pasang, cadangan & pemulihan, dan mode situs promo (`LANDING_ONLY`) |
+| [`docs/landing.md`](docs/landing.md) | Landing page promo: riset, arah desain, penukar `LANDING_ONLY` |
 | [`docs/incident.md`](docs/incident.md) | Penanganan insiden data pribadi |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Cara berkontribusi: manual dan vibe coding |
 | [`AGENTS.md`](AGENTS.md) | Aturan kerja untuk kontributor dan AI agent |

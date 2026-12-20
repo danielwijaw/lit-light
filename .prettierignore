@@ -1,5 +1,6 @@
 node_modules
 .next
+.next-landing
 coverage
 pnpm-lock.yaml
 playwright-report

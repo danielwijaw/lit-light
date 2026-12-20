@@ -121,9 +121,10 @@ Mode data: `USE_MOCK_DATA=true` (demo, tanpa DB) atau `false` (Postgres). Tes me
 | `src/lib/<domain>/` | Logika per domain (weeks, members, finance, giving, ministry, …) |
 | `src/lib/data/` | Seam data: satu fungsi per kebutuhan, cabang mock + Postgres |
 | `src/lib/db/`, `src/lib/auth/`, `src/lib/security/` | Akses DB, auth & otorisasi, header/CSP |
+| `src/lib/landing/`, `src/app/landing/`, `src/components/landing/` | Landing page promo + penukar `LANDING_ONLY` (`docs/landing.md`); tautan sementara di `links.ts`; tangkapan layar di `public/landing/` dibuat `scripts/landing-shots.ts` |
 | `src/lib/mock/` | Data dan akun demo FIKTIF (mode `USE_MOCK_DATA=true`) |
 | `db/migrations/` | Migrasi SQL bernomor |
-| `scripts/` | `db:migrate`, `db:init`, `db:reset-admin`, `db:seed` |
+| `scripts/` | `db:migrate`, `db:init`, `db:reset-admin`, `db:seed`, `landing-shots.ts` |
 | `tests/`, `e2e/` | Pembantu tes (PGlite) dan tes Playwright |
 | `.github/` | CI, CodeQL, dependency review, zizmor, Dependabot, template PR |
 

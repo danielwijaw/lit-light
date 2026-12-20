@@ -22,6 +22,7 @@ export const RESERVED_SLUGS = new Set([
   'pengumuman',
   'khotbah',
   'offline',
+  'landing',
   'tautan',
   'ajukan',
   'warta',

@@ -111,3 +111,9 @@ pg_restore --no-owner -d "$URL_BARU" pulih.dump
 ## 7. Pembaruan
 
 Perbarui dari upstream, lihat daftar perubahan, jalankan `pnpm db:migrate` bila ada migrasi baru, lalu *redeploy*. Pasang patch keamanan Next.js dan dependensi segera setelah terbit (lihat [`security.md`](security.md)).
+
+## Situs promo (mode landing)
+
+`LANDING_ONLY=true` mengubah satu deployment menjadi hanya landing page promo (`docs/landing.md`): tanpa `DATABASE_URL` dan tanpa secret, semua rute lain 404 (halaman papan "404", status HTTP 404 sungguhan). Samakan nilainya saat **build dan jalan**; jangan pasang `vercel.json` cron di deployment ini (rute cron 404). Topologi yang disarankan dari satu repo: (1) promo `LANDING_ONLY=true`, (2) demo `USE_MOCK_DATA=true` (data fiktif, sebaiknya `noindex`), (3) gereja nyata dengan Postgres.
+
+Tangkapan layar di landing dibuat ulang bila UI berubah: jalankan server mode aplikasi (`LANDING_ONLY=false USE_MOCK_DATA=true pnpm exec next start -p 3100`), lalu `node scripts/landing-shots.ts http://localhost:3100` (keluaran `public/landing/*.webp`).

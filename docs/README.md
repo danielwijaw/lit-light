@@ -11,6 +11,7 @@ Ditulis untuk AI agent atau manusia tanpa ingatan sesi sebelumnya. Aturan kerja 
 | `design.md` | Prinsip & identitas visual, persona, tema & palet, tipografi, aksesibilitas, bahasa UI, susunan layar & alur (beranda Minggu Ini, Siapkan Minggu, halaman tambahan) | Data model, keamanan |
 | `security.md` | Standar (OWASP Top 10:2025, UU PDP, PP 33/2026, dll), threat model, kontrol teknis, header/CSP, supply chain, checklist PDP, temuan & pengecualian | Fitur produk |
 | `install.md` | Memasang, mengisi database, cadangan & pemulihan, checklist sebelum dibuka (termasuk PSE), pembaruan | Fitur, kontrol keamanan |
+| `landing.md` | Landing page promo (bukan situs gereja): audiens & persona, riset (putaran 1–2), arah desain "Warta", copy, SEO/kinerja, penukar `LANDING_ONLY` dan 404-nya, fase L0–L4 | Fitur produk, token visual |
 | `incident.md` | Langkah dan template saat insiden data pribadi (selaras PP 33/2026) | Kontrol pencegahan (ada di `security.md`) |
 
 Kalau satu hal menyentuh dua topik (mis. persetujuan data jemaat): **perilaku fitur** di `spec.md`, **kewajiban hukum/kontrol** di `security.md`, dan keduanya saling menautkan — jangan menulis ulang isinya.

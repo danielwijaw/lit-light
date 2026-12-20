@@ -3,12 +3,16 @@ import Link from 'next/link'
 import { PublicHeader } from '@/components/PublicHeader'
 import { StatusPage } from '@/components/StatusPage'
 import { BTN_PRIMARY, BTN_SECONDARY } from '@/components/ui'
+import { LandingNotFound } from '@/components/landing/LandingNotFound'
 import { getSiteChrome } from '@/lib/data/site'
+import { isLandingOnly } from '@/lib/landing/mode'
 
 export const metadata: Metadata = { title: 'Halaman tidak ditemukan', robots: { index: false } }
 
 /** 404 untuk semua jalur: tetap memakai header situs bila datanya terbaca. */
 export default async function NotFound() {
+  // Mode landing: tanpa data gereja/database (jalur berekstensi yang lolos dari proxy sampai ke sini).
+  if (isLandingOnly()) return <LandingNotFound />
   const site = await getSiteChrome().catch(() => null)
   return (
     <>

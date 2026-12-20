@@ -6,6 +6,7 @@ import { PublicFooter } from '@/components/PublicFooter'
 import { RegisterServiceWorker } from '@/components/RegisterServiceWorker'
 import { getChurchTextScale, getChurchTheme } from '@/lib/data/church'
 import { getSiteChrome } from '@/lib/data/site'
+import { isLandingOnly } from '@/lib/landing/mode'
 import './globals.css'
 
 // Font kanvas desain v2, di-host sendiri oleh Next (tanpa permintaan ke Google saat dibuka; CSP tidak berubah).
@@ -37,6 +38,14 @@ const BASE = new URL(process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000')
  * dengan lambang pelita bawaan. Judul halaman cukup `title: 'Warta'`; templat menambahkan nama gereja.
  */
 export async function generateMetadata(): Promise<Metadata> {
+  // Mode landing (docs/landing.md §9): tanpa data gereja/database; judul dan deskripsi diisi halaman landing sendiri.
+  if (isLandingOnly())
+    return {
+      metadataBase: BASE,
+      applicationName: 'Lit Light',
+      icons: { icon: '/icon.svg', apple: '/apple-touch-icon.png' },
+      openGraph: { siteName: 'Lit Light', locale: 'id_ID', type: 'website' },
+    }
   const site = await getSiteChrome()
   const name = site.churchName
   const logo = site.logoMediaId ? `/media/${site.logoMediaId}` : null
@@ -56,6 +65,16 @@ export async function generateMetadata(): Promise<Metadata> {
 
 // Tema per gereja dari `churches.theme` (di-cache; fallback Pelita).
 export default async function RootLayout({ children }: { children: ReactNode }) {
+  if (isLandingOnly())
+    return (
+      <html
+        lang="id"
+        data-theme="laut"
+        className={`${jakarta.variable} ${barlow.variable} ${literata.variable}`}
+      >
+        <body className="min-h-screen">{children}</body>
+      </html>
+    )
   const [theme, textScale, site] = await Promise.all([
     getChurchTheme(),
     getChurchTextScale(),

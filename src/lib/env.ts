@@ -1,6 +1,8 @@
 import { z } from 'zod'
 
 // Nilai rahasia hanya di server; NEXT_PUBLIC_* hanya untuk nilai non-rahasia (AGENTS.md §4).
+// LANDING_ONLY (docs/landing.md) sengaja TIDAK di skema ini: dibaca langsung oleh src/lib/landing/mode.ts
+// karena mode landing tak butuh secret/database dan tidak memanggil getEnv.
 const envSchema = z
   .object({
     // true = data fiktif di memori (demo/presentasi, tanpa database); false = Postgres sungguhan.

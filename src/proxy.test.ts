@@ -49,7 +49,67 @@ describe('proxy', () => {
     expect(res.headers.get('content-security-policy')).toContain("'unsafe-eval'")
   })
 
-  it('hanya mencocokkan /admin', () => {
-    expect(config.matcher[0].source).toBe('/admin/:path*')
+  it('matcher: semua jalur kecuali internal Next dan berkas beraset', () => {
+    const re = new RegExp(`^${config.matcher[0]}$`)
+    for (const p of ['/', '/admin', '/warta', '/api/cron/harian', '/landing'])
+      expect(re.test(p)).toBe(true)
+    for (const p of [
+      '/_next/static/a.js',
+      '/icon.svg',
+      '/robots.txt',
+      '/manifest.webmanifest',
+      '/landing/hp-beranda.webp',
+    ])
+      expect(re.test(p)).toBe(false)
+  })
+
+  it('permintaan prefetch /admin dibiarkan lewat (tanpa pengalihan dan tanpa CSP)', () => {
+    const res = proxy(
+      new NextRequest('http://localhost/admin', { headers: { 'next-router-prefetch': '1' } }),
+    )
+    expect(res.status).toBe(200)
+    expect(res.headers.get('location')).toBeNull()
+    expect(res.headers.get('content-security-policy')).toBeNull()
+  })
+
+  it('halaman publik lewat tanpa diubah', () => {
+    const res = proxy(new NextRequest('http://localhost/warta'))
+    expect(res.status).toBe(200)
+    expect(res.headers.get('x-middleware-rewrite')).toBeNull()
+  })
+})
+
+describe('proxy: penukar LANDING_ONLY', () => {
+  it('menyala: / ditulis ulang ke /landing', () => {
+    vi.stubEnv('LANDING_ONLY', 'true')
+    const res = proxy(new NextRequest('http://localhost/'))
+    expect(res.headers.get('x-middleware-rewrite')).toBe('http://localhost/landing')
+  })
+
+  it('menyala: /admin, /warta, /api, dan /landing langsung ditulis ulang ke halaman 404 papan nomor lagu', () => {
+    vi.stubEnv('LANDING_ONLY', 'true')
+    for (const p of ['/admin', '/admin/masuk', '/warta', '/api/cron/harian', '/landing']) {
+      const res = proxy(
+        new NextRequest(`http://localhost${p}`, {
+          headers: { cookie: 'better-auth.session_token=abc' },
+        }),
+      )
+      expect(res.headers.get('x-middleware-rewrite')).toBe(
+        'http://localhost/landing/tidak-ditemukan',
+      )
+    }
+  })
+
+  it('menyala: kartu OG landing lolos', () => {
+    vi.stubEnv('LANDING_ONLY', 'true')
+    expect(proxy(new NextRequest('http://localhost/landing/opengraph-image')).status).toBe(200)
+  })
+
+  it('mati: /landing 404 lewat halaman 404 aplikasi, / tetap aplikasi', () => {
+    const res = proxy(new NextRequest('http://localhost/landing'))
+    expect(res.headers.get('x-middleware-rewrite')).toBe('http://localhost/halaman-tidak-ditemukan')
+    expect(
+      proxy(new NextRequest('http://localhost/')).headers.get('x-middleware-rewrite'),
+    ).toBeNull()
   })
 })
