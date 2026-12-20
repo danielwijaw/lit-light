@@ -2,6 +2,9 @@
 
 import Link from 'next/link'
 import { useActionState } from 'react'
+import { Notice, Panel } from '@/components/admin/AdminPage'
+import { Icon } from '@/components/admin/icons'
+import { BTN_SECONDARY } from '@/components/ui'
 import { searchMembersAction, type SearchState } from './actions'
 
 const INITIAL: SearchState = { searched: false, items: [] }
@@ -10,44 +13,52 @@ const INITIAL: SearchState = { searched: false, items: [] }
 export function MemberSearch() {
   const [state, action, pending] = useActionState(searchMembersAction, INITIAL)
   return (
-    <section aria-labelledby="cari" className="flex flex-col gap-3">
-      <h2 id="cari" className="text-xl font-semibold">
-        Cari jemaat
-      </h2>
-      <form action={action} className="flex flex-wrap gap-3" role="search">
-        <input
-          name="q"
-          type="search"
-          maxLength={80}
-          aria-label="Nama atau panggilan"
-          placeholder="Nama atau panggilan"
-          className="min-h-12 flex-1 rounded-xl border border-primary/40 bg-card px-4"
-        />
-        <button
-          type="submit"
-          disabled={pending}
-          className="min-h-12 rounded-xl bg-primary px-8 text-on-primary"
-        >
+    <Panel title="Cari jemaat" id="cari">
+      <form action={action} className="flex flex-wrap gap-2" role="search">
+        <label className="relative min-w-0 flex-1">
+          <span className="sr-only">Nama atau panggilan</span>
+          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted">
+            <Icon name="search" size={18} />
+          </span>
+          <input
+            name="q"
+            type="search"
+            maxLength={80}
+            placeholder="Nama atau panggilan"
+            className="w-full pl-10"
+          />
+        </label>
+        <button type="submit" disabled={pending} className={BTN_SECONDARY}>
           Cari
         </button>
       </form>
-      <div aria-live="polite">
-        {state.error === 'izin' && <p role="alert">Peran Anda belum diizinkan melihat jemaat.</p>}
-        {state.error === 'isian' && <p role="alert">Tulis nama yang dicari (maksimal 80 huruf).</p>}
+      <div aria-live="polite" className="flex flex-col gap-2">
+        {state.error === 'izin' && (
+          <Notice kind="error">Peran Anda belum diizinkan melihat jemaat.</Notice>
+        )}
+        {state.error === 'isian' && (
+          <Notice kind="error">Tulis nama yang dicari (maksimal 80 huruf).</Notice>
+        )}
         {state.searched && !state.error && state.items.length === 0 && <p>Tidak ada yang cocok.</p>}
         {state.items.length > 0 && (
-          <ul className="flex flex-col gap-2">
+          <ul className="divide-y divide-line rounded-xl border border-line">
             {state.items.map((m) => (
-              <li key={m.id}>
-                <Link className="underline" href={`/admin/jemaat/${m.id}`}>
+              <li
+                key={m.id}
+                className="flex flex-wrap items-baseline justify-between gap-2 px-4 py-2.5"
+              >
+                <Link
+                  className="font-semibold text-primary underline underline-offset-4"
+                  href={`/admin/jemaat/${m.id}`}
+                >
                   {m.fullName}
                 </Link>
-                {m.householdName && <span> — {m.householdName}</span>}
+                {m.householdName && <span className="text-muted">{m.householdName}</span>}
               </li>
             ))}
           </ul>
         )}
       </div>
-    </section>
+    </Panel>
   )
 }

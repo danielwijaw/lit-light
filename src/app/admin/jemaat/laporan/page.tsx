@@ -1,9 +1,9 @@
+import { LINK_INLINE } from '@/components/ui'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { isAllBranches, managedBranchId } from '@/lib/auth/branch'
 import { can } from '@/lib/auth/permissions'
 import { getSession } from '@/lib/auth/session'
-import { listBranches } from '@/lib/data/branches'
 import { getGrants } from '@/lib/data/grants'
 import { listAllMembers, listCombinedMembers } from '@/lib/data/members'
 import {
@@ -15,7 +15,7 @@ import {
   SIDI_AGE_MIN,
 } from '@/lib/members/report'
 import { BRANCH_STATUS_LABELS, type BranchStatus } from '@/lib/members/schema'
-import { BranchBar } from '../../BranchBar'
+import { AdminPage, NoAccess, Panel } from '@/components/admin/AdminPage'
 
 // Memuat data pribadi jemaat: dirender per permintaan, tanpa cache bersama.
 export const instant = false
@@ -44,7 +44,7 @@ function People({ items, empty }: { items: Person[]; empty: string }) {
     <ul className="flex flex-col gap-1">
       {items.map((p) => (
         <li key={p.id}>
-          <Link className="underline" href={`/admin/jemaat/${p.id}`}>
+          <Link className={LINK_INLINE} href={`/admin/jemaat/${p.id}`}>
             {p.name}
           </Link>
           {p.age !== null && <span> — {p.age} tahun</span>}
@@ -64,12 +64,9 @@ function Section({
   children: React.ReactNode
 }) {
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-2">
-      <h2 id={id} className="text-xl font-semibold">
-        {title}
-      </h2>
+    <Panel id={id} title={title}>
       {children}
-    </section>
+    </Panel>
   )
 }
 
@@ -85,10 +82,7 @@ export default async function LaporanJemaat({
   const branchId = await managedBranchId(user.grants)
   if (!branchId || !can(user, 'member.read', branchId)) {
     return (
-      <main className="mx-auto max-w-2xl px-6 py-16">
-        <h1 className="text-2xl font-semibold text-primary">Laporan jemaat</h1>
-        <p>Peran Anda belum diizinkan melihat data jemaat.</p>
-      </main>
+      <NoAccess title="Laporan jemaat">Peran Anda belum diizinkan melihat data jemaat.</NoAccess>
     )
   }
 
@@ -101,29 +95,20 @@ export default async function LaporanJemaat({
   )
   const month = MONTHS[now.getUTCMonth()]
 
-  const branches = isAllBranches(user.grants) ? await listBranches() : []
   return (
-    <main className="mx-auto flex max-w-2xl flex-col gap-8 px-6 py-12">
-      <Link className="underline" href="/admin/jemaat">
-        Kembali ke daftar
-      </Link>
-      <h1 className="text-2xl font-semibold text-primary">
-        Laporan jemaat{combined && ' — semua cabang'}
-      </h1>
+    <AdminPage
+      title={`Laporan jemaat${combined && ' — semua cabang'}`}
+
+      back={{ href: '/admin/jemaat', label: 'Kembali ke daftar' }}
+    >
       {isAllBranches(user.grants) &&
         (combined ? (
-          <Link className="underline" href="/admin/jemaat/laporan">
+          <Link className={LINK_INLINE} href="/admin/jemaat/laporan">
             Lihat satu cabang saja
           </Link>
         ) : (
           <>
-            <BranchBar
-              grants={user.grants}
-              branches={branches}
-              current={branchId}
-              back="/admin/jemaat/laporan"
-            />
-            <Link className="underline" href="/admin/jemaat/laporan?cabang=semua">
+            <Link className={LINK_INLINE} href="/admin/jemaat/laporan?cabang=semua">
               Lihat gabungan semua cabang
             </Link>
           </>
@@ -155,7 +140,7 @@ export default async function LaporanJemaat({
           <ul className="flex flex-col gap-1">
             {r.birthdays.map((b) => (
               <li key={b.id}>
-                <Link className="underline" href={`/admin/jemaat/${b.id}`}>
+                <Link className={LINK_INLINE} href={`/admin/jemaat/${b.id}`}>
                   {b.name}
                 </Link>
                 <span>
@@ -246,6 +231,6 @@ export default async function LaporanJemaat({
           Pindah masuk belum dicatat.
         </p>
       </Section>
-    </main>
+    </AdminPage>
   )
 }

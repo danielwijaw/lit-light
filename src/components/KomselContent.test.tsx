@@ -27,16 +27,7 @@ const k = (o: Partial<Komsel>): Komsel => ({
   ...o,
 })
 const view = (all: Komsel[], filter = {}, officeWa = '6281234567890', query = {}) =>
-  renderToStaticMarkup(
-    <KomselView
-      churchName="G"
-      officeWa={officeWa}
-      menu={[]}
-      all={all}
-      filter={filter}
-      query={query}
-    />,
-  )
+  renderToStaticMarkup(<KomselView officeWa={officeWa} all={all} filter={filter} query={query} />)
 
 describe('KomselView', () => {
   it('kosong: pesan, tanpa form', () => {

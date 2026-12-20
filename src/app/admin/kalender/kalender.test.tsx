@@ -35,6 +35,7 @@ import { ForbiddenError } from '@/lib/auth/authorize'
 import { jakartaDate } from '@/lib/weeks/content'
 import { createEventAction, deleteEventAction } from './actions'
 import KelolaKalender from './page'
+import AcaraBaru from './baru/page'
 
 const ID = '11111111-1111-4111-8111-111111111111'
 const form = (o: Record<string, string>) => {
@@ -107,10 +108,10 @@ describe('/admin/kalender', () => {
       event({ id: 'w', branchId: null, title: 'Gereja', repeat: 'none' }),
     ])
     const html = await render({ ok: 'dibuat', galat: 'izin' })
-    expect(html).toContain('setiap minggu')
-    expect(html).toContain('seluruh gereja')
+    expect(html).toContain('Setiap minggu')
+    expect(html).toContain('Seluruh gereja')
     expect(html.match(/Hapus acara/g)).toHaveLength(2)
-    expect(html).toContain('value="church"')
+    expect(html).toContain('href="/admin/kalender/baru"')
     expect(html).toContain('Acara ditambahkan')
     expect(html).toContain('belum diizinkan mengelola acara')
   })
@@ -118,7 +119,6 @@ describe('/admin/kalender', () => {
     getGrants.mockResolvedValue([{ role: 'secretary', branchId: 'b1' }])
     listEvents.mockResolvedValue([event({ branchId: null, title: 'Gereja' })])
     const html = await render({ ok: 'dihapus' })
-    expect(html).not.toContain('value="church"')
     expect(html).not.toContain('Hapus acara')
     expect(html).toContain('Acara dihapus')
     expect(await render({ galat: 'x' })).toContain('Terjadi kesalahan')
@@ -150,7 +150,7 @@ describe('createEventAction', () => {
     await expect(createEventAction(form(valid))).rejects.toThrow('REDIRECT:/admin/masuk')
     getSession.mockResolvedValue({ user: { id: 'u1' } })
     await expect(createEventAction(form({ ...valid, startTime: 'x' }))).rejects.toThrow(
-      'galat=isian',
+      '/admin/kalender/baru?galat=isian',
     )
     getGrants.mockResolvedValue([])
     await expect(createEventAction(form(valid))).rejects.toThrow('galat=izin')
@@ -184,5 +184,23 @@ describe('deleteEventAction', () => {
     authorize.mockRejectedValue(new ForbiddenError('schedule.manage'))
     await expect(deleteEventAction(form({ id: ID }))).rejects.toThrow('galat=izin')
     expect(deleteEvent).not.toHaveBeenCalled()
+  })
+})
+
+describe('/admin/kalender/baru', () => {
+  const fresh = async (q = {}) =>
+    renderToStaticMarkup(await AcaraBaru({ searchParams: Promise.resolve(q) }))
+  it('formulir; opsi seluruh gereja hanya Admin; tanpa izin; tanpa sesi', async () => {
+    const html = await fresh({ galat: 'isian' })
+    expect(html).toContain('Acara baru')
+    expect(html).toContain('name="startsOn"')
+    expect(html).toContain('value="church"')
+    expect(html).toContain('Isian belum tepat')
+    getGrants.mockResolvedValue([{ role: 'secretary', branchId: 'b1' }])
+    expect(await fresh()).not.toContain('value="church"')
+    getGrants.mockResolvedValue([{ role: 'treasurer', branchId: 'b1' }])
+    expect(await fresh()).toContain('belum diizinkan')
+    getSession.mockResolvedValue(null)
+    await expect(fresh()).rejects.toThrow('REDIRECT:/admin/masuk')
   })
 })

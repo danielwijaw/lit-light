@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { managedBranchId } from '@/lib/auth/branch'
 import { can } from '@/lib/auth/permissions'
@@ -6,17 +5,19 @@ import { getSession } from '@/lib/auth/session'
 import { getGrants } from '@/lib/data/grants'
 import { listKomselForBranch } from '@/lib/data/komsel'
 import { DAY_LABELS, KOMSEL_STATUS_LABELS } from '@/lib/komsel/schema'
-import { deleteKomselAction } from './actions'
-import { KomselForm } from './KomselForm'
+import { GALAT } from './messages'
+import Link from 'next/link'
+import { AdminPage, Badge, EmptyState, Flash, NoAccess, Panel } from '@/components/admin/AdminPage'
+import { AdminPagination } from '@/components/admin/AdminPagination'
+import { DataTable } from '@/components/admin/DataTable'
+import { RowLink } from '@/components/admin/FormParts'
+import { paginate } from '@/lib/pagination'
+import { BTN_PRIMARY } from '@/components/ui'
 
 // Area pengurus dirender per permintaan (nonce CSP tidak cocok dengan shell statis).
 export const instant = false
-export const metadata = { title: 'Komsel — Lit Light' }
+export const metadata = { title: 'Komsel' }
 
-const GALAT: Record<string, string> = {
-  izin: 'Peran Anda belum diizinkan mengelola komsel.',
-  isian: 'Isian belum tepat. Nama, wilayah, hari, dan jam wajib diisi.',
-}
 const OK: Record<string, string> = {
   dibuat: 'Komsel disimpan.',
   diubah: 'Perubahan tersimpan.',
@@ -26,70 +27,70 @@ const OK: Record<string, string> = {
 export default async function KelolaKomsel({
   searchParams,
 }: {
-  searchParams: Promise<{ ok?: string; galat?: string }>
+  searchParams: Promise<{ ok?: string; galat?: string; hal?: string }>
 }) {
   const session = await getSession()
   if (!session) redirect('/admin/masuk')
   const user = { id: session.user.id, grants: await getGrants(session.user.id) }
   const branchId = await managedBranchId(user.grants)
   if (!branchId || !can(user, 'komsel.manage', branchId)) {
-    return (
-      <main className="mx-auto max-w-2xl px-6 py-16">
-        <h1 className="text-2xl font-semibold text-primary">Komsel</h1>
-        <p>Peran Anda belum diizinkan mengelola komsel.</p>
-      </main>
-    )
+    return <NoAccess title="Komsel">Peran Anda belum diizinkan mengelola komsel.</NoAccess>
   }
   const q = await searchParams
   const items = await listKomselForBranch(branchId)
+  const paged = paginate(items, q.hal)
   return (
-    <main className="mx-auto flex max-w-2xl flex-col gap-8 px-6 py-12">
-      <h1 className="text-2xl font-semibold text-primary">Komsel</h1>
-      {q.ok && OK[q.ok] && (
-        <p role="status" className="rounded-xl bg-accent/20 p-4">
-          {OK[q.ok]}
-        </p>
-      )}
-      {q.galat && (
-        <p role="alert" className="rounded-xl bg-red-100 p-4 text-red-900">
-          {GALAT[q.galat] ?? GALAT.isian}
-        </p>
-      )}
-      <section aria-labelledby="daftar" className="flex flex-col gap-3">
-        <h2 id="daftar" className="text-xl font-semibold">
-          Komsel di cabang ini ({items.length})
-        </h2>
-        {items.length === 0 && <p>Belum ada komsel.</p>}
-        {items.map((k) => (
-          <details key={k.id} className="rounded-2xl bg-card p-4">
-            <summary className="min-h-12 cursor-pointer text-lg font-semibold">
-              {k.name} — {DAY_LABELS[k.dayOfWeek]}, {k.startTime.replace(':', '.')} · {k.area} (
-              {KOMSEL_STATUS_LABELS[k.status]})
-            </summary>
-            <div className="mt-4 flex flex-col gap-4">
-              <KomselForm komsel={k} />
-              <form action={deleteKomselAction}>
-                <input type="hidden" name="id" value={k.id} />
-                <button
-                  type="submit"
-                  className="min-h-12 rounded-xl border border-red-700 px-6 text-red-800"
-                >
-                  Hapus komsel ini
-                </button>
-              </form>
-            </div>
-          </details>
-        ))}
-      </section>
-      <section aria-labelledby="baru" className="flex flex-col gap-3">
-        <h2 id="baru" className="text-xl font-semibold">
+    <AdminPage
+      title="Komsel"
+      actions={
+        <Link href="/admin/komsel/baru" className={BTN_PRIMARY}>
           Tambah komsel
-        </h2>
-        <KomselForm />
-      </section>
-      <Link className="underline" href="/admin">
-        Kembali ke dasbor
-      </Link>
-    </main>
+        </Link>
+      }
+    >
+      <Flash
+        ok={q.ok && OK[q.ok] ? q.ok : undefined}
+        galat={q.galat && (GALAT[q.galat] ? q.galat : 'isian')}
+        galatMap={GALAT}
+        okMap={OK}
+      />
+      <Panel title={`Komsel di cabang ini (${items.length})`} id="daftar" flush>
+        <DataTable
+          caption="Daftar komsel"
+          rows={paged.rows}
+          rowKey={(k) => k.id}
+          empty={<EmptyState title="Belum ada komsel" />}
+          columns={[
+            { key: 'nama', header: 'Nama', primary: true, cell: (k) => k.name },
+            {
+              key: 'jadwal',
+              header: 'Jadwal',
+              cell: (k) => `${DAY_LABELS[k.dayOfWeek]}, ${k.startTime.replace(':', '.')}`,
+            },
+            { key: 'wilayah', header: 'Wilayah', cell: (k) => k.area },
+            {
+              key: 'status',
+              header: 'Status',
+              cell: (k) => (
+                <Badge tone={k.status === 'aktif' ? 'ok' : 'neutral'}>
+                  {KOMSEL_STATUS_LABELS[k.status]}
+                </Badge>
+              ),
+            },
+            {
+              key: 'aksi',
+              header: 'Aksi',
+              align: 'right',
+              cell: (k) => <RowLink href={`/admin/komsel/${k.id}`}>Sunting</RowLink>,
+            },
+          ]}
+        />
+        <AdminPagination
+          paged={paged}
+          href={(n) => (n === 1 ? '/admin/komsel' : `/admin/komsel?hal=${n}`)}
+          noun="komsel"
+        />
+      </Panel>
+    </AdminPage>
   )
 }

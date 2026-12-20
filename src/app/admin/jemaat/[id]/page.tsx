@@ -10,15 +10,16 @@ import { listBranches } from '@/lib/data/branches'
 import { listDevices } from '@/lib/data/devices'
 import { NEW_LINK_COOKIE } from '@/lib/devices/token'
 import { getEnv } from '@/lib/env'
-import { getMember, listHouseholds, memberBranches } from '@/lib/data/members'
+import { getMember, memberBranches } from '@/lib/data/members'
 import { LETTER_DATE_FIELD, LETTER_KINDS, LETTER_KIND_LABELS } from '@/lib/letters/schema'
-import { ageOf, birthLabel, isChild } from '@/lib/members/schema'
+import { ageOf, BRANCH_STATUS_LABELS, birthLabel, isChild } from '@/lib/members/schema'
 import { ConsentSection, FamilySection } from '../FamilySections'
 import { ArchiveSection } from '../ArchiveSection'
 import { CrossBranch } from '../CrossBranch'
 import { DataRights } from '../DataRights'
 import { DevicesSection } from '../DevicesSection'
-import { MemberForm } from '../MemberForm'
+import { AdminPage, Badge, Flash, NoAccess, Notice, Panel } from '@/components/admin/AdminPage'
+import { BTN_PRIMARY, BTN_SECONDARY } from '@/components/ui'
 
 export const instant = false
 
@@ -67,12 +68,7 @@ export default async function DetailJemaat({
   const user = { id: session.user.id, grants: await getGrants(session.user.id) }
   const branchId = await managedBranchId(user.grants)
   if (!branchId || !can(user, 'member.read', branchId)) {
-    return (
-      <main className="mx-auto max-w-2xl px-6 py-16">
-        <h1 className="text-2xl font-semibold text-primary">Jemaat</h1>
-        <p>Peran Anda belum diizinkan melihat data jemaat.</p>
-      </main>
-    )
+    return <NoAccess title="Jemaat">Peran Anda belum diizinkan melihat data jemaat.</NoAccess>
   }
 
   const { id } = await params
@@ -105,59 +101,86 @@ export default async function DetailJemaat({
     listConsents(branchId, member.id),
   ])
 
+  const letters = member.anonymizedAt
+    ? []
+    : LETTER_KINDS.filter((k) => member[LETTER_DATE_FIELD[k]])
   return (
-    <main className="mx-auto flex max-w-2xl flex-col gap-6 px-6 py-12">
-      <Link className="underline" href="/admin/jemaat">
-        Kembali ke daftar
-      </Link>
-      <h1 className="text-2xl font-semibold text-primary">{member.fullName}</h1>
-      {q.ok && (
-        <p role="status" className="rounded-xl bg-accent/20 p-4">
-          {OK[q.ok] ?? 'Tersimpan.'}
-        </p>
-      )}
-      {q.galat && (
-        <p role="alert" className="rounded-xl bg-red-100 p-4 text-red-900">
-          {GALAT[q.galat] ?? 'Terjadi kesalahan.'}
-        </p>
-      )}
-      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-        {birthLabel(member) && (
-          <>
-            <dt className="font-semibold">Lahir</dt>
-            <dd>
-              {birthLabel(member)}
-              {age !== null && ` (${age} tahun)`}
-            </dd>
-          </>
+    <AdminPage
+      title={member.fullName}
+      description={
+        <span className="flex flex-wrap items-center gap-2">
+          <Badge>{BRANCH_STATUS_LABELS[member.branchStatus]}</Badge>
+          {member.lifeStatus === 'meninggal' && <Badge tone="warn">Almarhum/ah</Badge>}
+          {member.archive && <Badge tone="warn">Diarsipkan</Badge>}
+          {member.anonymizedAt && <Badge tone="danger">Dianonimkan</Badge>}
+        </span>
+      }
+      back={{ href: '/admin/jemaat', label: 'Jemaat' }}
+      actions={
+        <>
+          <Link className={BTN_SECONDARY} href={`/admin/jemaat/${member.id}/pohon`}>
+            Pohon keluarga
+          </Link>
+          {canWrite && (
+            <Link className={BTN_PRIMARY} href={`/admin/jemaat/${member.id}/sunting`}>
+              Ubah data
+            </Link>
+          )}
+        </>
+      }
+    >
+      <Flash ok={q.ok} galat={q.galat} okMap={OK} galatMap={GALAT} />
+      <Panel title="Ringkasan" id="ringkasan">
+        <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2">
+          {birthLabel(member) && (
+            <>
+              <dt className="font-semibold text-muted">Lahir</dt>
+              <dd>
+                {birthLabel(member)}
+                {age !== null && ` (${age} tahun)`}
+              </dd>
+            </>
+          )}
+          {member.household && (
+            <>
+              <dt className="font-semibold text-muted">Rumah tangga</dt>
+              <dd>
+                {member.household.name}
+                {member.household.address && ` — ${member.household.address}`}
+              </dd>
+            </>
+          )}
+          {!birthLabel(member) && !member.household && (
+            <dd className="col-span-2 text-muted">Belum ada data tambahan.</dd>
+          )}
+        </dl>
+        {child && (
+          <Notice kind="info">
+            Anak di bawah 18 tahun. Data anak tidak ditampilkan di luar pengurus tanpa persetujuan
+            orang tua atau wali (catat persetujuannya di bagian Persetujuan).
+          </Notice>
         )}
-        {member.household && (
-          <>
-            <dt className="font-semibold">Rumah tangga</dt>
-            <dd>{member.household.name}</dd>
-          </>
+        {!canWrite && (
+          <p className="text-muted">
+            {member.anonymizedAt
+              ? 'Data jemaat yang sudah dianonimkan tidak dapat diubah.'
+              : member.archive
+                ? 'Jemaat yang diarsipkan tidak dapat diubah. Pulihkan dulu di bagian Arsip.'
+                : 'Peran Anda hanya dapat melihat data ini.'}
+          </p>
         )}
-      </dl>
-      {child && (
-        <p role="note" className="rounded-xl bg-accent/20 p-4">
-          Anak di bawah 18 tahun. Data anak tidak ditampilkan di luar pengurus tanpa persetujuan
-          orang tua atau wali (catat persetujuannya di bagian Persetujuan).
-        </p>
-      )}
-      <Link className="underline" href={`/admin/jemaat/${member.id}/pohon`}>
-        Lihat pohon keluarga
-      </Link>
-      {!member.anonymizedAt && (
-        <ul className="flex flex-wrap gap-4">
-          {LETTER_KINDS.filter((k) => member[LETTER_DATE_FIELD[k]]).map((k) => (
-            <li key={k}>
-              <Link className="underline" href={`/admin/surat/${member.id}?jenis=${k}`}>
-                Cetak {LETTER_KIND_LABELS[k].toLowerCase()}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
+        {letters.length > 0 && (
+          <ul className="flex flex-wrap gap-2">
+            {letters.map((k) => (
+              <li key={k}>
+                <Link className={BTN_SECONDARY} href={`/admin/surat/${member.id}?jenis=${k}`}>
+                  Cetak {LETTER_KIND_LABELS[k].toLowerCase()}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
       <FamilySection memberId={member.id} family={family} options={options} canWrite={canWrite} />
       <ConsentSection
         memberId={member.id}
@@ -182,17 +205,6 @@ export default async function DetailJemaat({
         <ArchiveSection memberId={member.id} archive={member.archive} today={todayWib()} />
       )}
       {canErase && <DataRights memberId={member.id} anonymized={Boolean(member.anonymizedAt)} />}
-      {canWrite ? (
-        <MemberForm member={member} households={await listHouseholds(branchId)} />
-      ) : (
-        <p>
-          {member.anonymizedAt
-            ? 'Data jemaat yang sudah dianonimkan tidak dapat diubah.'
-            : member.archive
-              ? 'Jemaat yang diarsipkan tidak dapat diubah. Pulihkan dulu di bagian Arsip.'
-              : 'Peran Anda hanya dapat melihat data ini.'}
-        </p>
-      )}
-    </main>
+    </AdminPage>
   )
 }

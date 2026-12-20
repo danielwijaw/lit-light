@@ -23,13 +23,15 @@ describe('/kalender', () => {
   it('halaman dibungkus Suspense', async () => {
     env()
     const { default: Page, metadata } = await import('./page')
-    expect(Page().type).toBe(Suspense)
+    expect(Page({ searchParams: Promise.resolve({}) }).type).toBe(Suspense)
     expect(metadata.title).toContain('Kalender')
   })
   it('mode mock: acara demo, tautan .ics, tag cache', async () => {
     env()
     const { KalenderContent } = await import('@/components/KalenderContent')
-    const html = renderToStaticMarkup(await KalenderContent())
+    const html =
+      renderToStaticMarkup(await KalenderContent({})) +
+      renderToStaticMarkup(await KalenderContent({ hal: '2' }))
     expect(html).toContain('Doa Tengah Minggu')
     expect(html).toContain('Setiap minggu')
     expect(html).toContain('Bakti sosial akhir tahun')
@@ -41,7 +43,7 @@ describe('/kalender', () => {
     env()
     vi.doMock('@/lib/data/events', () => ({ listEvents: async () => [] }))
     const { KalenderContent } = await import('@/components/KalenderContent')
-    expect(renderToStaticMarkup(await KalenderContent())).toContain('Belum ada acara')
+    expect(renderToStaticMarkup(await KalenderContent({}))).toContain('Belum ada acara')
   })
 })
 
@@ -67,5 +69,36 @@ describe('/kalender/ics', () => {
     expect(one).not.toContain('Bakti sosial')
     expect((await get('?id=00000000-0000-4000-8000-0000000000ff')).status).toBe(404)
     expect((await get('?id=bukan-uuid')).status).toBe(404)
+  })
+  it('halaman: 7 hari per halaman, navigasi, nomor ngawur dijepit', async () => {
+    env()
+    const day = (i: number) => ({
+      id: `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`,
+      branchId: null,
+      title: `Acara ${i}`,
+      startsOn: `2099-01-${String(i).padStart(2, '0')}`,
+      startTime: '10:00',
+      location: '',
+      description: '',
+      repeat: 'none',
+    })
+    vi.doMock('@/lib/data/events', () => ({
+      listEvents: async () => Array.from({ length: 16 }, (_, i) => day(i + 1)),
+    }))
+    vi.doMock('@/lib/weeks/content', async (orig) => ({
+      ...(await orig<typeof import('@/lib/weeks/content')>()),
+      jakartaDate: () => '2099-01-01',
+    }))
+    const { KalenderContent } = await import('@/components/KalenderContent')
+    const one = renderToStaticMarkup(await KalenderContent({}))
+    expect(one).toContain('Halaman 1 dari 3')
+    expect(one).toContain('Acara 7')
+    expect(one).not.toContain('Acara 8')
+    expect(one).toContain('href="/kalender?hal=2"')
+    const last = renderToStaticMarkup(await KalenderContent({ hal: '99' }))
+    expect(last).toContain('Halaman 3 dari 3')
+    expect(last).toContain('Acara 16')
+    expect(last).toContain('href="/kalender?hal=2"') // sebelumnya
+    expect(renderToStaticMarkup(await KalenderContent({ hal: 'abc' }))).toContain('Halaman 1 dari')
   })
 })

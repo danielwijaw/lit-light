@@ -116,6 +116,32 @@ describe('Render', () => {
     expect(render('guest_card', { heading: 'H', body: '' })).not.toContain('undefined')
     expect(render('person', { name: 'Pdt. A', role: 'Gembala', bio: 'Bio' })).toContain('Gembala')
     expect(render('person', { name: 'Pdt. A', role: '', bio: '' })).toContain('Pdt. A')
+    // foto gembala: opsional, di kanan, teks alternatif dari nama; blok lama tanpa kolom foto tetap sah
+    const pid = '11111111-1111-4111-8111-111111111111'
+    const withPhoto = render('person', {
+      name: 'Pdt. A',
+      role: '',
+      bio: '',
+      photoMediaId: pid,
+      photoWidth: 400,
+      photoHeight: 500,
+    })
+    expect(withPhoto).toContain(`src="/media/${pid}"`)
+    expect(withPhoto).toContain('alt="Foto Pdt. A"')
+    expect(render('person', { name: 'Pdt. A', role: '', bio: '' })).not.toContain('<img')
+    const get = (m: Record<string, string>) => (f: string) => m[f] ?? ''
+    expect(
+      BLOCKS.person.fromForm(
+        get({ name: 'A', photoMediaId: pid, photoWidth: '4', photoHeight: '5' }),
+      ),
+    ).toMatchObject({ photoMediaId: pid, photoWidth: 4, photoHeight: 5 })
+    expect(
+      BLOCKS.person.fromForm(get({ name: 'A', photoMediaId: pid, removePhoto: 'on' })),
+    ).toMatchObject({ photoMediaId: '', photoWidth: 0 })
+    const ed = editor('person', { name: 'A', role: '', bio: '', photoMediaId: pid })
+    expect(ed).toContain('Hapus foto')
+    expect(ed).toContain('Ganti foto')
+    expect(editor('person', { name: 'A', role: '', bio: '' })).not.toContain('Hapus foto')
     expect(render('faq', { items: [{ q: 'Q?', a: 'A.' }] })).toContain('<summary')
     const c = render('contact', { address: 'Jl. X', wa: '628123456789', hours: 'Senin' })
     expect(c).toContain('Jl. X')

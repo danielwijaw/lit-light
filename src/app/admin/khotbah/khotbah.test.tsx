@@ -42,6 +42,7 @@ import { ForbiddenError } from '@/lib/auth/authorize'
 import SuntingKhotbah from './[id]/page'
 import { deleteSermonAction, saveSermonAction } from './actions'
 import KelolaKhotbah from './page'
+import BaruKhotbah from './baru/page'
 
 const ID = '11111111-1111-4111-8111-111111111111'
 const form = (o: Record<string, string>) => {
@@ -74,6 +75,8 @@ const sermon = (o = {}) => ({
 })
 const list = async (q = {}) =>
   renderToStaticMarkup(await KelolaKhotbah({ searchParams: Promise.resolve(q) }))
+const fresh = async (q = {}) =>
+  renderToStaticMarkup(await BaruKhotbah({ searchParams: Promise.resolve(q) }))
 const edit = async (id = ID, q = {}) =>
   renderToStaticMarkup(
     await SuntingKhotbah({ params: Promise.resolve({ id }), searchParams: Promise.resolve(q) }),
@@ -129,7 +132,7 @@ describe('saveSermonAction', () => {
   })
   it('isian/id tak sah, tautan bukan https, tanpa sesi/cabang/izin, galat lain', async () => {
     await expect(saveSermonAction(valid({ title: '' }))).rejects.toThrow(
-      '/admin/khotbah?galat=isian',
+      '/admin/khotbah/baru?galat=isian',
     )
     await expect(saveSermonAction(valid({ videoUrl: 'http://x.id' }))).rejects.toThrow(
       'galat=isian',
@@ -177,7 +180,8 @@ describe('halaman admin khotbah', () => {
     expect(html).toContain('href="/admin/khotbah/a"')
     expect(html).toContain('Khotbah disimpan.')
     expect(html).toContain('belum diizinkan')
-    expect(html).toContain('name="videoUrl"')
+    expect(html).toContain('href="/admin/khotbah/baru"')
+    expect(html).not.toContain('name="videoUrl"')
     data.listSermons.mockResolvedValue([])
     expect(await list()).toContain('Belum ada khotbah')
   })
@@ -201,5 +205,19 @@ describe('halaman admin khotbah', () => {
     expect(await edit()).toContain('belum diizinkan')
     getSession.mockResolvedValue(null)
     await expect(edit()).rejects.toThrow('REDIRECT:/admin/masuk')
+  })
+})
+
+describe('halaman /baru khotbah', () => {
+  it('formulir kosong dalam kerangka admin, pesan galat, tanpa izin, tanpa sesi', async () => {
+    const html = await fresh({ galat: 'izin' })
+    expect(html).toContain('Khotbah baru')
+    expect(html).toContain('name="videoUrl"')
+    expect(html).toContain('href="/admin/khotbah"')
+    expect(html).toContain('belum diizinkan')
+    getGrants.mockResolvedValue([{ role: 'treasurer', branchId: 'b1' }])
+    expect(await fresh()).toContain('belum diizinkan')
+    getSession.mockResolvedValue(null)
+    await expect(fresh()).rejects.toThrow('REDIRECT:/admin/masuk')
   })
 })

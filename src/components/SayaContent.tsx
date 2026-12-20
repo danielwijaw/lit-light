@@ -14,6 +14,8 @@ import { ASSIGNMENT_LABELS } from '@/lib/ministry/schema'
 import { pushConfig } from '@/lib/push/send'
 import { jakartaDate } from '@/lib/weeks/content'
 import { SayaPush } from './SayaPush'
+import { PageHeader, PageIntro } from './PageHeader'
+import { BTN_PRIMARY, BTN_SECONDARY, CARD, H2, LINK, PAGE } from './ui'
 
 const OK: Record<string, string> = {
   tersambung: 'HP ini sudah tersambung. Terima kasih!',
@@ -61,16 +63,19 @@ export async function SayaContent({ ok, galat }: { ok?: string; galat?: string }
   )
   if (!device || !member || member.archive || member.anonymizedAt) {
     return (
-      <main className="mx-auto flex max-w-xl flex-col gap-4 px-6 py-16">
-        <h1 className="text-3xl font-semibold text-primary">Jadwal saya</h1>
-        {notices}
-        <p>
-          HP ini belum tersambung. Minta tautan dari pengurus gereja (biasanya lewat WhatsApp), lalu
-          buka tautan itu di sini.
-        </p>
-        <Link className="underline" href="/">
-          Ke beranda
-        </Link>
+      <main className="mx-auto max-w-[26.6667rem] pb-8 text-base">
+        <PageHeader title="Jadwal saya" />
+        <div className={PAGE}>
+          <PageIntro title="Jadwal saya" />
+          {notices}
+          <p>
+            HP ini belum tersambung. Minta tautan dari pengurus gereja (biasanya lewat WhatsApp),
+            lalu buka tautan itu di sini.
+          </p>
+          <Link className={LINK} href="/">
+            Ke beranda
+          </Link>
+        </div>
       </main>
     )
   }
@@ -85,112 +90,110 @@ export async function SayaContent({ ok, galat }: { ok?: string; galat?: string }
   const call = member.nickname || member.fullName.split(' ')[0]
 
   return (
-    <main className="mx-auto flex max-w-xl flex-col gap-8 px-6 py-12">
-      <h1 className="text-3xl font-semibold text-primary">Shalom, {call}</h1>
-      {notices}
-      <section aria-labelledby="jadwal" className="flex flex-col gap-3">
-        <h2 id="jadwal" className="text-xl font-semibold">
-          Jadwal pelayanan Anda
-        </h2>
-        {mine.length === 0 ? (
-          <p>Belum ada jadwal untuk Anda.</p>
-        ) : (
-          <ul className="flex flex-col gap-3">
-            {mine.map((a) => (
-              <li key={a.id} className="flex flex-col gap-2 rounded-2xl bg-card p-4">
-                <p className="text-lg font-semibold">{a.roleName}</p>
-                <p>
-                  {fmt(a.serviceDate)} · {ASSIGNMENT_LABELS[a.status]}
-                </p>
-                {a.status !== 'swapped' && (
-                  <form action={respondAction} className="flex flex-wrap gap-2">
-                    <input type="hidden" name="id" value={a.id} />
-                    <button
-                      type="submit"
-                      name="status"
-                      value="accepted"
-                      className="min-h-12 rounded-xl bg-primary px-6 text-on-primary"
-                    >
-                      Bersedia
-                    </button>
-                    <button
-                      type="submit"
-                      name="status"
-                      value="declined"
-                      className="min-h-12 rounded-xl border border-primary px-6"
-                    >
-                      Berhalangan
-                    </button>
-                  </form>
-                )}
-                {a.status !== 'swapped' &&
-                  (a.swapRequested ? (
-                    <p role="note">Permintaan tukar sudah dikirim ke pengurus.</p>
-                  ) : (
-                    <form action={requestSwapAction}>
+    <main className="mx-auto max-w-[26.6667rem] pb-8 text-base">
+      <PageHeader title="Jadwal saya" />
+      <div className={`${PAGE} gap-[1.7778rem]`}>
+        <PageIntro title={`Shalom, ${call}`} />
+        {notices}
+        <section aria-labelledby="jadwal" className="flex flex-col gap-3">
+          <h2 id="jadwal" className={H2}>
+            Jadwal pelayanan Anda
+          </h2>
+          {mine.length === 0 ? (
+            <p>Belum ada jadwal untuk Anda.</p>
+          ) : (
+            <ul className="flex flex-col gap-3">
+              {mine.map((a) => (
+                <li key={a.id} className={`${CARD} flex flex-col gap-2`}>
+                  <p className="text-lg font-semibold">{a.roleName}</p>
+                  <p>
+                    {fmt(a.serviceDate)} · {ASSIGNMENT_LABELS[a.status]}
+                  </p>
+                  {a.status !== 'swapped' && (
+                    <form action={respondAction} className="flex flex-wrap gap-2">
                       <input type="hidden" name="id" value={a.id} />
-                      <button type="submit" className="min-h-12 px-3 underline">
-                        Minta ditukar
+                      <button type="submit" name="status" value="accepted" className={BTN_PRIMARY}>
+                        Bersedia
+                      </button>
+                      <button
+                        type="submit"
+                        name="status"
+                        value="declined"
+                        className={BTN_SECONDARY}
+                      >
+                        Berhalangan
                       </button>
                     </form>
-                  ))}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+                  )}
+                  {a.status !== 'swapped' &&
+                    (a.swapRequested ? (
+                      <p role="note">Permintaan tukar sudah dikirim ke pengurus.</p>
+                    ) : (
+                      <form action={requestSwapAction}>
+                        <input type="hidden" name="id" value={a.id} />
+                        <button type="submit" className={BTN_SECONDARY}>
+                          Minta ditukar
+                        </button>
+                      </form>
+                    ))}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
 
-      <section aria-labelledby="halangan" className="flex flex-col gap-3">
-        <h2 id="halangan" className="text-xl font-semibold">
-          Tanggal saya tidak bisa melayani
-        </h2>
-        {blocked.length > 0 && (
-          <ul className="flex flex-col gap-1">
-            {blocked.map((d) => (
-              <li key={d} className="flex flex-wrap items-center justify-between gap-2">
-                <span>{fmt(d)}</span>
-                <form action={removeBlockoutAction}>
-                  <input type="hidden" name="date" value={d} />
-                  <button type="submit" className="min-h-12 px-3 underline">
-                    Hapus
-                  </button>
-                </form>
-              </li>
-            ))}
-          </ul>
+        <section aria-labelledby="halangan" className="flex flex-col gap-3">
+          <h2 id="halangan" className={H2}>
+            Tanggal saya tidak bisa melayani
+          </h2>
+          {blocked.length > 0 && (
+            <ul className="flex flex-col gap-1">
+              {blocked.map((d) => (
+                <li key={d} className="flex flex-wrap items-center justify-between gap-2">
+                  <span>{fmt(d)}</span>
+                  <form action={removeBlockoutAction}>
+                    <input type="hidden" name="date" value={d} />
+                    <button type="submit" className={BTN_SECONDARY}>
+                      Hapus
+                    </button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          )}
+          <form action={addBlockoutAction} className="flex flex-wrap items-end gap-2">
+            <label className="flex flex-col gap-1">
+              <span className="font-semibold">Tambah tanggal</span>
+              <input
+                type="date"
+                name="date"
+                min={today}
+                required
+                className="min-h-12 rounded-xl border border-primary/40 bg-card px-4"
+              />
+            </label>
+            <button type="submit" className={BTN_PRIMARY}>
+              Tambah
+            </button>
+          </form>
+        </section>
+
+        {push && (
+          <section aria-labelledby="ingat" className="flex flex-col gap-3">
+            <h2 id="ingat" className={H2}>
+              Pengingat jadwal
+            </h2>
+            <p>Notifikasi 3 hari dan 1 hari sebelum Anda bertugas. Isinya hanya nama peran.</p>
+            <SayaPush publicKey={push.publicKey} initial={reminding} />
+          </section>
         )}
-        <form action={addBlockoutAction} className="flex flex-wrap items-end gap-2">
-          <label className="flex flex-col gap-1">
-            <span className="font-semibold">Tambah tanggal</span>
-            <input
-              type="date"
-              name="date"
-              min={today}
-              required
-              className="min-h-12 rounded-xl border border-primary/40 bg-card px-4"
-            />
-          </label>
-          <button type="submit" className="min-h-12 rounded-xl bg-primary px-6 text-on-primary">
-            Tambah
+
+        <form action={disconnectAction}>
+          <button type="submit" className={BTN_SECONDARY}>
+            Putuskan sambungan HP ini
           </button>
         </form>
-      </section>
-
-      {push && (
-        <section aria-labelledby="ingat" className="flex flex-col gap-3">
-          <h2 id="ingat" className="text-xl font-semibold">
-            Pengingat jadwal
-          </h2>
-          <p>Notifikasi 3 hari dan 1 hari sebelum Anda bertugas. Isinya hanya nama peran.</p>
-          <SayaPush publicKey={push.publicKey} initial={reminding} />
-        </section>
-      )}
-
-      <form action={disconnectAction}>
-        <button type="submit" className="min-h-12 px-4 underline">
-          Putuskan sambungan HP ini
-        </button>
-      </form>
+      </div>
     </main>
   )
 }

@@ -142,14 +142,21 @@ describe('/admin/jemaat/arsip', () => {
     listArchived.mockResolvedValue([
       { id: ID, fullName: 'Budi', on: '2026-11-30', reason: 'pindah' },
     ])
-    const html = renderToStaticMarkup(await ArsipJemaat())
+    const html = renderToStaticMarkup(await ArsipJemaat({ searchParams: Promise.resolve({}) }))
     expect(html).toContain(`href="/admin/jemaat/${ID}#arsip"`)
-    expect(html).toContain('Pindah ke gereja lain, 2026-11-30')
+    expect(html).toContain('Pindah ke gereja lain')
+    expect(html).toContain('2026-11-30')
     listArchived.mockResolvedValue([])
-    expect(renderToStaticMarkup(await ArsipJemaat())).toContain('Belum ada jemaat yang diarsipkan')
+    expect(
+      renderToStaticMarkup(await ArsipJemaat({ searchParams: Promise.resolve({}) })),
+    ).toContain('Belum ada jemaat yang diarsipkan')
     getGrants.mockResolvedValue([])
-    expect(renderToStaticMarkup(await ArsipJemaat())).toContain('belum diizinkan')
+    expect(
+      renderToStaticMarkup(await ArsipJemaat({ searchParams: Promise.resolve({}) })),
+    ).toContain('belum diizinkan')
     getSession.mockResolvedValue(null)
-    await expect(ArsipJemaat()).rejects.toThrow('REDIRECT:/admin/masuk')
+    await expect(ArsipJemaat({ searchParams: Promise.resolve({}) })).rejects.toThrow(
+      'REDIRECT:/admin/masuk',
+    )
   })
 })

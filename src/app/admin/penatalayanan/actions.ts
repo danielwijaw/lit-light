@@ -15,8 +15,8 @@ const ids = z.object({ roleId: z.uuid(), memberId: z.uuid() })
 export async function createRoleAction(formData: FormData) {
   const { userId, branchId } = await gate(BACK)
   const parsed = roleInputSchema.safeParse(Object.fromEntries(formData))
-  if (!parsed.success) redirect(`${BACK}?galat=isian`)
-  if ((await createRole(branchId, parsed.data)) === 'exists') redirect(`${BACK}?galat=ada`)
+  if (!parsed.success) redirect(`${BACK}/baru?galat=isian`)
+  if ((await createRole(branchId, parsed.data)) === 'exists') redirect(`${BACK}/baru?galat=ada`)
   await recordAudit({
     actorUserId: userId,
     action: 'ministry.role_created',

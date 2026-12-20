@@ -34,6 +34,7 @@ vi.mock('@/lib/auth/authorize', async (orig) => ({
   authorize: (...a: unknown[]) => authorize(...a),
 }))
 vi.mock('next/navigation', () => ({
+  usePathname: () => '/admin/jemaat',
   redirect: (url: string) => {
     throw new Error(`REDIRECT:${url}`)
   },
@@ -222,21 +223,15 @@ describe('CrossBranch', () => {
 
 describe('BranchBar', () => {
   it('hanya untuk Admin Gereja dengan ≥2 cabang', () => {
-    const show = renderToStaticMarkup(
-      <BranchBar grants={admin} branches={branches} current={B2} back="/admin/jemaat" />,
-    )
+    const show = renderToStaticMarkup(<BranchBar grants={admin} branches={branches} current={B2} />)
     expect(show).toContain('Cabang yang dikelola')
     expect(show).toContain('name="kembali" value="/admin/jemaat"')
     const sec = [{ role: 'secretary' as const, branchId: B1 }]
+    expect(renderToStaticMarkup(<BranchBar grants={sec} branches={branches} current={B1} />)).toBe(
+      '',
+    )
     expect(
-      renderToStaticMarkup(
-        <BranchBar grants={sec} branches={branches} current={B1} back="/admin" />,
-      ),
-    ).toBe('')
-    expect(
-      renderToStaticMarkup(
-        <BranchBar grants={admin} branches={[branches[0]]} current={B1} back="/admin" />,
-      ),
+      renderToStaticMarkup(<BranchBar grants={admin} branches={[branches[0]]} current={B1} />),
     ).toBe('')
   })
 })

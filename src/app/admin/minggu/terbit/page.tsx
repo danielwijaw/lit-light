@@ -1,3 +1,5 @@
+import { AdminPage, Notice, Panel } from '@/components/admin/AdminPage'
+import { BTN_PRIMARY, BTN_SECONDARY } from '@/components/ui'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { CopyButton } from '@/components/CopyButton'
@@ -15,12 +17,6 @@ import { buildSlides } from '@/lib/weeks/slides'
 
 // Area pengurus dirender per permintaan (nonce CSP tidak cocok dengan shell statis).
 export const instant = false
-
-const card = 'flex flex-col gap-3 rounded-2xl bg-white p-5 shadow-sm'
-const primary =
-  'press-sm inline-flex min-h-12 items-center justify-center rounded-xl bg-primary px-5 font-bold text-on-primary'
-const ghost =
-  'press-sm inline-flex min-h-12 items-center justify-center rounded-xl bg-soft px-5 font-bold text-on-soft'
 
 /** "Minggu Ini sudah terbit" (kanvas Terbit): tiga keluaran siap pakai tanpa mengetik ulang. */
 export default async function MingguTerbit({
@@ -56,28 +52,20 @@ export default async function MingguTerbit({
   const pages = warta?.startsOn === startsOn ? warta.pages.length : 0
 
   return (
-    <main className="mx-auto flex max-w-6xl flex-col gap-6 px-6 py-8">
-      <div className="flex items-center gap-4">
-        <span
-          aria-hidden="true"
-          className="pop flex size-[52px] shrink-0 items-center justify-center rounded-full bg-soft text-2xl font-extrabold text-primary"
-        >
-          ✓
-        </span>
-        <div>
-          <h1 className="text-3xl font-extrabold">Minggu Ini sudah terbit</h1>
-          <p className="text-muted">
-            Beranda situs sudah berganti. Tiga hal di bawah ini tinggal dipakai, tanpa mengetik
-            ulang.
-          </p>
-        </div>
-      </div>
-
-      <div className="stagger grid items-start gap-5 lg:grid-cols-[1.1fr_1fr_0.8fr]">
-        <section aria-labelledby="t-wa" className={card}>
-          <h2 id="t-wa" className="text-lg font-extrabold">
-            Teks untuk grup WhatsApp
-          </h2>
+    <AdminPage
+      title="Minggu Ini sudah terbit"
+      description="Beranda situs sudah berganti. Tiga hal di bawah ini tinggal dipakai, tanpa mengetik ulang."
+      actions={
+        <Link className={BTN_SECONDARY} href={`/admin/minggu?minggu=${startsOn}`}>
+          Ubah Minggu Ini
+        </Link>
+      }
+    >
+      <Notice kind="ok">
+        Terbit. Ada yang salah ketik? Ubah lalu terbitkan ulang; semua keluaran ikut berganti.
+      </Notice>
+      <div className="grid items-start gap-5 lg:grid-cols-[1.1fr_1fr_0.8fr]">
+        <Panel id="t-wa" title="Teks untuk grup WhatsApp">
           <pre
             aria-label="Teks WhatsApp"
             className="whitespace-pre-wrap rounded-b-[14px] rounded-tl-sm rounded-tr-[14px] bg-[#E7F6E1] px-4 py-3.5 font-sans text-[15px] leading-[1.55] text-[#16303D]"
@@ -85,21 +73,18 @@ export default async function MingguTerbit({
             {wa}
           </pre>
           <div className="flex gap-2.5">
-            <CopyButton text={wa} label="Salin teks" className={`${primary} flex-1`} />
+            <CopyButton text={wa} label="Salin teks" className={`${BTN_PRIMARY} flex-1`} />
             <a
-              className={`${ghost} flex-1`}
+              className={`${BTN_SECONDARY} flex-1`}
               href={`https://wa.me/?text=${encodeURIComponent(wa)}`}
               rel="noopener noreferrer"
             >
               Buka WhatsApp
             </a>
           </div>
-        </section>
+        </Panel>
 
-        <section aria-labelledby="t-slide" className={card}>
-          <h2 id="t-slide" className="text-lg font-extrabold">
-            Slide pengumuman untuk proyektor
-          </h2>
+        <Panel id="t-slide" title="Slide pengumuman untuk proyektor">
           <div className="flex aspect-video flex-col justify-between rounded-[10px] bg-board px-[18px] py-4 text-on-board">
             <p className="text-xs text-board-muted">
               {first.tag}, 1 dari {slides.length}
@@ -113,15 +98,12 @@ export default async function MingguTerbit({
             {slides.length} slide, berganti tiap 12 detik. Buka di laptop proyektor, tekan F untuk
             layar penuh.
           </p>
-          <Link className={primary} href="/tayang">
+          <Link className={BTN_PRIMARY} href="/tayang">
             Buka mode tayang
           </Link>
-        </section>
+        </Panel>
 
-        <section aria-labelledby="t-warta" className={card}>
-          <h2 id="t-warta" className="text-lg font-extrabold">
-            Warta
-          </h2>
+        <Panel id="t-warta" title="Warta">
           <div className="flex gap-2.5">
             <div className="flex aspect-[1/1.41] flex-1 flex-col gap-1.5 rounded-md border border-line bg-surface p-2 text-[9px] text-muted">
               <span className="h-4 rounded-sm bg-board" />
@@ -136,24 +118,14 @@ export default async function MingguTerbit({
               />
             )}
           </div>
-          <Link className={ghost} href={`/warta/${startsOn}`}>
+          <Link className={BTN_SECONDARY} href={`/warta/${startsOn}`}>
             Lihat dan unduh
           </Link>
-          <Link
-            className="press-sm inline-flex min-h-12 items-center justify-center rounded-xl border-2 border-line px-5 font-bold text-primary"
-            href="/"
-          >
+          <Link className={BTN_SECONDARY} href="/">
             Lihat beranda situs
           </Link>
-        </section>
+        </Panel>
       </div>
-
-      <p className="text-[15px] text-muted">
-        Ada yang salah ketik? Ubah lalu terbitkan ulang. Semua keluaran ikut berganti.{' '}
-        <Link className="underline" href={`/admin/minggu?minggu=${startsOn}`}>
-          Kembali ke Siapkan Minggu
-        </Link>
-      </p>
-    </main>
+    </AdminPage>
   )
 }

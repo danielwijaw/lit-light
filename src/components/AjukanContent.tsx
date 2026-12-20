@@ -6,6 +6,7 @@ import { getPrimaryBranchId } from '@/lib/data/weeks'
 import { isTokenShape } from '@/lib/devices/token'
 import { STATUS_LABELS } from '@/lib/services/schema'
 import { PageHeader } from './PageHeader'
+import { BTN_PRIMARY, LINK, LINK_INLINE } from './ui'
 
 const input =
   'mt-1.5 min-h-[52px] w-full rounded-[0.7778rem] border border-line bg-white px-[0.8889rem] py-3 font-normal'
@@ -155,10 +156,7 @@ export async function Ajukan({ jenis, galat }: { jenis?: string; galat?: string 
                 menyangkut anak, saya orang tua/walinya.
               </span>
             </label>
-            <button
-              type="submit"
-              className="press min-h-[56px] rounded-2xl bg-primary text-base font-bold text-on-primary"
-            >
+            <button type="submit" className={`${BTN_PRIMARY} w-full`}>
               Kirim pengajuan
             </button>
             <p className="text-center text-px14 text-muted">
@@ -182,7 +180,7 @@ export async function StatusPengajuan({ token, baru }: { token: string; baru: bo
         <div className="flex flex-col gap-3 px-[1.1111rem] pt-4">
           <h1 className="text-px22 font-extrabold">Pengajuan tidak ditemukan</h1>
           <p>Tautan ini tidak dikenal, atau datanya sudah dihapus sesuai masa simpan.</p>
-          <Link className="inline-flex min-h-[48px] items-center underline" href="/ajukan">
+          <Link className={LINK} href="/ajukan">
             Ajukan layanan
           </Link>
         </div>
@@ -231,15 +229,12 @@ export async function StatusPengajuan({ token, baru }: { token: string; baru: bo
           <>
             <p className="rounded-[0.7778rem] bg-soft px-4 py-3.5 text-px16">
               Mau dapat kabar di HP?{' '}
-              <Link href="/notifikasi" className="font-bold underline">
+              <Link href="/notifikasi" className={LINK_INLINE}>
                 Nyalakan notifikasi
               </Link>{' '}
               untuk status pengajuan ini.
             </p>
-            <Link
-              href="/"
-              className="press flex min-h-[52px] w-full items-center justify-center rounded-2xl bg-primary font-bold text-on-primary"
-            >
+            <Link href="/" className={`${BTN_PRIMARY} w-full`}>
               Kembali ke beranda
             </Link>
           </>

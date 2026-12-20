@@ -11,6 +11,9 @@ const g = vi.hoisted(() => ({
   getQris: vi.fn(),
 }))
 vi.mock('next/server', () => ({ connection: async () => {} }))
+vi.mock('@/lib/data/site', async () => ({
+  getSiteChrome: async () => (await import('../../tests/helpers/site')).fakeSite,
+}))
 vi.mock('@/lib/data/church', () => ({ getChurchProfile: () => getChurchProfile() }))
 vi.mock('@/lib/data/weeks', () => ({ getPrimaryBranchId: () => getPrimaryBranchId() }))
 vi.mock('@/lib/data/giving', () =>

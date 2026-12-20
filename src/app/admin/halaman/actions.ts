@@ -52,14 +52,14 @@ export async function createPageAction(formData: FormData) {
   if (!session) redirect('/admin/masuk')
 
   const parsed = createSchema.safeParse(Object.fromEntries(formData))
-  if (!parsed.success) redirect(`${LIST}?galat=isian`)
+  if (!parsed.success) redirect(`${LIST}/baru?galat=isian`)
   const template = TEMPLATES[parsed.data.template as keyof typeof TEMPLATES]
   const slug = slugSchema.safeParse(parsed.data.slug || slugify(parsed.data.title) || template.slug)
-  if (!slug.success) redirect(`${LIST}?galat=alamat`)
+  if (!slug.success) redirect(`${LIST}/baru?galat=alamat`)
 
   const own = await managedBranchId(await getGrants(session.user.id))
   const branchId = parsed.data.scope === 'church' ? null : own
-  if (parsed.data.scope === 'branch' && !own) redirect(`${LIST}?galat=izin`)
+  if (parsed.data.scope === 'branch' && !own) redirect(`${LIST}/baru?galat=izin`)
   await guard('page.edit', branchId, LIST)
 
   const id = await createPage({
@@ -69,7 +69,7 @@ export async function createPageAction(formData: FormData) {
     template: parsed.data.template,
     blocks: template.blocks(),
   })
-  if (id === 'slug_taken') redirect(`${LIST}?galat=alamat`)
+  if (id === 'slug_taken') redirect(`${LIST}/baru?galat=alamat`)
   await recordAudit({
     actorUserId: session.user.id,
     action: 'page.created',
@@ -132,18 +132,22 @@ export async function savePageAction(formData: FormData) {
     redirect(`${back}?ok=dibatalkan`)
   }
 
-  // Foto baru dari blok Foto: diunggah dulu, lalu id dan ukurannya ikut sebagai isian blok.
+  // Foto baru dari blok Foto atau Orang: diunggah dulu, lalu id dan ukurannya ikut sebagai isian blok.
   let uploadError: string | null = null
   const count = Math.min(Number(formData.get('count')) || 0, MAX_BLOCKS)
   for (let i = 0; i < count; i++) {
     const file = pickedFile(formData.get(`b${i}_file`))
-    if (!file || formData.get(`b${i}_type`) !== 'photo') continue
+    const type = formData.get(`b${i}_type`)
+    if (!file || (type !== 'photo' && type !== 'person')) continue
     const r = await uploadImage(file, 'photo', session.user.id)
     if (!r.ok) uploadError = r.error
     else {
-      formData.set(`b${i}_mediaId`, r.id)
-      formData.set(`b${i}_width`, String(r.width))
-      formData.set(`b${i}_height`, String(r.height))
+      // Blok Foto menyimpan `mediaId`; blok Orang menyimpan fotonya sebagai `photoMediaId`.
+      const k = type === 'photo' ? '' : 'photo'
+      const name = (f: string) => `b${i}_${k ? k + f[0].toUpperCase() + f.slice(1) : f}`
+      formData.set(name('mediaId'), r.id)
+      formData.set(name('width'), String(r.width))
+      formData.set(name('height'), String(r.height))
     }
   }
   const { blocks: fromForm } = blocksFromForm(formData)

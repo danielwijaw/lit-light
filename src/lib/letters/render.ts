@@ -42,3 +42,15 @@ export const paragraphs = (text: string): string[] =>
     .split(/\n{2,}/)
     .map((p) => p.trim())
     .filter(Boolean)
+
+/** Data contoh (fiktif) untuk pratinjau format; nama gereja dan kota diambil dari profil bila ada. */
+export const sampleVars = (church: { name: string; city: string } | null): LetterVars => ({
+  nama: 'Budi Santoso',
+  pasangan: 'Sari Wulandari',
+  tanggal_baptis: '3 Mei 2020',
+  tanggal_sidi: '12 Juni 2022',
+  tanggal_nikah: '2 Februari 2023',
+  gereja: church?.name ?? 'Gereja Contoh',
+  kota: church?.city ?? 'Bandung',
+  tanggal_surat: '20 Desember 2026',
+})

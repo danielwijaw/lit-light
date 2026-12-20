@@ -52,8 +52,8 @@ const audit = (
 export async function createTypeAction(formData: FormData) {
   const { userId, branchId } = await gate()
   const parsed = typeFromForm(formData)
-  if (!parsed.success) redirect(`${BACK}?galat=isian`)
-  if ((await createType(branchId, parsed.data)) === 'exists') redirect(`${BACK}?galat=ada`)
+  if (!parsed.success) redirect(`${BACK}/baru?galat=isian`)
+  if ((await createType(branchId, parsed.data)) === 'exists') redirect(`${BACK}/baru?galat=ada`)
   await audit(userId, branchId, 'service.type_created', null)
   redirect(BACK)
 }
@@ -62,10 +62,12 @@ export async function updateTypeAction(formData: FormData) {
   const { userId, branchId } = await gate()
   const id = idInput.safeParse(formData.get('id'))
   const parsed = typeFromForm(formData)
-  if (!id.success || !parsed.success) redirect(`${BACK}?galat=isian`)
+  if (!id.success) redirect(`${BACK}?galat=isian`)
+  const back = `${BACK}/${id.data}`
+  if (!parsed.success) redirect(`${back}?galat=isian`)
   const r = await updateType(branchId, id.data, parsed.data)
-  if (r === 'exists') redirect(`${BACK}?galat=ada`)
-  if (r !== 'ok') redirect(`${BACK}?galat=isian`)
+  if (r === 'exists') redirect(`${back}?galat=ada`)
+  if (r !== 'ok') redirect(`${back}?galat=isian`)
   await audit(userId, branchId, 'service.type_updated', id.data)
   redirect(BACK)
 }
@@ -85,7 +87,7 @@ export async function deleteTypeAction(formData: FormData) {
   const id = idInput.safeParse(formData.get('id'))
   if (!id.success) redirect(`${BACK}?galat=isian`)
   const r = await deleteType(branchId, id.data)
-  if (r === 'in_use') redirect(`${BACK}?galat=dipakai`)
+  if (r === 'in_use') redirect(`${BACK}/${id.data}?galat=dipakai`)
   if (r !== 'ok') redirect(`${BACK}?galat=isian`)
   await audit(userId, branchId, 'service.type_deleted', id.data)
   redirect(BACK)

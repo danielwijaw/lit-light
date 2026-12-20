@@ -29,7 +29,7 @@ export async function createEventAction(formData: FormData) {
   if (!session) redirect('/admin/masuk')
 
   const parsed = eventInputSchema.safeParse(Object.fromEntries(formData))
-  if (!parsed.success) redirect(`${BACK}?galat=isian`)
+  if (!parsed.success) redirect(`${BACK}/baru?galat=isian`)
 
   const own = await managedBranchId(await getGrants(session.user.id))
   const branchId = parsed.data.scope === 'church' ? null : own

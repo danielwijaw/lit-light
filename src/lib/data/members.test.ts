@@ -113,3 +113,16 @@ describe('members (mode mock)', () => {
     expect((await m.getMember('b1', id))?.household?.name).toBe('Rumah Baru')
   })
 })
+
+describe('pageMembers (mock)', () => {
+  it('halaman bernomor urut nama beserta jumlah seluruhnya', async () => {
+    const m = await load()
+    const all = (await m.listMembers('b1')).items
+    const p1 = await m.pageMembers('b1', 1, 2)
+    expect(p1.count).toBeGreaterThanOrEqual(all.length)
+    expect(p1.items).toHaveLength(2)
+    const p2 = await m.pageMembers('b1', 2, 2)
+    expect(p2.items[0].id).not.toBe(p1.items[0].id)
+    expect((await m.pageMembers('b1', 0, 2)).items[0].id).toBe(p1.items[0].id)
+  })
+})

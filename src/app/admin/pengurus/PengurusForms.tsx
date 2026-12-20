@@ -1,16 +1,19 @@
 'use client'
 
+import { Notice } from '@/components/admin/AdminPage'
+import { ROW_BTN } from '@/components/admin/FormParts'
+import { BTN_PRIMARY } from '@/components/ui'
 import { useActionState } from 'react'
 import { createStaffAction, resetStaffPasswordAction, type PengurusState } from './actions'
 
-const INPUT = 'min-h-12 rounded-xl border border-primary/40 bg-white px-4'
-const BTN = 'min-h-12 rounded-xl bg-primary px-6 font-semibold text-white'
-const BTN_LIGHT = 'min-h-12 rounded-xl border border-primary/40 px-4'
 const IDLE: PengurusState = { status: 'idle' }
 
 function Secret({ password }: { password: string }) {
   return (
-    <div role="status" className="rounded-xl bg-accent/20 p-4">
+    <div
+      role="status"
+      className="rounded-xl border border-green-300 bg-green-50 px-4 py-3 text-green-900"
+    >
       <p>
         Sandi sementara (hanya tampil sekarang, salin dan berikan langsung ke orangnya):{' '}
         <code className="select-all font-mono text-lg font-semibold">{password}</code>
@@ -21,21 +24,16 @@ function Secret({ password }: { password: string }) {
 }
 
 function Error({ state }: { state: PengurusState }) {
-  return state.status === 'galat' ? (
-    <p role="alert" className="rounded-xl bg-red-100 p-4 text-red-900">
-      {state.pesan}
-    </p>
-  ) : null
+  return state.status === 'galat' ? <Notice kind="error">{state.pesan}</Notice> : null
 }
 
 export function CreateStaffForm() {
   const [state, action, pending] = useActionState(createStaffAction, IDLE)
   return (
-    <form action={action} className="flex flex-col gap-4 rounded-2xl bg-card p-5">
-      <h2 className="text-lg font-semibold">Buat akun baru</h2>
+    <form action={action} className="form-grid">
       <label className="flex flex-col gap-1">
         Nama lengkap
-        <input name="name" required minLength={2} maxLength={80} className={INPUT} />
+        <input name="name" required minLength={2} maxLength={80} />
       </label>
       <label className="flex flex-col gap-1">
         Nama pengguna
@@ -47,15 +45,16 @@ export function CreateStaffForm() {
           autoCapitalize="none"
           autoComplete="off"
           pattern="[A-Za-z0-9_.]+"
-          className={INPUT}
         />
         <span className="text-sm text-muted">
           Huruf, angka, titik, garis bawah. Dipakai untuk masuk.
         </span>
       </label>
-      <button type="submit" disabled={pending} className={BTN}>
-        Buat akun
-      </button>
+      <div>
+        <button type="submit" disabled={pending} className={BTN_PRIMARY}>
+          Buat akun
+        </button>
+      </div>
       <Error state={state} />
       {state.status === 'dibuat' && (
         <>
@@ -78,7 +77,7 @@ export function ResetPasswordForm({ userId, name }: { userId: string; name: stri
         type="submit"
         disabled={pending}
         aria-label={`Reset sandi ${name}`}
-        className={BTN_LIGHT}
+        className={ROW_BTN}
       >
         Reset sandi
       </button>

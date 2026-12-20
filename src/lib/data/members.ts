@@ -193,6 +193,32 @@ export async function listMembers(
   return { items: page.map(item), next: rows.length > PAGE_SIZE ? page[page.length - 1].id : null }
 }
 
+/** Satu halaman daftar jemaat bernomor (urut nama) beserta jumlah seluruhnya, untuk tabel admin. */
+export async function pageMembers(
+  branchId: string,
+  page: number,
+  perPage: number,
+): Promise<{ items: MemberListItem[]; count: number }> {
+  const offset = (Math.max(1, page) - 1) * perPage
+  if (getEnv().USE_MOCK_DATA) {
+    seedMock(branchId)
+    const all = members.filter((m) => m.branchId === branchId && !m.archive).sort(byName)
+    return { items: all.slice(offset, offset + perPage).map(item), count: all.length }
+  }
+  const pool = getPool()
+  const [rows, total] = await Promise.all([
+    pool.query(
+      `${SELECT} WHERE mb.left_on IS NULL ORDER BY lower(m.full_name), m.id LIMIT ${perPage} OFFSET ${offset}`,
+      [branchId],
+    ),
+    pool.query(
+      'SELECT count(*)::int AS n FROM member_branches WHERE branch_id = $1 AND left_on IS NULL',
+      [branchId],
+    ),
+  ])
+  return { items: rows.rows.map(toRow).map(item), count: Number(total.rows[0]?.n ?? 0) }
+}
+
 const escapeLike = (q: string) => q.replace(/[\\%_]/g, (c) => `\\${c}`)
 
 /** Cari nama/panggilan (maks. 50 hasil). Kata pencarian tidak pernah masuk URL (dikirim lewat Server Action). */

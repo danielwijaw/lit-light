@@ -6,7 +6,7 @@ export function Render({ props }: { props: z.output<typeof schema> }) {
   return (
     <Link
       href="/pertama-kali#kartu-tamu"
-      className="flex min-h-12 flex-col justify-center rounded-2xl border-2 border-primary p-5"
+      className="press flex min-h-12 flex-col justify-center rounded-2xl border-2 border-primary p-[1.1111rem]"
     >
       <span className="text-lg font-semibold text-primary">{props.heading}</span>
       {props.body && <span>{props.body}</span>}

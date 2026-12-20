@@ -112,7 +112,6 @@ describe('/admin/jemaat/laporan gabungan', () => {
     listAllMembers.mockResolvedValue([])
     const single = renderToStaticMarkup(await Laporan({ searchParams: Promise.resolve({}) }))
     expect(single).toContain('Lihat gabungan semua cabang')
-    expect(single).toContain('Cabang yang dikelola')
   })
   it('bukan Admin Gereja: ?cabang=semua diabaikan', async () => {
     listAllMembers.mockResolvedValue([])

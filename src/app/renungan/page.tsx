@@ -2,7 +2,7 @@ import { Suspense } from 'react'
 import { RenunganList } from '@/components/RenunganContent'
 import { PageSkeleton } from '@/components/Skeleton'
 
-export const metadata = { title: 'Renungan — Lit Light' }
+export const metadata = { title: 'Renungan' }
 
 export default function RenunganPage() {
   return (

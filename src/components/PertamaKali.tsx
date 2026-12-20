@@ -1,6 +1,7 @@
 import { INTERESTS, INTEREST_CHIPS } from '@/lib/guests/schema'
 import type { Welcome } from '@/lib/guests/welcome'
 import { ChipCheckbox, PageHeader } from './PageHeader'
+import { BTN_PRIMARY, LINK_INLINE } from './ui'
 
 const GALAT: Record<string, string> = {
   isian: 'Mohon isi nama panggilan, periksa nomor WhatsApp, dan centang persetujuan.',
@@ -137,10 +138,7 @@ export function PertamaKali(props: {
                 tidak dipakai dalam 12 bulan.
               </span>
             </label>
-            <button
-              type="submit"
-              className="press min-h-[52px] w-full rounded-[0.7778rem] bg-primary text-px17 font-bold text-on-primary"
-            >
+            <button type="submit" className={`${BTN_PRIMARY} w-full`}>
               Kirim ke penyambut
             </button>
           </form>
@@ -153,7 +151,7 @@ export function PertamaKali(props: {
           <a
             href={`https://wa.me/${welcome.waContact}`}
             rel="noopener noreferrer"
-            className="inline-block py-3 font-bold text-primary underline"
+            className={LINK_INLINE}
           >
             WhatsApp
           </a>

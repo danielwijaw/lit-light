@@ -1,3 +1,6 @@
+import { NoAccess, Notice } from '@/components/admin/AdminPage'
+import { Icon } from '@/components/admin/icons'
+import { LINK_INLINE } from '@/components/ui'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { managedBranchId } from '@/lib/auth/branch'
@@ -15,7 +18,7 @@ import { LetterSheet } from './LetterSheet'
 
 // Memuat data pribadi: per permintaan, tidak pernah di-cache bersama.
 export const instant = false
-export const metadata = { title: 'Cetak surat — Lit Light' }
+export const metadata = { title: 'Cetak surat' }
 
 /** Hari ini menurut WIB (UTC+7), format tanggal isian. */
 const todayWib = () => new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10)
@@ -34,10 +37,7 @@ export default async function CetakSurat({
   const branchId = await managedBranchId(grants)
   if (!branchId || !can(user, 'member.read', branchId)) {
     return (
-      <main className="mx-auto max-w-2xl px-6 py-16">
-        <h1 className="text-2xl font-semibold text-primary">Cetak surat</h1>
-        <p>Peran Anda belum diizinkan mencetak surat jemaat.</p>
-      </main>
+      <NoAccess title="Cetak surat">Peran Anda belum diizinkan mencetak surat jemaat.</NoAccess>
     )
   }
   const { id } = await params
@@ -47,9 +47,9 @@ export default async function CetakSurat({
   if (!kind || !member) notFound()
   if (member.anonymizedAt) {
     return (
-      <main className="mx-auto max-w-2xl px-6 py-16">
-        <p>Data jemaat ini sudah dianonimkan, jadi suratnya tidak bisa dicetak.</p>
-      </main>
+      <NoAccess title="Cetak surat">
+        Data jemaat ini sudah dianonimkan, jadi suratnya tidak bisa dicetak.
+      </NoAccess>
     )
   }
 
@@ -78,27 +78,31 @@ export default async function CetakSurat({
     kota: church?.city ?? '',
   }
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-6 px-6 py-12 print:max-w-none print:p-0">
-      <div className="flex flex-col gap-2 print:hidden">
-        <Link className="underline" href={`/admin/jemaat/${member.id}`}>
-          Kembali ke data jemaat
+    <main className="mx-auto flex w-full max-w-[100rem] flex-col gap-6 px-4 py-6 md:px-8 md:py-8 print:max-w-none print:p-0">
+      <header className="flex flex-col gap-3 print:hidden">
+        <Link
+          href={`/admin/jemaat/${member.id}`}
+          className="press-sm inline-flex min-h-[40px] items-center gap-1 self-start text-px15 font-semibold text-muted hover:text-ink"
+        >
+          <Icon name="back" size={16} />
+          Data jemaat
         </Link>
-        <h1 className="text-2xl font-semibold text-primary">
-          {LETTER_KIND_LABELS[kind]}: {member.fullName}
-        </h1>
-        {!member[dateKey] && (
-          <p role="note" className="rounded-xl bg-accent/20 p-4">
-            Tanggal untuk surat ini belum tercatat di data jemaat.
+        <div>
+          <h1 className="text-px28 font-extrabold leading-tight tracking-tight">
+            {LETTER_KIND_LABELS[kind]}: {member.fullName}
+          </h1>
+          <p className="mt-1 max-w-2xl text-muted">
+            Isi penandatangan, periksa pratinjau, lalu cetak. Surat ini memuat data pribadi: jangan
+            dibagikan tanpa perlu.{' '}
+            <Link className={LINK_INLINE} href="/admin/surat/format">
+              Kelola format surat
+            </Link>
           </p>
+        </div>
+        {!member[dateKey] && (
+          <Notice kind="warn">Tanggal untuk surat ini belum tercatat di data jemaat.</Notice>
         )}
-        <p>
-          Isi penandatangan di bawah, periksa pratinjau, lalu cetak. Surat ini memuat data pribadi:
-          jangan dibagikan tanpa perlu.{' '}
-          <Link className="underline" href="/admin/surat/format">
-            Kelola format surat
-          </Link>
-        </p>
-      </div>
+      </header>
       <LetterSheet
         formats={formats}
         vars={vars}

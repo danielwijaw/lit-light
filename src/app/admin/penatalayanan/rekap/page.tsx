@@ -1,4 +1,5 @@
-import Link from 'next/link'
+import { ROW_BTN_DANGER } from '@/components/admin/FormParts'
+import { BTN_PRIMARY } from '@/components/ui'
 import { redirect } from 'next/navigation'
 import { managedBranchId } from '@/lib/auth/branch'
 import { can } from '@/lib/auth/permissions'
@@ -10,6 +11,7 @@ import { listAssignmentsRange, listOpenSwaps, listPool, listRoles } from '@/lib/
 import { ASSIGNMENT_LABELS, shiftDays } from '@/lib/ministry/schema'
 import { jakartaDate } from '@/lib/weeks/content'
 import { rejectSwapAction, replaceAction } from './actions'
+import { AdminPage, NoAccess, Notice, Panel } from '@/components/admin/AdminPage'
 
 // Memuat nama jemaat: dirender per permintaan, tanpa cache bersama.
 export const instant = false
@@ -44,10 +46,9 @@ export default async function Rekap({
   const branchId = await managedBranchId(user.grants)
   if (!branchId || !can(user, 'schedule.manage', branchId)) {
     return (
-      <main className="mx-auto max-w-2xl px-6 py-16">
-        <h1 className="text-2xl font-semibold text-primary">Rekap konfirmasi</h1>
-        <p>Peran Anda belum diizinkan mengatur penatalayanan.</p>
-      </main>
+      <NoAccess title="Rekap konfirmasi">
+        Peran Anda belum diizinkan mengatur penatalayanan.
+      </NoAccess>
     )
   }
 
@@ -94,7 +95,7 @@ export default async function Rekap({
             ))}
           </select>
         </label>
-        <button type="submit" className="min-h-12 rounded-xl bg-primary px-6 text-on-primary">
+        <button type="submit" className={BTN_PRIMARY}>
           Ganti
         </button>
       </form>
@@ -108,30 +109,22 @@ export default async function Rekap({
   )
 
   return (
-    <main className="mx-auto flex max-w-2xl flex-col gap-8 px-6 py-12">
-      <Link className="underline" href="/admin/penatalayanan">
-        Kembali ke peran & tim
-      </Link>
-      <h1 className="text-2xl font-semibold text-primary">Rekap konfirmasi</h1>
-      <p>Jadwal {HORIZON_DAYS} hari ke depan yang masih perlu ditindaklanjuti.</p>
-      {q.ok && (
-        <p role="status" className="rounded-xl bg-accent/20 p-4">
-          {OK[q.ok] ?? 'Tersimpan.'}
-        </p>
-      )}
-      {q.galat && (
-        <p role="alert" className="rounded-xl bg-red-100 p-4 text-red-900">
-          {GALAT[q.galat] ?? 'Terjadi kesalahan.'}
-        </p>
-      )}
+    <AdminPage
+      title="Rekap konfirmasi"
 
-      <section aria-labelledby="tukar" className="flex flex-col gap-3">
-        <h2 id="tukar" className="text-xl font-semibold">
-          Permintaan tukar ({swapRows.length})
-        </h2>
+      back={{ href: '/admin/penatalayanan', label: 'Penatalayanan' }}
+    >
+      <p>Jadwal {HORIZON_DAYS} hari ke depan yang masih perlu ditindaklanjuti.</p>
+      {q.ok && <Notice kind="ok">{OK[q.ok] ?? 'Tersimpan.'}</Notice>}
+      {q.galat && <Notice kind="error">{GALAT[q.galat] ?? 'Terjadi kesalahan.'}</Notice>}
+
+      <Panel id="tukar" title={`Permintaan tukar (${swapRows.length})`}>
         {swapRows.length === 0 && <p>Tidak ada permintaan.</p>}
         {swapRows.map((a) => (
-          <div key={a.id} className="flex flex-col gap-2 rounded-2xl bg-card p-4">
+          <div
+            key={a.id}
+            className="flex flex-col gap-2 rounded-2xl border border-line bg-surface shadow-sm p-4"
+          >
             {head(a)}
             {replaceForm(a, 'Setujui dengan pengganti')}
             <form action={rejectSwapAction}>
@@ -140,31 +133,28 @@ export default async function Rekap({
                 name="swapId"
                 value={swaps.find((s) => s.assignmentId === a.id)!.id}
               />
-              <button type="submit" className="min-h-12 px-3 underline">
+              <button type="submit" className={ROW_BTN_DANGER}>
                 Tolak permintaan
               </button>
             </form>
           </div>
         ))}
-      </section>
+      </Panel>
 
-      <section aria-labelledby="tolak" className="flex flex-col gap-3">
-        <h2 id="tolak" className="text-xl font-semibold">
-          Berhalangan, perlu pengganti ({declined.length})
-        </h2>
+      <Panel id="tolak" title={`Berhalangan, perlu pengganti (${declined.length})`}>
         {declined.length === 0 && <p>Tidak ada.</p>}
         {declined.map((a) => (
-          <div key={a.id} className="flex flex-col gap-2 rounded-2xl bg-card p-4">
+          <div
+            key={a.id}
+            className="flex flex-col gap-2 rounded-2xl border border-line bg-surface shadow-sm p-4"
+          >
             {head(a)}
             {replaceForm(a, 'Pengganti')}
           </div>
         ))}
-      </section>
+      </Panel>
 
-      <section aria-labelledby="belum" className="flex flex-col gap-3">
-        <h2 id="belum" className="text-xl font-semibold">
-          Belum konfirmasi ({pending.length})
-        </h2>
+      <Panel id="belum" title={`Belum konfirmasi (${pending.length})`}>
         {pending.length === 0 && <p>Semua sudah menjawab.</p>}
         <ul className="flex flex-col gap-1">
           {pending.map((a) => (
@@ -175,7 +165,7 @@ export default async function Rekap({
             </li>
           ))}
         </ul>
-      </section>
-    </main>
+      </Panel>
+    </AdminPage>
   )
 }

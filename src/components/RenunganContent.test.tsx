@@ -28,7 +28,7 @@ describe('Renungan publik', () => {
     const html = renderToStaticMarkup(await RenunganList())
     expect(html).toContain('Cukup untuk hari ini')
     expect(html).toContain(`href="/renungan/${DEMO}"`)
-    expect((await import('next/cache')).cacheTag).toHaveBeenCalledWith('devotionals', 'menu')
+    expect((await import('next/cache')).cacheTag).toHaveBeenCalledWith('devotionals')
   })
   it('daftar kosong bila tak ada yang tayang', async () => {
     const { RenunganList } = await load()

@@ -7,6 +7,7 @@ const authorize = vi.fn()
 const recordAudit = vi.fn()
 const members = {
   listMembers: vi.fn(),
+  pageMembers: vi.fn(),
   searchMembers: vi.fn(),
   getMember: vi.fn(),
   listHouseholds: vi.fn(),
@@ -22,6 +23,7 @@ vi.mock('@/lib/data/devices', () => ({ listDevices: (...a: unknown[]) => listDev
 vi.mock('@/lib/data/weeks', () => ({ getPrimaryBranchId: async () => 'b1' }))
 vi.mock('@/lib/data/members', () => ({
   listMembers: (...a: unknown[]) => members.listMembers(...a),
+  pageMembers: (...a: unknown[]) => members.pageMembers(...a),
   searchMembers: (...a: unknown[]) => members.searchMembers(...a),
   getMember: (...a: unknown[]) => members.getMember(...a),
   listHouseholds: (...a: unknown[]) => members.listHouseholds(...a),
@@ -57,6 +59,7 @@ import { searchMembersAction, saveMemberAction } from './actions'
 import DaftarJemaat from './page'
 import JemaatBaru from './baru/page'
 import DetailJemaat from './[id]/page'
+import SuntingJemaat from './[id]/sunting/page'
 
 const ID = '11111111-1111-4111-8111-111111111111'
 const form = (o: Record<string, string>) => {
@@ -96,6 +99,10 @@ const list = async (q = {}) =>
   renderToStaticMarkup(await DaftarJemaat({ searchParams: Promise.resolve(q) }))
 const baru = async (q = {}) =>
   renderToStaticMarkup(await JemaatBaru({ searchParams: Promise.resolve(q) }))
+const sunting = async (id = ID, q = {}) =>
+  renderToStaticMarkup(
+    await SuntingJemaat({ params: Promise.resolve({ id }), searchParams: Promise.resolve(q) }),
+  )
 const detail = async (id = ID, q = {}) =>
   renderToStaticMarkup(
     await DetailJemaat({ params: Promise.resolve({ id }), searchParams: Promise.resolve(q) }),
@@ -128,6 +135,7 @@ beforeEach(() => {
   getGrants.mockResolvedValue([{ role: 'church_admin', branchId: null }])
   authorize.mockResolvedValue({})
   members.listMembers.mockResolvedValue({ items: [item()], next: null })
+  members.pageMembers.mockResolvedValue({ items: [item()], count: 1 })
   members.listHouseholds.mockResolvedValue([{ id: ID, name: 'Keluarga Contoh' }])
   members.getMember.mockResolvedValue(row())
 })
@@ -139,10 +147,10 @@ describe('/admin/jemaat (daftar)', () => {
     getSession.mockResolvedValue({ user: { id: 'u1' } })
     getGrants.mockResolvedValue([{ role: 'treasurer', branchId: 'b1' }])
     expect(await list()).toContain('belum diizinkan melihat data jemaat')
-    expect(members.listMembers).not.toHaveBeenCalled()
+    expect(members.pageMembers).not.toHaveBeenCalled()
   })
-  it('daftar, tombol tambah (member.write), pencarian, dan tautan halaman berikutnya', async () => {
-    members.listMembers.mockResolvedValue({
+  it('daftar bertabel, tombol tambah (member.write), pencarian, dan nomor halaman', async () => {
+    members.pageMembers.mockResolvedValue({
       items: [
         item(),
         item({
@@ -153,31 +161,34 @@ describe('/admin/jemaat (daftar)', () => {
           branchStatus: 'simpatisan',
         }),
       ],
-      next: ID,
+      count: 45,
     })
     const html = await list({ galat: 'izin' })
     expect(html).toContain('Andi Contoh')
     expect(html).toContain('Keluarga Contoh')
-    expect(html).toContain('(Simpatisan)')
-    expect(html).toContain('almarhum/ah')
+    expect(html).toContain('Simpatisan')
+    expect(html).toContain('Almarhum/ah')
+    expect(html).toContain('<table')
     expect(html).toContain('Tambah jemaat')
     expect(html).toContain('href="/admin/jemaat/impor"')
     expect(html).toContain('href="/admin/jemaat/ekspor"')
     expect(html).toContain('role="search"')
-    expect(html).toContain(`href="/admin/jemaat?setelah=${ID}"`)
+    expect(html).toContain('Menampilkan 1–20 dari 45 jemaat')
+    expect(html).toContain('href="/admin/jemaat?hal=2"')
     expect(html).toContain('belum diizinkan melakukan itu')
   })
-  it('Gembala dapat melihat tetapi tidak menambah; kursor tidak sah diabaikan; kosong', async () => {
+  it('Gembala dapat melihat tetapi tidak menambah; nomor halaman dijepit; kosong', async () => {
     getGrants.mockResolvedValue([{ role: 'pastor', branchId: 'b1' }])
-    members.listMembers.mockResolvedValue({ items: [], next: null })
-    const html = await list({ setelah: "x'; DROP TABLE members" })
+    members.pageMembers.mockResolvedValue({ items: [], count: 0 })
+    const html = await list({ hal: 'abc' })
     expect(html).not.toContain('Tambah jemaat')
     expect(html).not.toContain('Impor CSV')
     expect(html).not.toContain('Ekspor CSV')
     expect(html).toContain('Belum ada jemaat tercatat')
-    expect(members.listMembers).toHaveBeenCalledWith('b1', undefined)
-    await list({ setelah: ID })
-    expect(members.listMembers).toHaveBeenLastCalledWith('b1', ID)
+    expect(members.pageMembers).toHaveBeenCalledWith('b1', 1, 20)
+    members.pageMembers.mockResolvedValue({ items: [item()], count: 45 })
+    await list({ hal: '99' })
+    expect(members.pageMembers).toHaveBeenLastCalledWith('b1', 3, 20)
   })
   it('pesan galat tak dikenal', async () => {
     expect(await list({ galat: 'aneh' })).toContain('Terjadi kesalahan')
@@ -205,8 +216,7 @@ describe('/admin/jemaat/baru dan /[id]', () => {
     expect(html).toContain('3 Mei 1978')
     expect(html).toContain('tahun)')
     expect(html).toContain('Jemaat ditambahkan.')
-    expect(html).toContain('value="Andi Contoh"')
-    expect(html).toContain('Simpan perubahan')
+    expect(html).toContain(`href="/admin/jemaat/${ID}/sunting"`)
     expect(html).toContain('Jl. Fiktif 1')
     expect(await detail(ID, { ok: 'diubah', galat: 'isian' })).toContain('Perubahan tersimpan.')
   })
@@ -271,7 +281,7 @@ describe('saveMemberAction', () => {
       'REDIRECT:/admin/jemaat/baru?galat=isian',
     )
     await expect(saveMemberAction(valid({ id: ID, wa: '12' }))).rejects.toThrow(
-      `/admin/jemaat/${ID}?galat=isian`,
+      `/admin/jemaat/${ID}/sunting?galat=isian`,
     )
     await expect(saveMemberAction(valid({ id: 'bukan-uuid' }))).rejects.toThrow(
       'REDIRECT:/admin/jemaat?galat=isian',
@@ -284,7 +294,7 @@ describe('saveMemberAction', () => {
     await expect(saveMemberAction(valid())).rejects.toThrow('/admin/jemaat/baru?galat=rumah')
     members.updateMember.mockResolvedValue({ ok: false, reason: 'not_found' })
     await expect(saveMemberAction(valid({ id: ID }))).rejects.toThrow(
-      `/admin/jemaat/${ID}?galat=isian`,
+      `/admin/jemaat/${ID}/sunting?galat=isian`,
     )
     expect(recordAudit).not.toHaveBeenCalled()
   })
@@ -376,14 +386,14 @@ describe('/admin/jemaat/[id] hak data', () => {
     getGrants.mockResolvedValue([{ role: 'secretary', branchId: 'b1' }])
     const html = await detail()
     expect(html).not.toContain('Data pribadi dan hak jemaat')
-    expect(html).toContain('Simpan perubahan')
+    expect(html).toContain('/sunting')
   })
   it('jemaat anonim: form ubah tidak tampil, ada catatan; pesan hasil baru', async () => {
     members.getMember.mockResolvedValue(
       row({ fullName: 'Anggota anonim', anonymizedAt: '2026-12-17T00:00:00Z' }),
     )
     const html = await detail(ID, { ok: 'anonim', galat: 'konfirmasi' })
-    expect(html).not.toContain('Simpan perubahan')
+    expect(html).not.toContain('/sunting"')
     expect(html).toContain('tidak dapat diubah')
     expect(html).toContain('Jemaat dianonimkan')
     expect(html).toContain('ketik HAPUS')
@@ -417,7 +427,7 @@ describe('/admin/jemaat/[id] arsip', () => {
   it('jemaat diarsipkan: formulir ubah hilang, ada Pulihkan, pesan hasil', async () => {
     members.getMember.mockResolvedValue(row({ archive: { on: '2026-11-01', reason: 'pindah' } }))
     const html = await detail(ID, { ok: 'diarsipkan', galat: 'arsip' })
-    expect(html).not.toContain('Simpan perubahan')
+    expect(html).not.toContain('/sunting"')
     expect(html).toContain('Pulihkan ke daftar aktif')
     expect(html).toContain('Jemaat yang diarsipkan tidak dapat diubah')
     expect(html).toContain('Jemaat diarsipkan.')
@@ -449,5 +459,25 @@ describe('/admin/jemaat/[id] lintas cabang', () => {
     expect(await detail(ID, { galat: 'ada' })).toContain('sudah aktif di cabang itu')
     expect(await detail(ID, { ok: 'cabang' })).toContain('didaftarkan juga')
     expect(await list({ ok: 'dipindah' })).toContain('dipindahkan ke cabang tujuan')
+  })
+})
+
+describe('/admin/jemaat/[id]/sunting', () => {
+  it('formulir terisi dengan galat; ditolak untuk peran baca, anonim, arsip; 404', async () => {
+    const html = await sunting(ID, { galat: 'rumah' })
+    expect(html).toContain('value="Andi Contoh"')
+    expect(html).toContain('Simpan perubahan')
+    expect(html).toContain('Rumah tangga yang dipilih')
+    members.getMember.mockResolvedValue(row({ anonymizedAt: '2026-12-17T00:00:00Z' }))
+    expect(await sunting()).toContain('sudah dianonimkan')
+    members.getMember.mockResolvedValue(row({ archive: { on: '2026-11-01', reason: 'pindah' } }))
+    expect(await sunting()).toContain('diarsipkan')
+    members.getMember.mockResolvedValue(null)
+    await expect(sunting()).rejects.toThrow()
+    await expect(sunting('x')).rejects.toThrow()
+    getGrants.mockResolvedValue([{ role: 'treasurer', branchId: 'b1' }])
+    expect(await sunting()).toContain('belum diizinkan')
+    getSession.mockResolvedValue(null)
+    await expect(sunting()).rejects.toThrow('REDIRECT:/admin/masuk')
   })
 })

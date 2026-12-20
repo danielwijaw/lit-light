@@ -31,7 +31,7 @@ describe('PageContent', () => {
     expect(html).toContain('Siapa kami')
     expect(html).toContain('/pertama-kali#kartu-tamu')
     expect(html).toContain('aria-label="Menu situs"')
-    expect((await import('next/cache')).cacheTag).toHaveBeenCalledWith('page:tentang-kami', 'menu')
+    expect((await import('next/cache')).cacheTag).toHaveBeenCalledWith('page:tentang-kami')
   })
   it('blok tersembunyi tidak dirender', async () => {
     env()
@@ -59,7 +59,7 @@ describe('PageContent', () => {
   })
 })
 
-describe('/[slug] dan SiteNav', () => {
+describe('/[slug]', () => {
   it('rute dibungkus Suspense', async () => {
     env()
     const { default: Page } = await import('@/app/[slug]/page')
@@ -70,13 +70,5 @@ describe('/[slug] dan SiteNav', () => {
     const content = await child.type(child.props)
     const html = renderToStaticMarkup(await content.type(content.props))
     expect(html).toContain('Siapa kami')
-  })
-  it('SiteNav kosong → tidak merender apa-apa; berisi → tautan ke /slug', async () => {
-    env()
-    const { SiteNav } = await import('./SiteNav')
-    expect(renderToStaticMarkup(<SiteNav menu={[]} />)).toBe('')
-    expect(renderToStaticMarkup(<SiteNav menu={[{ slug: 'natal', title: 'Natal' }]} />)).toContain(
-      'href="/natal"',
-    )
   })
 })

@@ -55,6 +55,7 @@ import {
   removeFromPoolAction,
 } from './actions'
 import Penatalayanan from './page'
+import PeranBaru from './baru/page'
 
 const R = '11111111-1111-4111-8111-111111111111'
 const P = '22222222-2222-4222-8222-222222222222'
@@ -399,5 +400,23 @@ describe('susun otomatis', () => {
     expect(html).toContain('Ani Wijaya (berhalangan)')
     const ok = await jadwal({ tanggal: '2026-12-20', ok: 'susun', isi: 'x', kurang: '0' })
     expect(ok).toContain('0 penugasan ditambahkan.')
+  })
+})
+
+describe('/admin/penatalayanan/baru', () => {
+  const fresh = async (q = {}) =>
+    renderToStaticMarkup(await PeranBaru({ searchParams: Promise.resolve(q) }))
+  it('formulir peran; galat; tanpa izin; tanpa sesi; galat simpan kembali ke sini', async () => {
+    const html = await fresh({ galat: 'ada' })
+    expect(html).toContain('Peran baru')
+    expect(html).toContain('name="headcount"')
+    expect(html).toContain('Sudah ada')
+    await expect(createRoleAction(form({ name: '', headcount: '1' }))).rejects.toThrow(
+      '/admin/penatalayanan/baru?galat=isian',
+    )
+    getGrants.mockResolvedValue([{ role: 'treasurer', branchId: 'b1' }])
+    expect(await fresh()).toContain('belum diizinkan')
+    getSession.mockResolvedValue(null)
+    await expect(fresh()).rejects.toThrow('REDIRECT:/admin/masuk')
   })
 })

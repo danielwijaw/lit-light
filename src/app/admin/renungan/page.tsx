@@ -7,7 +7,12 @@ import { listDevotionals } from '@/lib/data/devotionals'
 import { getGrants } from '@/lib/data/grants'
 import { GALAT_LABELS, isScheduled, STATUS_LABELS } from '@/lib/devotionals/schema'
 import { jakartaDate } from '@/lib/weeks/content'
-import { DevotionalForm } from './DevotionalForm'
+import { AdminPage, Badge, EmptyState, Flash, NoAccess, Panel } from '@/components/admin/AdminPage'
+import { RowLink } from '@/components/admin/FormParts'
+import { AdminPagination } from '@/components/admin/AdminPagination'
+import { DataTable } from '@/components/admin/DataTable'
+import { BTN_PRIMARY } from '@/components/ui'
+import { paginate } from '@/lib/pagination'
 
 // Area pengurus dirender per permintaan (nonce CSP tidak cocok dengan shell statis).
 export const instant = false
@@ -22,65 +27,81 @@ const todayWib = () => jakartaDate(new Date())
 export default async function KelolaRenungan({
   searchParams,
 }: {
-  searchParams: Promise<{ ok?: string; galat?: string }>
+  searchParams: Promise<{ hal?: string; ok?: string; galat?: string }>
 }) {
   const session = await getSession()
   if (!session) redirect('/admin/masuk')
   const user = { id: session.user.id, grants: await getGrants(session.user.id) }
   const branchId = await managedBranchId(user.grants)
   if (!branchId || !can(user, 'announcement.write', branchId)) {
-    return (
-      <main className="mx-auto max-w-2xl px-6 py-16">
-        <h1 className="text-2xl font-semibold text-primary">Renungan</h1>
-        <p>Peran Anda belum diizinkan mengelola renungan.</p>
-      </main>
-    )
+    return <NoAccess title="Renungan">Peran Anda belum diizinkan mengelola renungan.</NoAccess>
   }
 
   const q = await searchParams
   const today = todayWib()
   const items = await listDevotionals(branchId)
 
+  const paged = paginate(items, q.hal)
   return (
-    <main className="mx-auto flex max-w-2xl flex-col gap-8 px-6 py-12">
-      <h1 className="text-2xl font-semibold text-primary">Renungan</h1>
-      {q.ok && (
-        <p role="status" className="rounded-xl bg-accent/20 p-4">
-          {OK[q.ok] ?? 'Tersimpan.'}
-        </p>
-      )}
-      {q.galat && (
-        <p role="alert" className="rounded-xl bg-red-100 p-4 text-red-900">
-          {GALAT_LABELS[q.galat] ?? 'Terjadi kesalahan.'}
-        </p>
-      )}
-      <ul className="flex flex-col gap-3">
-        {items.length === 0 && <li>Belum ada renungan.</li>}
-        {items.map((d) => (
-          <li key={d.id} className="flex flex-col gap-1 rounded-2xl bg-card p-4">
-            <p className="text-lg font-semibold">{d.title}</p>
-            <p>
-              {d.publishOn} · {isScheduled(d, today) ? 'Terjadwal' : STATUS_LABELS[d.status]}
-              {d.branchId === null ? ' · seluruh gereja' : ''}
-            </p>
-            <Link
-              href={`/admin/renungan/${d.id}`}
-              className="inline-flex min-h-12 items-center self-start underline"
-            >
-              Sunting
-            </Link>
-          </li>
-        ))}
-      </ul>
-      <section
-        aria-labelledby="baru"
-        className="flex flex-col gap-4 rounded-2xl border border-primary/30 p-4"
-      >
-        <h2 id="baru" className="text-xl font-semibold">
+    <AdminPage
+      title="Renungan"
+      description="Satu renungan untuk setiap hari; tampil di beranda dan halaman Renungan."
+      actions={
+        <Link href="/admin/renungan/baru" className={BTN_PRIMARY}>
           Renungan baru
-        </h2>
-        <DevotionalForm today={today} churchWide={can(user, 'announcement.write', null)} />
-      </section>
-    </main>
+        </Link>
+      }
+    >
+      <Flash ok={q.ok} galat={q.galat} okMap={OK} galatMap={GALAT_LABELS} />
+      <Panel title="Semua renungan" id="daftar" flush>
+        <DataTable
+          caption="Daftar renungan"
+          rows={paged.rows}
+          rowKey={(d) => d.id}
+          empty={<EmptyState title="Belum ada renungan" />}
+          columns={[
+            {
+              key: 'judul',
+              header: 'Judul',
+              primary: true,
+              cell: (d) => (
+                <>
+                  {d.title}
+                  {d.branchId === null && (
+                    <span className="ml-2 text-px13 text-muted">seluruh gereja</span>
+                  )}
+                </>
+              ),
+            },
+            { key: 'tgl', header: 'Tanggal terbit', width: 'w-40', cell: (d) => d.publishOn },
+            {
+              key: 'status',
+              header: 'Status',
+              width: 'w-36',
+              cell: (d) =>
+                isScheduled(d, today) ? (
+                  <Badge tone="warn">Terjadwal</Badge>
+                ) : (
+                  <Badge tone={d.status === 'terbit' ? 'ok' : 'neutral'}>
+                    {STATUS_LABELS[d.status]}
+                  </Badge>
+                ),
+            },
+            {
+              key: 'aksi',
+              header: 'Aksi',
+              align: 'right',
+              width: 'w-28',
+              cell: (d) => <RowLink href={`/admin/renungan/${d.id}`}>Sunting</RowLink>,
+            },
+          ]}
+        />
+        <AdminPagination
+          paged={paged}
+          href={(p) => (p === 1 ? '/admin/renungan' : `/admin/renungan?hal=${p}`)}
+          noun="renungan"
+        />
+      </Panel>
+    </AdminPage>
   )
 }

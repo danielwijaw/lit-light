@@ -1,3 +1,4 @@
+import { FormActions } from '@/components/admin/FormParts'
 import { inputClass } from '@/blocks/fields'
 import { type Sermon, STATUS_LABELS } from '@/lib/sermons/schema'
 import { saveSermonAction } from './actions'
@@ -6,7 +7,7 @@ import { saveSermonAction } from './actions'
 export function SermonForm({ sermon, today }: { sermon?: Sermon; today: string }) {
   const s = sermon
   return (
-    <form action={saveSermonAction} className="flex flex-col gap-4">
+    <form action={saveSermonAction} className="form-grid">
       {s && <input type="hidden" name="id" value={s.id} />}
       <label className="flex flex-col gap-1">
         <span className="font-semibold">Judul</span>
@@ -69,12 +70,7 @@ export function SermonForm({ sermon, today }: { sermon?: Sermon; today: string }
           ))}
         </select>
       </label>
-      <button
-        type="submit"
-        className="min-h-12 self-start rounded-xl bg-primary px-8 text-on-primary"
-      >
-        {s ? 'Simpan perubahan' : 'Simpan khotbah'}
-      </button>
+      <FormActions submit={s ? 'Simpan perubahan' : 'Simpan khotbah'} cancel="/admin/khotbah" />
     </form>
   )
 }

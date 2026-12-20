@@ -7,6 +7,7 @@ import { getFamily } from '@/lib/data/family'
 import { getGrants } from '@/lib/data/grants'
 import { getMember } from '@/lib/data/members'
 import { treeRows } from '@/lib/members/tree'
+import { AdminPage, NoAccess } from '@/components/admin/AdminPage'
 
 // Memuat data pribadi jemaat: dirender per permintaan, tanpa cache bersama.
 export const instant = false
@@ -18,10 +19,7 @@ export default async function PohonKeluarga({ params }: { params: Promise<{ id: 
   const branchId = await managedBranchId(user.grants)
   if (!branchId || !can(user, 'member.read', branchId)) {
     return (
-      <main className="mx-auto max-w-2xl px-6 py-16">
-        <h1 className="text-2xl font-semibold text-primary">Pohon keluarga</h1>
-        <p>Peran Anda belum diizinkan melihat data jemaat.</p>
-      </main>
+      <NoAccess title="Pohon keluarga">Peran Anda belum diizinkan melihat data jemaat.</NoAccess>
     )
   }
   const { id } = await params
@@ -30,11 +28,11 @@ export default async function PohonKeluarga({ params }: { params: Promise<{ id: 
   const rows = treeRows(member, await getFamily(branchId, member.id))
 
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-6 px-6 py-12">
-      <Link className="underline" href={`/admin/jemaat/${member.id}`}>
-        Kembali ke data {member.fullName}
-      </Link>
-      <h1 className="text-2xl font-semibold text-primary">Pohon keluarga {member.fullName}</h1>
+    <AdminPage
+      title={`Pohon keluarga ${member.fullName}`}
+
+      back={{ href: `/admin/jemaat/${member.id}`, label: `Kembali ke data ${member.fullName}` }}
+    >
       <p>
         Tiga generasi di sekitar jemaat ini, dari kakek-nenek sampai cucu. Hanya kerabat yang
         terdaftar di cabang ini yang tampil.
@@ -69,6 +67,6 @@ export default async function PohonKeluarga({ params }: { params: Promise<{ id: 
           </li>
         ))}
       </ol>
-    </main>
+    </AdminPage>
   )
 }

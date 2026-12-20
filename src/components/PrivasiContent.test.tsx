@@ -3,6 +3,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const getChurchProfile = vi.fn()
 vi.mock('next/server', () => ({ connection: async () => {} }))
+vi.mock('@/lib/data/site', async () => ({
+  getSiteChrome: async () => (await import('../../tests/helpers/site')).fakeSite,
+}))
 vi.mock('@/lib/data/weeks', () => ({ getPrimaryBranchId: async () => 'b1' }))
 vi.mock('@/lib/data/retention', () => ({
   getRetention: async () => ({

@@ -1,3 +1,5 @@
+import { ROW_BTN } from '@/components/admin/FormParts'
+import { BTN_PRIMARY, BTN_SECONDARY } from '@/components/ui'
 import type { DeviceListItem } from '@/lib/data/devices'
 import { createDeviceLinkAction, revokeDeviceAction } from './device-actions'
 
@@ -16,8 +18,12 @@ export function DevicesSection({
   const text = `Shalom! Ini tautan untuk menyambungkan HP Anda ke jadwal pelayanan gereja. Buka dalam 7 hari: ${link}`
   const waHref = link ? `https://wa.me/${wa ?? ''}?text=${encodeURIComponent(text)}` : null
   return (
-    <section id="perangkat" aria-labelledby="perangkat-h" className="flex flex-col gap-3">
-      <h2 id="perangkat-h" className="text-xl font-semibold">
+    <section
+      id="perangkat"
+      aria-labelledby="perangkat-h"
+      className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-5 shadow-sm"
+    >
+      <h2 id="perangkat-h" className="text-px19 font-extrabold">
         HP jemaat (jadwal pelayanan)
       </h2>
       <p>
@@ -25,12 +31,12 @@ export function DevicesSection({
         HP-nya tanpa kata sandi. Tautan baru membatalkan tautan lama yang belum dipakai.
       </p>
       {link && waHref && (
-        <div role="status" className="flex flex-col gap-2 rounded-xl bg-accent/20 p-4">
+        <div
+          role="status"
+          className="flex flex-col gap-2 rounded-xl border border-green-300 bg-green-50 px-4 py-3 text-green-900"
+        >
           <p>Tautan dibuat. Kirim sekarang (tidak akan ditampilkan lagi setelah 2 menit):</p>
-          <a
-            className="inline-flex min-h-12 items-center self-start rounded-xl bg-primary px-6 text-on-primary"
-            href={waHref}
-          >
+          <a className={`${BTN_PRIMARY} self-start`} href={waHref}>
             {wa ? 'Kirim lewat WhatsApp' : 'Buka WhatsApp'}
           </a>
           <p className="break-all text-sm">{link}</p>
@@ -38,7 +44,7 @@ export function DevicesSection({
       )}
       <form action={createDeviceLinkAction}>
         <input type="hidden" name="memberId" value={memberId} />
-        <button type="submit" className="min-h-12 rounded-xl border border-primary px-8">
+        <button type="submit" className={BTN_SECONDARY}>
           Buat tautan sambung HP
         </button>
       </form>
@@ -52,7 +58,7 @@ export function DevicesSection({
               <form action={revokeDeviceAction}>
                 <input type="hidden" name="memberId" value={memberId} />
                 <input type="hidden" name="deviceId" value={d.id} />
-                <button type="submit" className="min-h-12 px-3 underline">
+                <button type="submit" className={ROW_BTN}>
                   Putuskan
                 </button>
               </form>

@@ -1,3 +1,4 @@
+import { FormActions } from '@/components/admin/FormParts'
 import { inputClass, TextField } from '@/blocks/fields'
 import { DAY_LABELS, KOMSEL_STATUS_LABELS, KOMSEL_STATUSES, type Komsel } from '@/lib/komsel/schema'
 import { saveKomselAction } from './actions'
@@ -6,7 +7,7 @@ import { saveKomselAction } from './actions'
 export function KomselForm({ komsel }: { komsel?: Komsel }) {
   const k = komsel
   return (
-    <form action={saveKomselAction} className="flex flex-col gap-4">
+    <form action={saveKomselAction} className="form-grid">
       {k && <input type="hidden" name="id" value={k.id} />}
       <TextField name="name" label="Nama komsel" value={k?.name} max={80} />
       <label className="flex flex-col gap-1">
@@ -62,12 +63,7 @@ export function KomselForm({ komsel }: { komsel?: Komsel }) {
           ))}
         </select>
       </label>
-      <button
-        type="submit"
-        className="min-h-12 rounded-xl bg-primary px-6 font-semibold text-white"
-      >
-        Simpan
-      </button>
+      <FormActions submit="Simpan" cancel="/admin/komsel" />
     </form>
   )
 }

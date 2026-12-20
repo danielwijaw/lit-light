@@ -2,7 +2,7 @@ import { Suspense } from 'react'
 import { KomselContent } from '@/components/KomselContent'
 import { PageSkeleton } from '@/components/Skeleton'
 
-export const metadata = { title: 'Komsel — Lit Light' }
+export const metadata = { title: 'Komsel' }
 
 export default function KomselPage({
   searchParams,

@@ -1,10 +1,9 @@
 'use client'
 
+import { Badge, Notice } from '@/components/admin/AdminPage'
+import { BTN_PRIMARY } from '@/components/ui'
 import { useActionState } from 'react'
 import { mfaAction, type MfaState } from './actions'
-
-const INPUT = 'min-h-12 rounded-xl border border-primary/40 bg-white px-4'
-const BTN = 'min-h-12 rounded-xl bg-primary px-6 font-semibold text-white'
 
 const GALAT = {
   sandi: 'Kata sandi belum tepat.',
@@ -16,11 +15,7 @@ const GALAT = {
 export function MfaForm({ enabled }: { enabled: boolean }) {
   const [state, action, pending] = useActionState(mfaAction, { status: 'idle' } as MfaState)
   const on = state.status === 'aktif' || (enabled && state.status !== 'mati')
-  const error = state.galat && (
-    <p role="alert" className="rounded-xl bg-red-100 p-4 text-red-900">
-      {GALAT[state.galat]}
-    </p>
-  )
+  const error = state.galat && <Notice kind="error">{GALAT[state.galat]}</Notice>
 
   if (state.status === 'pindai') {
     return (
@@ -46,11 +41,10 @@ export function MfaForm({ enabled }: { enabled: boolean }) {
             autoComplete="one-time-code"
             maxLength={6}
             required
-            className={INPUT}
           />
         </label>
         {error}
-        <button type="submit" disabled={pending} className={BTN}>
+        <button type="submit" disabled={pending} className={`${BTN_PRIMARY} self-start`}>
           Aktifkan
         </button>
       </form>
@@ -59,19 +53,13 @@ export function MfaForm({ enabled }: { enabled: boolean }) {
 
   return (
     <form action={action} className="flex flex-col gap-4">
-      <p className="rounded-xl bg-card p-4">
-        Status: <strong>{on ? 'MFA aktif' : 'MFA belum aktif'}</strong>
+      <p>
+        Status: <Badge tone={on ? 'ok' : 'warn'}>{on ? 'MFA aktif' : 'MFA belum aktif'}</Badge>
       </p>
       {state.status === 'aktif' && (
-        <p role="status" className="rounded-xl bg-accent/20 p-4">
-          MFA aktif. Mulai sekarang masuk meminta kode dari aplikasi.
-        </p>
+        <Notice kind="ok">MFA aktif. Mulai sekarang masuk meminta kode dari aplikasi.</Notice>
       )}
-      {state.status === 'mati' && (
-        <p role="status" className="rounded-xl bg-accent/20 p-4">
-          MFA dimatikan.
-        </p>
-      )}
+      {state.status === 'mati' && <Notice kind="ok">MFA dimatikan.</Notice>}
       <input type="hidden" name="intent" value={on ? 'matikan' : 'mulai'} />
       <label className="flex flex-col gap-1">
         Kata sandi Anda
@@ -81,11 +69,10 @@ export function MfaForm({ enabled }: { enabled: boolean }) {
           autoComplete="current-password"
           required
           maxLength={200}
-          className={INPUT}
         />
       </label>
       {error}
-      <button type="submit" disabled={pending} className={BTN}>
+      <button type="submit" disabled={pending} className={`${BTN_PRIMARY} self-start`}>
         {on ? 'Matikan MFA' : 'Aktifkan MFA'}
       </button>
     </form>

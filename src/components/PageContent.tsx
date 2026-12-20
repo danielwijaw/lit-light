@@ -1,43 +1,31 @@
 import { cacheLife, cacheTag } from 'next/cache'
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { connection } from 'next/server'
 import { BLOCKS } from '@/blocks/registry'
-import { getChurchProfile } from '@/lib/data/church'
-import { getPublishedPage, listMenu } from '@/lib/data/pages'
-import { SiteNav } from './SiteNav'
+import { getPublishedPage } from '@/lib/data/pages'
+import { getSiteChrome } from '@/lib/data/site'
+import { PageIntro } from './PageHeader'
+import { PublicHeader } from './PublicHeader'
+import { PAGE } from './ui'
 
 /** Halaman terbit di-cache; dibuang per tag saat diterbitkan/dibatalkan/dihapus (spec §5a). */
 export async function getPageData(slug: string) {
   'use cache'
   cacheLife('days')
-  cacheTag(`page:${slug}`, 'menu')
-  const [church, page, menu] = await Promise.all([
-    getChurchProfile(),
-    getPublishedPage(slug),
-    listMenu(),
-  ])
-  return { churchName: church?.name ?? 'Lit Light', page, menu }
+  cacheTag(`page:${slug}`)
+  return { page: await getPublishedPage(slug) }
 }
 
 export async function PageContent({ slug }: { slug: string }) {
   await connection()
-  const { churchName, page, menu } = await getPageData(slug)
+  const [site, { page }] = await Promise.all([getSiteChrome(), getPageData(slug)])
   if (!page) notFound()
 
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-6 px-4 py-6">
-      <header className="flex flex-col">
-        <Link
-          href="/"
-          className="inline-flex min-h-12 items-center text-lg font-semibold text-primary"
-        >
-          {churchName}
-        </Link>
-        <SiteNav menu={menu} />
-      </header>
-      <main className="flex flex-col gap-6">
-        <h1 className="text-3xl font-bold">{page.title}</h1>
+    <>
+      <PublicHeader {...site} />
+      <main className={PAGE}>
+        <PageIntro title={page.title} />
         {page.blocks
           .filter((b) => !b.hidden)
           .map((b) => {
@@ -45,6 +33,6 @@ export async function PageContent({ slug }: { slug: string }) {
             return <Render key={b.id} props={b.props} />
           })}
       </main>
-    </div>
+    </>
   )
 }

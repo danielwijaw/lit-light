@@ -2,7 +2,7 @@ import { Suspense } from 'react'
 import { PertamaKaliContent } from '@/components/PertamaKaliContent'
 import { PageSkeleton } from '@/components/Skeleton'
 
-export const metadata = { title: 'Baru pertama kali datang? — Lit Light' }
+export const metadata = { title: 'Baru pertama kali datang?' }
 
 export default function PertamaKaliPage({
   searchParams,

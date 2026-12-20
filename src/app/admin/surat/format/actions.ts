@@ -38,7 +38,7 @@ export async function copyFormatAction(formData: FormData) {
     const r = await createFormat({ ...src, name })
     if (r.ok) {
       await audit(userId, 'letter.template_created', r.id)
-      redirect(`${BACK}?ubah=${r.id}&ok=salin`)
+      redirect(`${BACK}/${r.id}?ok=salin`)
     }
     name = `${src.name} (salinan ${i})`.slice(0, 60)
   }
@@ -50,10 +50,10 @@ export async function saveFormatAction(formData: FormData) {
   const parsed = templateFromForm(formData)
   const id = z.uuid().safeParse(formData.get('id'))
   if (!parsed.success || !id.success)
-    redirect(`${BACK}?galat=isian${id.success ? `&ubah=${id.data}` : ''}`)
+    redirect(id.success ? `${BACK}/${id.data}?galat=isian` : `${BACK}?galat=isian`)
   const r = await updateFormat(id.data, parsed.data)
   if (!r.ok)
-    redirect(`${BACK}?galat=${r.reason === 'exists' ? 'nama' : 'tidak_ada'}&ubah=${id.data}`)
+    redirect(r.reason === 'exists' ? `${BACK}/${id.data}?galat=nama` : `${BACK}?galat=tidak_ada`)
   await audit(userId, 'letter.template_updated', id.data)
   redirect(`${BACK}?ok=simpan`)
 }

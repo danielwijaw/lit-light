@@ -3,16 +3,17 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { connection } from 'next/server'
 import { getChurchProfile } from '@/lib/data/church'
+import { getSiteChrome } from '@/lib/data/site'
 import { getPublishedDevotional, listPublishedDevotionals } from '@/lib/data/devotionals'
-import { listMenu } from '@/lib/data/pages'
 import { getPrimaryBranchId } from '@/lib/data/weeks'
 import { devotionalWhatsappText } from '@/lib/devotionals/schema'
 import { speechText } from '@/lib/devotionals/speech'
 import { getEnv } from '@/lib/env'
 import { jakartaDate } from '@/lib/weeks/content'
 import { Dengarkan } from './Dengarkan'
-import { PageHeader } from './PageHeader'
-import { SiteNav } from './SiteNav'
+import { PageHeader, PageIntro } from './PageHeader'
+import { PublicHeader } from './PublicHeader'
+import { CARD_LINK, LINK, PAGE } from './ui'
 import { TextSizeControl } from './TextSize'
 
 const TANGGAL = new Intl.DateTimeFormat('id-ID', {
@@ -28,74 +29,49 @@ const label = (ymd: string) => TANGGAL.format(new Date(`${ymd}T12:00:00+07:00`))
 export async function getDevotionalList(today: string) {
   'use cache'
   cacheLife('hours')
-  cacheTag('devotionals', 'menu')
+  cacheTag('devotionals')
   const branchId = await getPrimaryBranchId()
-  const [church, items, menu] = await Promise.all([
-    getChurchProfile(),
-    listPublishedDevotionals(branchId, today),
-    listMenu(),
-  ])
-  return { churchName: church?.name ?? 'Lit Light', items, menu }
+  return { items: await listPublishedDevotionals(branchId, today) }
 }
 
 export async function getDevotionalPage(id: string, today: string) {
   'use cache'
   cacheLife('hours')
-  cacheTag('devotionals', 'menu')
+  cacheTag('devotionals', 'church')
   const branchId = await getPrimaryBranchId()
-  const [church, item, menu] = await Promise.all([
+  const [church, item] = await Promise.all([
     getChurchProfile(),
     getPublishedDevotional(id, branchId, today),
-    listMenu(),
   ])
-  return { churchName: church?.name ?? 'Lit Light', item, menu }
-}
-
-function Header({
-  churchName,
-  menu,
-}: {
-  churchName: string
-  menu: Awaited<ReturnType<typeof listMenu>>
-}) {
-  return (
-    <header className="flex flex-col">
-      <Link
-        href="/"
-        className="inline-flex min-h-12 items-center text-lg font-semibold text-primary"
-      >
-        {churchName}
-      </Link>
-      <SiteNav menu={menu} />
-    </header>
-  )
+  return { churchName: church?.name ?? 'Lit Light', item }
 }
 
 export async function RenunganList() {
   await connection()
-  const { churchName, items, menu } = await getDevotionalList(jakartaDate(new Date()))
+  const [site, { items }] = await Promise.all([
+    getSiteChrome(),
+    getDevotionalList(jakartaDate(new Date())),
+  ])
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-6 px-4 py-6">
-      <Header churchName={churchName} menu={menu} />
-      <main className="flex flex-col gap-4">
-        <h1 className="text-3xl font-bold">Renungan</h1>
+    <>
+      <PublicHeader {...site} />
+      <main className={PAGE}>
+        <PageIntro title="Renungan">Firman untuk dibaca dan direnungkan setiap hari.</PageIntro>
         {items.length === 0 && <p>Belum ada renungan.</p>}
         <ul className="flex flex-col gap-3">
           {items.map((d) => (
-            <li key={d.id} className="rounded-2xl bg-card p-4">
-              <p className="text-sm">{label(d.publishOn)}</p>
-              <Link
-                href={`/renungan/${d.id}`}
-                className="inline-flex min-h-12 items-center text-lg font-semibold underline"
-              >
-                {d.title}
+            <li key={d.id}>
+              <Link href={`/renungan/${d.id}`} className={CARD_LINK}>
+                <span className="text-px14 text-muted">{label(d.publishOn)}</span>
+                <span className="text-px19 font-extrabold leading-tight">{d.title}</span>
+                {d.verseRef && <span className="font-semibold text-muted">{d.verseRef}</span>}
+                <span className="mt-1 font-bold text-primary">Baca renungan ›</span>
               </Link>
-              {d.verseRef && <p>{d.verseRef}</p>}
             </li>
           ))}
         </ul>
       </main>
-    </div>
+    </>
   )
 }
 
@@ -171,10 +147,7 @@ export async function RenunganDetail({ id }: { id: string }) {
             Simpan kartu ayat untuk story
           </a>
         )}
-        <Link
-          href="/renungan"
-          className="inline-flex min-h-[48px] items-center self-start underline"
-        >
+        <Link href="/renungan" className={LINK}>
           Renungan lainnya
         </Link>
       </article>

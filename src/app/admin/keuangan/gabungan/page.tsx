@@ -1,3 +1,6 @@
+import { BTN_SECONDARY } from '@/components/ui'
+import { ROW_BTN } from '@/components/admin/FormParts'
+import { DataTable } from '@/components/admin/DataTable'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { isAllBranches } from '@/lib/auth/branch'
@@ -9,6 +12,7 @@ import { getGrants } from '@/lib/data/grants'
 import { consolidate } from '@/lib/finance/consolidate'
 import { KIND_LABELS, monthLabel, monthSchema, rupiah, shiftMonth } from '@/lib/finance/schema'
 import { jakartaDate } from '@/lib/weeks/content'
+import { AdminPage, Badge, NoAccess, Panel } from '@/components/admin/AdminPage'
 
 // Keuangan semua cabang: per permintaan, tanpa cache bersama.
 export const instant = false
@@ -23,13 +27,9 @@ export default async function Gabungan({
   const user = { id: session.user.id, grants: await getGrants(session.user.id) }
   if (!isAllBranches(user.grants) || !can(user, 'finance.read', null)) {
     return (
-      <main className="mx-auto max-w-2xl px-6 py-16">
-        <h1 className="text-2xl font-semibold text-primary">Keuangan semua cabang</h1>
-        <p>Hanya Admin Gereja yang bisa melihat gabungan semua cabang.</p>
-        <Link className="underline" href="/admin/keuangan">
-          Kembali ke Keuangan
-        </Link>
-      </main>
+      <NoAccess title="Keuangan semua cabang">
+        Hanya Admin Gereja yang bisa melihat gabungan semua cabang.
+      </NoAccess>
     )
   }
   const q = await searchParams
@@ -45,86 +45,98 @@ export default async function Gabungan({
   )
   const all = consolidate(rows)
 
+  const stat = (label: string, value: number, tone = '') => (
+    <li className="flex flex-col gap-1 rounded-2xl border border-line bg-surface p-5 shadow-sm">
+      <span className="text-px15 font-semibold text-muted">{label}</span>
+      <span className={`num text-[1.75rem] font-extrabold leading-none ${tone}`}>
+        {rupiah(value)}
+      </span>
+    </li>
+  )
+
   return (
-    <main className="mx-auto flex max-w-2xl flex-col gap-6 px-6 py-12">
-      <h1 className="text-2xl font-semibold text-primary">Keuangan semua cabang</h1>
-      <p>Hanya dibaca. Mengubah catatan dilakukan di cabang masing-masing.</p>
-      <Link className="underline" href="/admin/keuangan">
-        ← Keuangan cabang
-      </Link>
-      <nav aria-label="Bulan" className="flex flex-wrap items-center gap-4">
-        <Link
-          className="inline-flex min-h-12 items-center underline"
-          href={`/admin/keuangan/gabungan?bulan=${shiftMonth(month, -1)}`}
-        >
-          Bulan sebelumnya
+    <AdminPage
+      title="Keuangan semua cabang"
+      description="Hanya dibaca. Mengubah catatan dilakukan di cabang masing-masing."
+      back={{ href: '/admin/keuangan', label: 'Keuangan cabang' }}
+      actions={
+        <a className={BTN_SECONDARY} href={`/admin/keuangan/gabungan/csv?bulan=${month}`}>
+          Unduh CSV gabungan
+        </a>
+      }
+    >
+      <nav
+        aria-label="Bulan"
+        className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-4 py-3 shadow-sm"
+      >
+        <Link className={ROW_BTN} href={`/admin/keuangan/gabungan?bulan=${shiftMonth(month, -1)}`}>
+          ‹ Bulan sebelumnya
         </Link>
-        <span className="text-lg font-semibold">{monthLabel(month)}</span>
-        <Link
-          className="inline-flex min-h-12 items-center underline"
-          href={`/admin/keuangan/gabungan?bulan=${shiftMonth(month, 1)}`}
-        >
-          Bulan berikutnya
+        <span className="text-px19 font-extrabold">{monthLabel(month)}</span>
+        <Link className={ROW_BTN} href={`/admin/keuangan/gabungan?bulan=${shiftMonth(month, 1)}`}>
+          Bulan berikutnya ›
         </Link>
       </nav>
 
-      <section aria-labelledby="total" className="rounded-2xl bg-card p-5">
-        <h2 id="total" className="mb-2 text-xl font-semibold text-primary">
-          Gabungan
-        </h2>
-        <dl className="grid grid-cols-2 gap-y-1">
-          <dt>Saldo awal</dt>
-          <dd className="text-right">{rupiah(all.opening)}</dd>
-          <dt>Total masuk</dt>
-          <dd className="text-right">{rupiah(all.masuk)}</dd>
-          <dt>Total keluar</dt>
-          <dd className="text-right">{rupiah(all.keluar)}</dd>
-          <dt className="font-semibold">Saldo akhir</dt>
-          <dd className="text-right font-semibold">{rupiah(all.closing)}</dd>
-        </dl>
-        {(['masuk', 'keluar'] as const).map((k) =>
-          all.byCategory[k].length > 0 ? (
-            <div key={k} className="mt-4">
-              <h3 className="font-semibold">{KIND_LABELS[k]} per kategori</h3>
-              <ul>
-                {all.byCategory[k].map((c) => (
-                  <li key={c.name} className="flex justify-between">
-                    <span>{c.name}</span>
-                    <span>{rupiah(c.total)}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : null,
-        )}
-      </section>
+      <ul aria-label="Ringkasan gabungan" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {stat('Saldo awal', all.opening)}
+        {stat('Total masuk', all.masuk, 'text-green-800')}
+        {stat('Total keluar', all.keluar, 'text-red-800')}
+        {stat('Saldo akhir', all.closing, 'text-primary')}
+      </ul>
 
-      <section aria-labelledby="cabang">
-        <h2 id="cabang" className="mb-2 text-xl font-semibold text-primary">
-          Per cabang
-        </h2>
-        <ul className="flex flex-col gap-2">
-          {rows.map((b) => (
-            <li key={b.branchId} className="rounded-xl bg-card p-3">
-              <p className="font-semibold">
-                {b.name}
-                {b.closed ? ' · ditutup' : ' · belum ditutup'}
-              </p>
-              <p>
-                Masuk {rupiah(b.report.masuk)} · Keluar {rupiah(b.report.keluar)} · Saldo akhir{' '}
-                {rupiah(b.report.closing)}
-              </p>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <Panel id="cabang" title="Per cabang" flush>
+          <DataTable
+            caption="Keuangan per cabang"
+            rows={rows}
+            rowKey={(b) => b.branchId}
+            columns={[
+              { key: 'name', header: 'Cabang', primary: true, cell: (b) => b.name },
+              {
+                key: 'st',
+                header: 'Status',
+                cell: (b) =>
+                  b.closed ? <Badge tone="ok">ditutup</Badge> : <Badge>belum ditutup</Badge>,
+              },
+              { key: 'in', header: 'Masuk', align: 'right', cell: (b) => rupiah(b.report.masuk) },
+              {
+                key: 'out',
+                header: 'Keluar',
+                align: 'right',
+                cell: (b) => rupiah(b.report.keluar),
+              },
+              {
+                key: 'end',
+                header: 'Saldo akhir',
+                align: 'right',
+                cell: (b) => <b>{rupiah(b.report.closing)}</b>,
+              },
+            ]}
+          />
+        </Panel>
 
-      <a
-        className="inline-flex min-h-12 items-center underline"
-        href={`/admin/keuangan/gabungan/csv?bulan=${month}`}
-      >
-        Unduh CSV gabungan
-      </a>
-    </main>
+        <Panel id="total" title="Gabungan per kategori">
+          {(['masuk', 'keluar'] as const).map((k) =>
+            all.byCategory[k].length > 0 ? (
+              <div key={k}>
+                <h3 className="font-semibold">{KIND_LABELS[k]} per kategori</h3>
+                <ul className="divide-y divide-line">
+                  {all.byCategory[k].map((c) => (
+                    <li key={c.name} className="flex justify-between py-1.5">
+                      <span>{c.name}</span>
+                      <span className="num">{rupiah(c.total)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null,
+          )}
+          {all.byCategory.masuk.length + all.byCategory.keluar.length === 0 && (
+            <p className="text-muted">Belum ada transaksi di bulan ini.</p>
+          )}
+        </Panel>
+      </div>
+    </AdminPage>
   )
 }

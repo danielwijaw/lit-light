@@ -2,7 +2,7 @@ import { Suspense } from 'react'
 import { WartaContent } from '@/components/WartaContent'
 import { PageSkeleton } from '@/components/Skeleton'
 
-export const metadata = { title: 'Warta — Lit Light' }
+export const metadata = { title: 'Warta' }
 
 export default function WartaPage({
   searchParams,

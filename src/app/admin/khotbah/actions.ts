@@ -31,7 +31,7 @@ export async function saveSermonAction(formData: FormData) {
   const editing = typeof rawId === 'string' && rawId !== ''
   const id = editing ? z.uuid().safeParse(rawId) : null
   if (id && !id.success) redirect(`${BACK}?galat=isian`)
-  const back = id?.success ? `${BACK}/${id.data}` : BACK
+  const back = id?.success ? `${BACK}/${id.data}` : `${BACK}/baru`
 
   const parsed = sermonInputSchema.safeParse(Object.fromEntries(formData))
   if (!parsed.success) redirect(`${back}?galat=isian`)

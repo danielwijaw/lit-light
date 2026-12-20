@@ -1,3 +1,6 @@
+import { ROW_BTN, ROW_BTN_DANGER } from '@/components/admin/FormParts'
+import { Notice } from '@/components/admin/AdminPage'
+import { BTN_PRIMARY, LINK_INLINE } from '@/components/ui'
 import Link from 'next/link'
 import { inputClass } from '@/blocks/fields'
 import type { ConsentView, FamilyView, KinView, PersonRef } from '@/lib/data/family'
@@ -26,7 +29,7 @@ const TANGGAL = new Intl.DateTimeFormat('id-ID', {
 
 function Person({ p }: { p: PersonRef }) {
   return (
-    <Link className="underline" href={`/admin/jemaat/${p.personId}`}>
+    <Link className={LINK_INLINE} href={`/admin/jemaat/${p.personId}`}>
       {p.fullName}
     </Link>
   )
@@ -49,7 +52,7 @@ function KinList(p: { title: string; items: KinView[]; memberId: string; canWrit
                   <input type="hidden" name="edgeId" value={k.edgeId} />
                   <button
                     type="submit"
-                    className="min-h-12 px-3 underline"
+                    className={ROW_BTN_DANGER}
                     aria-label={`Lepas hubungan dengan ${k.fullName}`}
                   >
                     Lepas
@@ -88,8 +91,12 @@ export function FamilySection(p: {
   const f = p.family
   const empty = f.parents.length + f.children.length + f.spouses.length + f.siblings.length === 0
   return (
-    <section id="keluarga" aria-labelledby="kel" className="flex flex-col gap-4">
-      <h2 id="kel" className="text-xl font-semibold">
+    <section
+      id="keluarga"
+      aria-labelledby="kel"
+      className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-5 shadow-sm"
+    >
+      <h2 id="kel" className="text-px19 font-extrabold">
         Keluarga
       </h2>
       {empty ? (
@@ -112,7 +119,7 @@ export function FamilySection(p: {
       {p.canWrite && (
         <form
           action={addRelationAction}
-          className="flex flex-col gap-3 rounded-2xl border border-primary/30 p-4"
+          className="flex flex-col gap-3 rounded-2xl border border-line bg-surface shadow-sm p-5"
         >
           <input type="hidden" name="memberId" value={p.memberId} />
           <h3 className="text-lg font-semibold">Tautkan keluarga</h3>
@@ -163,10 +170,7 @@ export function FamilySection(p: {
                 </span>
                 <input name="marriedOn" type="date" className={inputClass} />
               </label>
-              <button
-                type="submit"
-                className="min-h-12 self-start rounded-xl bg-primary px-8 text-on-primary"
-              >
+              <button type="submit" className={`${BTN_PRIMARY} self-start`}>
                 Tautkan
               </button>
             </>
@@ -188,8 +192,12 @@ export function ConsentSection(p: {
   const active = new Set(p.consents.filter((c) => !c.withdrawnAt).map((c) => c.purpose))
   const open = CONSENT_PURPOSES.filter((x) => !active.has(x))
   return (
-    <section id="persetujuan" aria-labelledby="set" className="flex flex-col gap-4">
-      <h2 id="set" className="text-xl font-semibold">
+    <section
+      id="persetujuan"
+      aria-labelledby="set"
+      className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-5 shadow-sm"
+    >
+      <h2 id="set" className="text-px19 font-extrabold">
         Persetujuan
       </h2>
       <p>
@@ -213,7 +221,7 @@ export function ConsentSection(p: {
                 <form action={withdrawConsentAction}>
                   <input type="hidden" name="memberId" value={p.memberId} />
                   <input type="hidden" name="consentId" value={c.id} />
-                  <button type="submit" className="min-h-12 px-3 underline">
+                  <button type="submit" className={ROW_BTN}>
                     Tarik
                   </button>
                 </form>
@@ -225,14 +233,14 @@ export function ConsentSection(p: {
       {p.canWrite &&
         open.length > 0 &&
         (p.child && p.guardians.length === 0 ? (
-          <p role="note" className="rounded-xl bg-accent/20 p-4">
+          <Notice kind="info">
             Anak di bawah 18 tahun: tautkan orang tua atau wali di bagian Keluarga dulu, lalu catat
             persetujuannya di sini.
-          </p>
+          </Notice>
         ) : (
           <form
             action={grantConsentAction}
-            className="flex flex-col gap-3 rounded-2xl border border-primary/30 p-4"
+            className="flex flex-col gap-3 rounded-2xl border border-line bg-surface shadow-sm p-5"
           >
             <input type="hidden" name="memberId" value={p.memberId} />
             <h3 className="text-lg font-semibold">Catat persetujuan</h3>
@@ -268,10 +276,7 @@ export function ConsentSection(p: {
                 </select>
               </label>
             )}
-            <button
-              type="submit"
-              className="min-h-12 self-start rounded-xl bg-primary px-8 text-on-primary"
-            >
+            <button type="submit" className={`${BTN_PRIMARY} self-start`}>
               Catat persetujuan
             </button>
           </form>

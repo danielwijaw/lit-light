@@ -8,7 +8,7 @@ const listAudit = vi.fn()
 let mock = false
 vi.mock('@/lib/auth/session', () => ({ getSession: () => getSession() }))
 vi.mock('@/lib/data/grants', () => ({ getGrants: () => getGrants() }))
-vi.mock('@/lib/data/audit', () => ({ listAudit: () => listAudit() }))
+vi.mock('@/lib/data/audit', () => ({ listAudit: (...a: unknown[]) => listAudit(...a) }))
 vi.mock('@/lib/data/church', () => ({ getChurchProfile: () => getChurchProfile() }))
 vi.mock('@/lib/data/weeks', () => ({ getPrimaryBranchId: async () => 'b1' }))
 vi.mock('@/lib/data/branches', () => ({
@@ -19,6 +19,10 @@ vi.mock('@/lib/data/branches', () => ({
 }))
 const countNewRequests = vi.fn()
 const countPending = vi.fn()
+const countUnread = vi.fn()
+vi.mock('@/lib/data/staff-notifications', () => ({
+  countUnread: (...a: unknown[]) => countUnread(...a),
+}))
 vi.mock('@/lib/data/giving', () => ({ countPending: (...a: unknown[]) => countPending(...a) }))
 vi.mock('@/lib/data/services', () => ({
   countNewRequests: (...a: unknown[]) => countNewRequests(...a),
@@ -42,6 +46,7 @@ beforeEach(() => {
   listAudit.mockReset().mockResolvedValue([])
   countNewRequests.mockReset().mockResolvedValue(0)
   countPending.mockReset().mockResolvedValue(0)
+  countUnread.mockReset().mockResolvedValue(0)
 })
 
 describe('/admin/masuk', () => {
@@ -116,9 +121,12 @@ describe('/admin', () => {
       { at: '2026-12-16T10:05:00.000Z', action: 'auth.login', actorUserId: 'u1' },
     ])
     const html = renderToStaticMarkup(await AdminHome())
-    expect(html).toContain('Admin Gereja</span> — semua cabang')
+    expect(html).toContain('Admin Gereja · semua cabang')
     expect(html).toContain('16 Des 2026') // 10:05 UTC = 17.05 WIB
-    expect(html).toContain('17.05 WIB — auth.login')
+    expect(html).toContain('17.05 WIB')
+    expect(html).toContain('auth.login')
+    expect(listAudit).toHaveBeenCalledWith(5) // dasbor hanya memuat 5 terakhir
+    expect(html).toContain('href="/admin/aktivitas"')
   })
 
   it('Admin Gereja tanpa MFA diingatkan; dengan MFA ada penanda aktif', async () => {
@@ -126,11 +134,11 @@ describe('/admin', () => {
     getSession.mockResolvedValue({ user: { id: 'u1', name: 'Budi' } })
     const off = renderToStaticMarkup(await AdminHome())
     expect(off).toContain('belum aktif')
-    expect(off).toContain('Belum memakai verifikasi 2 langkah')
+    expect(off).toContain('Aktifkan verifikasi 2 langkah')
     getSession.mockResolvedValue({ user: { id: 'u1', name: 'Budi', twoFactorEnabled: true } })
     const on = renderToStaticMarkup(await AdminHome())
-    expect(on).not.toContain('Belum memakai verifikasi')
-    expect(on).toContain('aktif ✓')
+    expect(on).not.toContain('Aktifkan verifikasi')
+    expect(on).toContain('>aktif<')
   })
 
   it('admin tanpa aktivitas melihat pesan kosong', async () => {
@@ -145,8 +153,8 @@ describe('/admin', () => {
     getSession.mockResolvedValue({ user: { id: 'u2', name: 'Sari' } })
     getChurchProfile.mockResolvedValue(null)
     const html = renderToStaticMarkup(await AdminHome())
-    expect(html).toContain('Sekretaris</span> — satu cabang')
-    expect(html).toContain('hanya dapat dilihat oleh Admin Gereja')
+    expect(html).toContain('Sekretaris · satu cabang')
+    expect(html).toContain('Hanya dapat dilihat oleh Admin Gereja')
     expect(listAudit).not.toHaveBeenCalled()
   })
 

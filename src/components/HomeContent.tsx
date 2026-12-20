@@ -3,7 +3,7 @@ import { connection } from 'next/server'
 import { MingguIni } from './MingguIni'
 import { occurrences } from '@/lib/calendar/events'
 import { getChurchProfile } from '@/lib/data/church'
-import { listBranches } from '@/lib/data/branches'
+import { listOtherBranches } from '@/lib/data/branches'
 import { listPublishedDevotionals } from '@/lib/data/devotionals'
 import { listEvents } from '@/lib/data/events'
 import { listActiveKomsel } from '@/lib/data/komsel'
@@ -30,7 +30,7 @@ export async function getHomeData(startsOn: string, today = jakartaDate(new Date
     getPrimaryBranchId(),
     listMenu(),
     getWelcome(),
-    listBranches(),
+    listOtherBranches(),
     listActiveKomsel(),
   ])
   if (branchId) cacheTag(`week:${branchId}`)
@@ -56,7 +56,7 @@ export async function getHomeData(startsOn: string, today = jakartaDate(new Date
       kids: welcome.kids,
       access: welcome.access,
     },
-    branches: branches.map((b) => b.name),
+    branches,
     komselCount: komsel.length,
     agenda,
     devotional: latest

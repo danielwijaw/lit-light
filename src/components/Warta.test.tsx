@@ -35,7 +35,8 @@ describe('WartaContent', () => {
     expect(html).toContain('Jadwal ibadah rutin')
     expect(html).toContain('Cetak atau simpan PDF')
     expect(html).toContain('warta-a4')
-    expect(html).toContain('Cetak ukuran A5')
+    expect(html).toContain('data-warta')
+    expect(html).toContain('Kertas A5')
     expect(html).toContain('Tuhan memberkati')
     expect(html).toContain('Gambar untuk story')
     expect(html).toContain(`/warta/${content.weekStart(new Date())}/story/1`)
@@ -89,7 +90,9 @@ describe('WartaContent', () => {
     await weeks.publishWeek(branch, old)
     const html = renderToStaticMarkup(await WartaContent({ startsOn: old, kertas: 'a5' }))
     expect(html).toContain('warta-a5')
-    expect(html).toContain('Cetak ukuran A4')
+    expect(html).toMatch(
+      /<input[^>]*value="a5"[^>]*checked=""|<input[^>]*checked=""[^>]*value="a5"/,
+    )
     expect(html).toContain('Adven III')
     expect(html).toContain('Dukacita: ')
     expect(html).toContain('Kerja bakti')
@@ -99,7 +102,7 @@ describe('WartaContent', () => {
     expect(html).toContain('src="/media/11111111-1111-4111-8111-111111111111"')
     expect(html).toContain('alt="Jemaat bernyanyi"')
     // halaman manual ikut sebagai gambar story (12a)
-    expect(html).toContain('Halaman 2: Sapaan Gembala')
+    expect(html).toContain('aria-label="Unduh halaman 2"')
     expect(html).toContain('/story/4')
     expect(html).toContain('Isi saja')
     expect(html).toContain('alt="Panitia"')
@@ -156,5 +159,23 @@ describe('WartaContent', () => {
     expect(html).toContain('Andi C., Siti')
     vi.doUnmock('@/lib/data/prayer')
     vi.doUnmock('@/lib/data/birthdays')
+  })
+  it('khotbah yang disampaikan pada minggu itu menaut ke halaman khotbah', async () => {
+    const { WartaContent, content, branch } = await load()
+    const now = content.weekStart(new Date())
+    expect(renderToStaticMarkup(await WartaContent({}))).not.toContain('Khotbah minggu ini')
+    const sermons = await import('@/lib/data/sermons')
+    const id = await sermons.createSermon(branch, {
+      title: 'Terang di tengah gelap',
+      preachedOn: content.addDays(now, 6),
+      preacher: '',
+      verseRef: '',
+      videoUrl: '',
+      summary: '',
+      status: 'terbit',
+    })
+    const html = renderToStaticMarkup(await WartaContent({ startsOn: now }))
+    expect(html).toContain('Terang di tengah gelap')
+    expect(html).toContain(`href="/khotbah#${id}"`)
   })
 })

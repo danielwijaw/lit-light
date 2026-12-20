@@ -68,14 +68,15 @@ export async function recordAudit(input: AuditEntry): Promise<void> {
 }
 
 /** Terbaru lebih dulu. Pemanggil wajib sudah memeriksa izin `audit.read`. */
-export async function listAudit(limit = 10): Promise<AuditRecord[]> {
+export async function listAudit(limit = 10, offset = 0): Promise<AuditRecord[]> {
   const take = Math.min(Math.max(Math.trunc(limit), 1), 100)
-  if (getEnv().USE_MOCK_DATA) return mockStore.slice(0, take)
+  const skip = Math.max(Math.trunc(offset), 0)
+  if (getEnv().USE_MOCK_DATA) return mockStore.slice(skip, skip + take)
 
   const result = await getPool().query(
     `SELECT at, actor_user_id, action, target_type, target_id, branch_id
-       FROM audit_log ORDER BY at DESC, id DESC LIMIT $1`,
-    [take],
+       FROM audit_log ORDER BY at DESC, id DESC LIMIT $1 OFFSET $2`,
+    [take, skip],
   )
   return result.rows.map((r) => ({
     at: new Date(r.at as string | Date).toISOString(),
@@ -85,6 +86,12 @@ export async function listAudit(limit = 10): Promise<AuditRecord[]> {
     targetId: r.target_id === null ? null : String(r.target_id),
     branchId: r.branch_id === null ? null : String(r.branch_id),
   }))
+}
+
+export async function countAudit(): Promise<number> {
+  if (getEnv().USE_MOCK_DATA) return mockStore.length
+  const r = await getPool().query('SELECT count(*)::int AS n FROM audit_log')
+  return Number(r.rows[0]?.n ?? 0)
 }
 
 /** Hanya untuk tes. */

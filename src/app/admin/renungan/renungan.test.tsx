@@ -47,6 +47,7 @@ import { ForbiddenError } from '@/lib/auth/authorize'
 import { deleteDevotionalAction, saveDevotionalAction } from './actions'
 import SuntingRenungan from './[id]/page'
 import KelolaRenungan from './page'
+import BaruRenungan from './baru/page'
 
 const ID = '11111111-1111-4111-8111-111111111111'
 const form = (o: Record<string, string>) => {
@@ -82,6 +83,8 @@ const dev = (o = {}) => ({
 })
 const list = async (q = {}) =>
   renderToStaticMarkup(await KelolaRenungan({ searchParams: Promise.resolve(q) }))
+const fresh = async (q = {}) =>
+  renderToStaticMarkup(await BaruRenungan({ searchParams: Promise.resolve(q) }))
 const edit = async (id = ID, q = {}) =>
   renderToStaticMarkup(
     await SuntingRenungan({ params: Promise.resolve({ id }), searchParams: Promise.resolve(q) }),
@@ -154,7 +157,7 @@ describe('saveDevotionalAction', () => {
   })
   it('isian tak sah, id tak sah, tanpa sesi, tanpa cabang', async () => {
     await expect(saveDevotionalAction(valid({ title: '' }))).rejects.toThrow(
-      '/admin/renungan?galat=isian',
+      '/admin/renungan/baru?galat=isian',
     )
     await expect(saveDevotionalAction(valid({ id: 'x' }))).rejects.toThrow('galat=isian')
     expect(data.createDevotional).not.toHaveBeenCalled()
@@ -294,9 +297,7 @@ describe('halaman admin renungan', () => {
     expect(html).toContain('href="/admin/renungan/a"')
     expect(html).toContain('Renungan disimpan.')
     expect(html).toContain('belum diizinkan')
-    expect(html).not.toContain('Seluruh gereja</option>')
-    getGrants.mockResolvedValue([{ role: 'church_admin', branchId: null }])
-    expect(await list()).toContain('Seluruh gereja</option>')
+    expect(html).toContain('href="/admin/renungan/baru"')
     data.listDevotionals.mockResolvedValue([])
     expect(await list()).toContain('Belum ada renungan')
   })
@@ -320,5 +321,22 @@ describe('halaman admin renungan', () => {
     expect(await edit()).toContain('belum diizinkan')
     getSession.mockResolvedValue(null)
     await expect(edit()).rejects.toThrow('REDIRECT:/admin/masuk')
+  })
+})
+
+describe('halaman /baru renungan', () => {
+  it('formulir kosong dalam kerangka admin, pesan galat, tanpa izin, tanpa sesi', async () => {
+    const html = await fresh({ galat: 'izin' })
+    expect(html).toContain('Renungan baru')
+    expect(html).toContain('name="title"')
+    expect(html).toContain('href="/admin/renungan"')
+    expect(html).toContain('belum diizinkan')
+    expect(html).not.toContain('Seluruh gereja</option>')
+    getGrants.mockResolvedValue([{ role: 'church_admin', branchId: null }])
+    expect(await fresh()).toContain('Seluruh gereja</option>')
+    getGrants.mockResolvedValue([{ role: 'treasurer', branchId: 'b1' }])
+    expect(await fresh()).toContain('belum diizinkan')
+    getSession.mockResolvedValue(null)
+    await expect(fresh()).rejects.toThrow('REDIRECT:/admin/masuk')
   })
 })

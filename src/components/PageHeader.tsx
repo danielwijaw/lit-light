@@ -1,6 +1,9 @@
 import Link from 'next/link'
 
-/** Header halaman dalam (kanvas PertamaKali/Keuangan/Pengajuan): tombol kembali + nama gereja atau judul. */
+/**
+ * Header halaman ALUR (form, bacaan satu artikel): tombol kembali + judul. Halaman jelajah (warta, kalender, …)
+ * memakai `PublicHeader`. Aturannya: bila jemaat sedang mengisi atau membaca satu hal, fokus dan satu jalan kembali.
+ */
 export function PageHeader({
   title,
   href = '/',
@@ -12,17 +15,30 @@ export function PageHeader({
 }) {
   return (
     <header className="flex items-center justify-between gap-3 px-[1.1111rem] py-[0.7778rem]">
-      <Link
-        href={href}
-        className="press-sm flex min-h-[48px] items-center gap-3 text-px16 font-extrabold"
-      >
-        <span aria-hidden="true" className="text-px22">
+      <Link href={href} className="press-sm flex min-h-[48px] items-center gap-[0.5556rem]">
+        <span
+          aria-hidden="true"
+          className="flex h-[48px] w-[48px] items-center justify-center rounded-[0.7778rem] bg-soft text-px22 text-on-soft"
+        >
           ‹
         </span>
-        {title}
+        <span className="text-px16 font-extrabold leading-tight">
+          <span className="sr-only">Kembali ke </span>
+          {title}
+        </span>
       </Link>
       {children}
     </header>
+  )
+}
+
+/** Judul halaman jelajah: satu `<h1>` dan satu kalimat pengantar, di bawah `PublicHeader`. */
+export function PageIntro({ title, children }: { title: string; children?: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-[0.3333rem]">
+      <h1 className="text-px30 font-extrabold leading-[1.2]">{title}</h1>
+      {children && <p className="text-muted">{children}</p>}
+    </div>
   )
 }
 

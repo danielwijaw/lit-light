@@ -2,7 +2,7 @@ import { Suspense } from 'react'
 import { PrivasiContent } from '@/components/PrivasiContent'
 import { PageSkeleton } from '@/components/Skeleton'
 
-export const metadata = { title: 'Kebijakan Privasi — Lit Light' }
+export const metadata = { title: 'Kebijakan Privasi' }
 
 export default function PrivasiPage() {
   return (

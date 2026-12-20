@@ -258,7 +258,7 @@ describe('halaman keuangan', () => {
     ])
     getGrants.mockResolvedValue([{ role: 'church_admin', branchId: 'b1' }])
     const html = await render({ bulan: '2027-01' })
-    expect(html).toContain('· ditutup')
+    expect(html).toContain('>ditutup<')
     expect(html).not.toContain('Semua cabang')
     expect(html).not.toContain('Catat transaksi')
     expect(html).not.toContain('>Hapus<')

@@ -33,7 +33,7 @@ describe('Pengumuman publik', () => {
     const html = renderToStaticMarkup(await PengumumanContent())
     expect(html).toContain('Bersih-bersih gereja')
     expect(html).not.toContain('Kabar jemaat')
-    expect((await import('next/cache')).cacheTag).toHaveBeenCalledWith('announcements', 'menu')
+    expect((await import('next/cache')).cacheTag).toHaveBeenCalledWith('announcements')
   })
   it('kabar jemaat terpisah; dukacita tenang (tanpa kartu berwarna); tanpa izin keluarga tersembunyi', async () => {
     const { PengumumanContent } = await load()

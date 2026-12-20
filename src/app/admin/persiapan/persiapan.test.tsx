@@ -80,7 +80,7 @@ describe('/admin/persiapan', () => {
   })
   it('langkah awal mengikuti kemajuan; langkah 1: nama dan kalimat singkat', async () => {
     const html = await render()
-    expect(html).toContain('langkah 2 dari 5') // setupStep 1 → lanjut ke langkah 2
+    expect(html).toContain('Langkah 2 dari 5') // setupStep 1 → lanjut ke langkah 2
     expect(html).toContain('Pilih warna situs gereja')
     const one = await render({ langkah: '1', galat: 'isian' })
     expect(one).toContain('value="Gereja Pelita Kasih (Demo)"')

@@ -49,6 +49,7 @@ vi.mock('next/navigation', () => ({
 
 import CetakSurat from './[id]/page'
 import FormatSurat from './format/page'
+import DetailFormat from './format/[id]/page'
 import { copyFormatAction, deleteFormatAction, saveFormatAction } from './format/actions'
 
 const B = '00000000-0000-4000-8000-0000000000b1'
@@ -183,21 +184,64 @@ describe('/admin/surat/format', () => {
     expect(html).toContain('sudah dipakai')
     expect(html).toContain('Format tersimpan')
   })
-  it('Admin Gereja: salin untuk semua, ubah/hapus hanya buatan gereja, formulir ubah terisi', async () => {
+  it('Admin Gereja: tabel dengan salin untuk semua, ubah hanya untuk buatan gereja, lainnya pratinjau', async () => {
     h.getGrants.mockResolvedValue(ADMIN)
     const list = renderToStaticMarkup(await FormatSurat({ searchParams: Promise.resolve({}) }))
     expect(list.match(/>Salin</g)?.length).toBe(BUILTIN_FORMATS.length + 1)
-    expect(list.match(/>Hapus</g)?.length).toBe(1)
-    expect(list).not.toContain('Simpan format')
-    const edit = renderToStaticMarkup(
-      await FormatSurat({ searchParams: Promise.resolve({ ubah: T }) }),
+    expect(list.match(/>Ubah</g)?.length).toBe(1)
+    expect(list.match(/>Pratinjau</g)?.length).toBe(BUILTIN_FORMATS.length)
+    expect(list).toContain(`href="/admin/surat/format/${T}"`)
+    expect(list).toContain('Buatan gereja')
+  })
+})
+
+describe('/admin/surat/format/[id]', () => {
+  const detail = async (id: string, sp = {}) =>
+    renderToStaticMarkup(
+      await DetailFormat({ params: Promise.resolve({ id }), searchParams: Promise.resolve(sp) }),
     )
-    expect(edit).toContain('Simpan format')
-    expect(edit).toContain('{{nama}}')
-    const builtinEdit = renderToStaticMarkup(
-      await FormatSurat({ searchParams: Promise.resolve({ ubah: 'bawaan-baptis-v1' }) }),
+  beforeEach(() => {
+    h.getFormat.mockImplementation(
+      async (id: string) => [...BUILTIN_FORMATS, STORED].find((f) => f.id === id) ?? null,
     )
-    expect(builtinEdit).not.toContain('Simpan format')
+  })
+  it('wajib masuk; tanpa izin ditolak; id asing → 404', async () => {
+    h.getSession.mockResolvedValue(null)
+    await expect(detail(T)).rejects.toThrow('REDIRECT:/admin/masuk')
+    h.getSession.mockResolvedValue({ user: { id: 'u1' } })
+    h.getGrants.mockResolvedValue([{ role: 'treasurer', branchId: B }])
+    expect(await detail(T)).toContain('belum diizinkan')
+    h.getGrants.mockResolvedValue(ADMIN)
+    await expect(detail('tidak-ada')).rejects.toThrow('NOTFOUND')
+  })
+  it('format bawaan: hanya pratinjau dengan data contoh, bisa disalin', async () => {
+    h.getGrants.mockResolvedValue(ADMIN)
+    const html = await detail('bawaan-baptis-v1', { galat: 'nama' })
+    expect(html).toContain('Pratinjau: Baptis v1')
+    expect(html).toContain('Budi Santoso')
+    expect(html).toContain('GKI Contoh')
+    expect(html).toContain('Salin format ini')
+    expect(html).not.toContain('Simpan format')
+    expect(html).toContain('sudah dipakai')
+  })
+  it('sekretaris: pratinjau saja tanpa tombol salin; tanpa profil gereja memakai contoh', async () => {
+    h.getChurchProfile.mockResolvedValue(null)
+    const html = await detail(T)
+    expect(html).toContain('Pratinjau: Baptis v3')
+    expect(html).not.toContain('Salin format ini')
+    expect(html).toContain('Gereja Contoh')
+  })
+  it('Admin Gereja: format buatan gereja bisa diubah dengan pratinjau hidup dan dihapus', async () => {
+    h.getGrants.mockResolvedValue(ADMIN)
+    h.getChurchProfile.mockResolvedValue({ name: 'GKI Contoh', city: 'Bandung', logoMediaId: 'm1' })
+    const html = await detail(T, { ok: 'salin' })
+    expect(html).toContain('Ubah format: Baptis v3')
+    expect(html).toContain('Simpan format')
+    expect(html).toContain('{{nama}}')
+    expect(html).toContain('Pratinjau (data contoh)')
+    expect(html).toContain('/media/m1')
+    expect(html).toContain('Hapus format')
+    expect(html).toContain('Format disalin')
   })
 })
 
@@ -223,7 +267,7 @@ describe('aksi format surat', () => {
       .mockResolvedValueOnce({ ok: false, reason: 'exists' })
       .mockResolvedValueOnce({ ok: true, id: 'baru' })
     await expect(copyFormatAction(form({ id: T }))).rejects.toThrow(
-      'REDIRECT:/admin/surat/format?ubah=baru&ok=salin',
+      'REDIRECT:/admin/surat/format/baru?ok=salin',
     )
     expect(h.createFormat.mock.calls.map((c) => c[0].name)).toEqual([
       'Baptis v3 (salinan)',
@@ -246,7 +290,7 @@ describe('aksi format surat', () => {
   })
   it('simpan: validasi, nama kembar, tak ada, sukses + audit', async () => {
     await expect(saveFormatAction(form({ ...valid, body: '{{ngawur}}' }))).rejects.toThrow(
-      `galat=isian&ubah=${T}`,
+      `/admin/surat/format/${T}?galat=isian`,
     )
     await expect(saveFormatAction(form({ ...valid, id: 'bukan' }))).rejects.toThrow('galat=isian')
     h.updateFormat.mockResolvedValueOnce({ ok: false, reason: 'exists' })

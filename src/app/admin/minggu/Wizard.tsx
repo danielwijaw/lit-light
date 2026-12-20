@@ -1,3 +1,5 @@
+import { Notice } from '@/components/admin/AdminPage'
+import { BTN_PRIMARY, BTN_SECONDARY, LINK_INLINE } from '@/components/ui'
 import Link from 'next/link'
 import { MingguIni, type Highlight } from '@/components/MingguIni'
 import { inputClass } from '@/blocks/fields'
@@ -78,11 +80,7 @@ export function Wizard(props: {
   const services = content.services
   const highlight = (['tema', 'lagu', 'petugas', 'kabar'] as const)[step - 1] as
     Highlight | undefined
-  const fieldset = 'flex flex-col gap-3 rounded-2xl bg-card p-5 shadow-sm'
-  const ghost =
-    'inline-flex min-h-12 items-center rounded-xl border-2 border-line px-5 font-bold text-primary'
-  const solid =
-    'inline-flex min-h-12 items-center rounded-xl bg-primary px-5 font-bold text-on-primary'
+  const fieldset = 'flex flex-col gap-3 rounded-2xl border border-line bg-card p-5'
   const publicRoster = roster
     .map((r) => ({
       roleName: r.roleName,
@@ -121,12 +119,12 @@ export function Wizard(props: {
         </p>
       </nav>
 
-      <div className="flex min-w-0 flex-col gap-6">
+      <div className="flex min-w-0 flex-col gap-5 self-start rounded-2xl border border-line bg-surface p-6 shadow-sm">
         <div>
-          <p className="text-muted">
+          <p className="text-sm font-semibold text-muted">
             Langkah {step} dari {LAST_STEP}
           </p>
-          <h2 id="langkah" className="text-3xl font-extrabold">
+          <h2 id="langkah" className="text-[1.5rem] font-extrabold leading-tight">
             {meta.ask}
           </h2>
           <p className="text-muted">{meta.hint}</p>
@@ -231,7 +229,7 @@ export function Wizard(props: {
               ) : (
                 <ul className="flex flex-col gap-3">
                   {roster.map((r) => (
-                    <li key={r.roleName} className="rounded-2xl bg-card p-4 shadow-sm">
+                    <li key={r.roleName} className="rounded-2xl border border-line bg-card p-4">
                       <p className="text-lg font-semibold">{r.roleName}</p>
                       <ul>
                         {r.people.map((p) => (
@@ -245,16 +243,16 @@ export function Wizard(props: {
                   ))}
                 </ul>
               )}
-              <p role="note" className="rounded-xl bg-accent/20 p-4">
+              <Notice kind="info">
                 Nama hanya tampil di situs, tayang, dan teks WhatsApp bila jemaat sudah memberi
                 persetujuan &ldquo;nama tampil di warta&rdquo; (untuk anak: dari orang tua atau
                 wali). Yang menolak jadwal atau belum berizin tidak ditampilkan.
-              </p>
+              </Notice>
               <p className="flex flex-wrap gap-4">
-                <Link className="underline" href="/admin/penatalayanan/jadwal">
+                <Link className={LINK_INLINE} href="/admin/penatalayanan/jadwal">
                   Atur jadwal pelayan
                 </Link>
-                <Link className="underline" href="/admin/penatalayanan/rekap">
+                <Link className={LINK_INLINE} href="/admin/penatalayanan/rekap">
                   Rekap konfirmasi
                 </Link>
               </p>
@@ -356,8 +354,12 @@ export function Wizard(props: {
                       max={160}
                     />
                     {m && (
-                      <label className="flex min-h-12 items-center gap-2">
-                        <input type="checkbox" name={`m${i}_hapus`} className="size-5" />
+                      <label className="flex min-h-12 items-center gap-2 font-semibold text-red-800">
+                        <input
+                          type="checkbox"
+                          name={`m${i}_hapus`}
+                          className="size-5 accent-red-700"
+                        />
                         Hapus halaman tulisan ini
                       </label>
                     )}
@@ -366,7 +368,7 @@ export function Wizard(props: {
               })}
               <p>
                 Renungan harian punya halamannya sendiri:{' '}
-                <Link className="underline" href="/admin/renungan">
+                <Link className={LINK_INLINE} href="/admin/renungan">
                   buka Renungan
                 </Link>
                 .
@@ -383,32 +385,32 @@ export function Wizard(props: {
                   ? 'Minggu ini sudah pernah terbit; menerbitkan lagi memperbarui isinya.'
                   : 'Belum terlihat oleh jemaat sampai diterbitkan.'}
               </p>
-              <Link className={`${solid} self-start`} href="/admin/doa">
+              <Link className={`${BTN_PRIMARY} self-start`} href="/admin/doa">
                 Buka Pokok doa
               </Link>
             </section>
           )}
 
-          <div className="flex flex-wrap justify-between gap-3">
+          <div className="flex flex-wrap justify-between gap-3 border-t border-line pt-5">
             <div className="flex flex-wrap gap-3">
               {step > 1 && (
-                <button type="submit" name="intent" value="prev" className={ghost}>
+                <button type="submit" name="intent" value="prev" className={BTN_SECONDARY}>
                   Kembali
                 </button>
               )}
               {step < LAST_STEP && (
-                <button type="submit" name="intent" value="exit" className={ghost}>
+                <button type="submit" name="intent" value="exit" className={BTN_SECONDARY}>
                   Simpan dan keluar
                 </button>
               )}
             </div>
             {step < LAST_STEP && (
-              <button type="submit" name="intent" value="next" className={solid}>
+              <button type="submit" name="intent" value="next" className={BTN_PRIMARY}>
                 Lanjut ke {WIZARD_STEPS[step].title.toLowerCase()}
               </button>
             )}
             {step === LAST_STEP && canPublish && (
-              <button type="submit" name="intent" value="publish" className={solid}>
+              <button type="submit" name="intent" value="publish" className={BTN_PRIMARY}>
                 {published ? 'Terbitkan perubahan' : 'Terbitkan'}
               </button>
             )}
@@ -419,7 +421,7 @@ export function Wizard(props: {
         </form>
       </div>
 
-      <aside className="flex flex-col items-center gap-3 rounded-2xl bg-soft/60 p-6">
+      <aside className="flex flex-col items-center gap-3 self-start rounded-2xl border border-line bg-soft/60 p-6 shadow-sm">
         <p className="self-start text-sm font-bold text-muted">Tampilan di HP jemaat</p>
         <div
           aria-label="Pratinjau HP"

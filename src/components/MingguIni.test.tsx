@@ -132,19 +132,27 @@ describe('MingguIni', () => {
     const none = render()
     expect(none).not.toContain('Cari komsel terdekat')
     expect(none).toContain('Ingin ikut melayani')
+    expect(none).toContain('wa.me/6281234567890?text=Halo%2C%20saya%20ingin%20ikut%20melayani')
+    // tanpa WA kantor, ajakan melayani menuju pengajuan layanan
+    expect(render({ church: { ...church, officeWa: '' } })).toContain('href="/ajukan"')
     expect(none).toContain('href="/doa"')
   })
 
   it('footer: alamat, jam kantor, WA kantor, keuangan, privasi; cabang lain hanya bila >1', () => {
-    const html = render({ branches: ['Pusat', 'Timur'] })
-    expect(html).toContain('Jl. Contoh No. 1.')
+    const html = render({
+      branches: [
+        { id: '1', name: 'Pusat', address: '', mapsUrl: '' },
+        { id: '2', name: 'Timur', address: 'Jl. Timur 5', mapsUrl: '' },
+      ],
+    })
+    expect(html).toContain('Jl. Contoh No. 1')
     expect(html).toContain('Kantor buka Senin–Jumat')
     expect(html).toContain('https://wa.me/6281234567890')
     expect(html).toContain('href="/keuangan"')
     expect(html).toContain('href="/privasi"')
     expect(html).toContain('Cabang lain')
     expect(html).toContain('Timur')
-    expect(render({ branches: ['Pusat'] })).not.toContain('Cabang lain')
+    expect(render({ branches: [] })).not.toContain('Cabang lain')
     const bare = render({
       church: { ...church, address: '', officeHours: '', officeWa: '', city: '' },
     })

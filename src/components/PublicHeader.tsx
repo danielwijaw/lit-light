@@ -1,9 +1,10 @@
 import Link from 'next/link'
 import type { MenuItem } from '@/lib/data/pages'
 import { TextSizeControl } from './TextSize'
+import { NAV_LINK } from './ui'
 
-/** Tautan tetap di menu: blok beranda yang tidak ada di kanvas dipindah ke sini (D-62). */
-const FIXED_LINKS = [
+/** Tautan tetap di menu: blok beranda yang tidak ada di kanvas dipindah ke sini (D-62). Footer memakai daftar yang sama. */
+export const FIXED_LINKS = [
   ['/warta', 'Warta'],
   ['/kalender', 'Kalender'],
   ['/khotbah', 'Khotbah'],
@@ -45,7 +46,7 @@ export function ChurchLogo({ mediaId, size = 34 }: { mediaId?: string | null; si
   )
 }
 
-/** Header publik (kanvas BerandaA): logo, nama + kota, Aa, menu yang tumbuh dari tombolnya. */
+/** Satu-satunya header halaman publik (beranda dan halaman jelajah): logo, nama + kota, Aa, menu yang tumbuh dari tombolnya. */
 export function PublicHeader({
   churchName,
   city,
@@ -57,8 +58,7 @@ export function PublicHeader({
   logoMediaId?: string | null
   menu?: MenuItem[]
 }) {
-  const link =
-    'press flex min-h-[48px] items-center rounded-xl px-[0.6667rem] font-semibold text-primary'
+  const link = `${NAV_LINK} px-[0.6667rem] text-primary`
   return (
     <header className="flex items-center justify-between px-[1.1111rem] py-[0.7778rem]">
       <Link href="/" className="flex min-h-[48px] items-center gap-[0.5556rem]">

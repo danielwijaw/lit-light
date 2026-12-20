@@ -70,7 +70,7 @@ Bendahara tidak melihat data jemaat (data minimum). Peran dan matriks ini usulan
 
 ## 3. Multi cabang
 
-- `churches` (1 baris) → `branches` (cabang/pos/wilayah).
+- `churches` (1 baris) → `branches` (cabang/pos/wilayah; nama + alamat + tautan Google Maps opsional, 039). Admin Gereja mengelolanya di `/admin/cabang`; cabang tertua = utama (beranda), sisanya tampil di footer sebagai "Cabang lain" (teks berjalan; dibuka jadi daftar dengan tautan ke Google Maps).
 - `members` global (satu orang satu baris) + `member_branches` (M:N): status (jemaat tetap, simpatisan, melayani, pindahan), `is_primary`, tanggal masuk/keluar.
 - Konten (halaman, jadwal, warta, pengumuman, kalender, keuangan, petugas) punya `branch_id`; `NULL` = berlaku untuk semua cabang.
 - Role pengurus dibatasi per cabang (`user_roles.branch_id`); Admin Gereja = semua cabang.
@@ -275,7 +275,7 @@ Anggaran (diukur di HP Android kelas menengah, 4G): beranda publik **LCP ≤ 2,0
 
 ## 6. Skema (ringkas)
 
-Sumber kebenaran: `db/migrations/*.sql` (001–038). Daftar tabel per area (nama persis di kode):
+Sumber kebenaran: `db/migrations/*.sql` (001–039). Daftar tabel per area (nama persis di kode):
 
 ```
 Auth (Better Auth): user (+ username, mustChangePassword, disabledAt; 033), session, account, verification, twoFactor, rateLimit,
@@ -284,7 +284,7 @@ Auth (Better Auth): user (+ username, mustChangePassword, disabledAt; 033), sess
                     service_requests.child_name/child_born_on (data anak untuk family tree; 035),
                     devotionals.image_media_id/image_alt (foto renungan; 036),
                     media.marked_at + job_runs (kebersihan media; 037), letter_templates (format surat; 038)
-Gereja & akses:     churches (profil, tema, logo_media_id, setup_step, text_scale; D-64), branches, service_times,
+Gereja & akses:     churches (profil, tema, logo_media_id, setup_step, text_scale; D-64), branches (+address, maps_url; 039), service_times,
                     user_roles (peran & izin di kode, §2a), audit_log (append-only), retention_settings
 Minggu Ini:         weeks (draft + published jsonb, divalidasi zod; D-29), events (D-31), pages (draft + published jsonb; D-32)
 Jemaat:             members, member_branches, households, relationships (parent_of/spouse_of), consents

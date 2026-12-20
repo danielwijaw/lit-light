@@ -35,8 +35,9 @@ export async function saveKomselAction(formData: FormData) {
   const editing = typeof rawId === 'string' && rawId !== ''
   const id = editing ? z.uuid().safeParse(rawId) : null
   if (id && !id.success) redirect(`${BASE}?galat=isian`)
+  const back = id?.success ? `${BASE}/${id.data}` : `${BASE}/baru`
   const parsed = komselFromForm(formData)
-  if (!parsed.success) redirect(`${BASE}?galat=isian`)
+  if (!parsed.success) redirect(`${back}?galat=isian`)
 
   let savedId: string
   if (id?.success) {

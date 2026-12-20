@@ -19,7 +19,7 @@ export async function saveMemberAction(formData: FormData) {
   const editing = rawId !== null && rawId !== ''
   const id = editing ? z.uuid().safeParse(rawId) : null
   if (id && !id.success) redirect(`${LIST}?galat=isian`)
-  const back = id?.success ? `${LIST}/${id.data}` : `${LIST}/baru`
+  const back = id?.success ? `${LIST}/${id.data}/sunting` : `${LIST}/baru`
 
   const { session, branchId } = await guard('member.write', back)
 

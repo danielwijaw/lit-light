@@ -1,17 +1,15 @@
 import { connection } from 'next/server'
 import { submitPrayerAction } from '@/app/doa/actions'
-import { getChurchProfile } from '@/lib/data/church'
 import { MintaDidoakan } from './MintaDidoakan'
+import { PageHeader } from './PageHeader'
 
+/** Formulir = halaman alur: tombol kembali + judul, seperti Ajukan pelayanan dan Pertama kali. */
 export async function MintaDidoakanContent({ terima, galat }: { terima: boolean; galat?: string }) {
   await connection()
-  const church = await getChurchProfile()
   return (
-    <MintaDidoakan
-      churchName={church?.name ?? 'Lit Light'}
-      terima={terima}
-      galat={galat}
-      action={submitPrayerAction}
-    />
+    <>
+      <PageHeader title="Minta didoakan" />
+      <MintaDidoakan terima={terima} galat={galat} action={submitPrayerAction} />
+    </>
   )
 }

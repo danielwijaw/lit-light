@@ -1,3 +1,4 @@
+import { FormActions } from '@/components/admin/FormParts'
 import { inputClass } from '@/blocks/fields'
 import { type Announcement, KIND_LABELS, KINDS, STATUS_LABELS } from '@/lib/announcements/schema'
 import { saveAnnouncementAction } from './actions'
@@ -14,7 +15,7 @@ export function AnnouncementForm({
 }) {
   const a = announcement
   return (
-    <form action={saveAnnouncementAction} className="flex flex-col gap-4">
+    <form action={saveAnnouncementAction} className="form-grid">
       {a && <input type="hidden" name="id" value={a.id} />}
       <label className="flex flex-col gap-1">
         <span className="font-semibold">Jenis</span>
@@ -109,12 +110,10 @@ export function AnnouncementForm({
         </label>
       )}
       {a && <input type="hidden" name="scope" value={a.branchId === null ? 'church' : 'branch'} />}
-      <button
-        type="submit"
-        className="min-h-12 self-start rounded-xl bg-primary px-8 text-on-primary"
-      >
-        {a ? 'Simpan perubahan' : 'Simpan pengumuman'}
-      </button>
+      <FormActions
+        submit={a ? 'Simpan perubahan' : 'Simpan pengumuman'}
+        cancel="/admin/pengumuman"
+      />
     </form>
   )
 }

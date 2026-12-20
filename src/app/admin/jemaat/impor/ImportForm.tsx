@@ -1,5 +1,7 @@
 'use client'
 
+import { Notice } from '@/components/admin/AdminPage'
+import { BTN_PRIMARY, BTN_SECONDARY } from '@/components/ui'
 import { useActionState, useState } from 'react'
 import { MAX_CHARS } from '@/lib/members/import'
 import { importMembersAction, type ImportState } from './actions'
@@ -51,7 +53,7 @@ export function ImportForm({ template }: { template: string }) {
           name="intent"
           value="check"
           disabled={pending}
-          className="min-h-12 rounded-xl border border-primary px-6"
+          className={BTN_SECONDARY}
         >
           Periksa dulu
         </button>
@@ -60,21 +62,17 @@ export function ImportForm({ template }: { template: string }) {
           name="intent"
           value="import"
           disabled={pending}
-          className="min-h-12 rounded-xl bg-primary px-8 text-on-primary"
+          className={BTN_PRIMARY}
         >
           Impor
         </button>
       </div>
 
       <div aria-live="polite" className="flex flex-col gap-3">
-        {state.status === 'error' && (
-          <p role="alert" className="rounded-xl bg-red-100 p-4 text-red-900">
-            {state.message}
-          </p>
-        )}
+        {state.status === 'error' && <Notice kind="error">{state.message}</Notice>}
         {state.status === 'done' && (
           <>
-            <p role="status" className="rounded-xl bg-accent/20 p-4">
+            <Notice kind="ok">
               {state.imported
                 ? `Selesai: ${state.report.created} jemaat ditambahkan.`
                 : `Hasil pemeriksaan: ${state.report.created} dari ${state.report.total} baris siap diimpor. Belum ada yang disimpan.`}{' '}
@@ -82,7 +80,7 @@ export function ImportForm({ template }: { template: string }) {
                 `${state.report.duplicates.length} dilewati karena sudah ada (nama dan tanggal lahir sama). `}
               {state.report.errors.length > 0 &&
                 `${state.report.errors.length} baris perlu diperbaiki.`}
-            </p>
+            </Notice>
             {state.report.errors.length > 0 && (
               <ul className="flex flex-col gap-1">
                 {state.report.errors.map((e) => (

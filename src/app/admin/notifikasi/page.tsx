@@ -1,3 +1,5 @@
+import { ROW_BTN } from '@/components/admin/FormParts'
+import { BTN_SECONDARY, LINK_INLINE } from '@/components/ui'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { getSession } from '@/lib/auth/session'
@@ -6,9 +8,10 @@ import { getEnv } from '@/lib/env'
 import { pushConfig } from '@/lib/push/send'
 import { markAllReadAction, markReadAction } from './actions'
 import { StaffPushToggle } from './StaffPushToggle'
+import { AdminPage, EmptyState, Panel } from '@/components/admin/AdminPage'
 
 export const instant = false
-export const metadata = { title: 'Notifikasi — Lit Light' }
+export const metadata = { title: 'Notifikasi' }
 
 const when = (iso: string) =>
   new Intl.DateTimeFormat('id-ID', {
@@ -25,71 +28,66 @@ export default async function NotifikasiPage() {
   const push = getEnv().USE_MOCK_DATA ? null : pushConfig()
 
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-6 px-6 py-16">
-      <h1 className="text-2xl font-semibold text-primary">Notifikasi</h1>
-      <p>
-        Kabar singkat untuk pengurus: pengajuan layanan baru, usulan yang menunggu persetujuan Anda,
-        dan sandi akun yang direset. Isinya tidak memuat data jemaat; buka tautannya untuk
-        rinciannya.
-      </p>
+    <AdminPage
+      title="Notifikasi"
+      description="Kabar singkat untuk pengurus: pengajuan layanan baru, usulan yang menunggu persetujuan Anda, dan sandi akun yang direset. Isinya tidak memuat data jemaat; buka tautannya untuk rinciannya."
+    >
       {unread > 0 && (
         <form action={markAllReadAction}>
-          <button type="submit" className="min-h-12 rounded-xl border border-primary/40 px-4">
+          <button type="submit" className={BTN_SECONDARY}>
             Tandai semua sudah dibaca ({unread})
           </button>
         </form>
       )}
-      {items.length === 0 ? (
-        <p className="rounded-2xl bg-card p-5">Belum ada notifikasi.</p>
-      ) : (
-        <ul className="flex flex-col gap-3">
-          {items.map((n) => (
-            <li
-              key={n.id}
-              className={`flex flex-col gap-2 rounded-2xl p-5 ${n.read ? 'bg-card' : 'bg-accent/20'}`}
-            >
-              <p className="font-semibold">
-                {!n.read && <span className="sr-only">Belum dibaca. </span>}
-                {n.title}
-              </p>
-              <p>{n.body}</p>
-              <p className="text-sm text-muted">{when(n.createdAt)}</p>
-              <div className="flex flex-wrap gap-3">
-                <Link className="underline" href={n.url}>
-                  Buka
-                </Link>
-                {!n.read && (
-                  <form action={markReadAction}>
-                    <input type="hidden" name="id" value={n.id} />
-                    <button type="submit" className="underline">
-                      Tandai sudah dibaca
-                    </button>
-                  </form>
-                )}
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-      <section className="flex flex-col gap-3 rounded-2xl bg-card p-5">
-        <h2 className="text-lg font-semibold">Notifikasi di perangkat ini</h2>
+      <Panel flush>
+        {items.length === 0 ? (
+          <EmptyState title="Belum ada notifikasi" />
+        ) : (
+          <ul className="divide-y divide-line">
+            {items.map((n) => (
+              <li
+                key={n.id}
+                className={`flex flex-col gap-2 px-5 py-4 ${n.read ? '' : 'bg-accent/15'}`}
+              >
+                <p className="font-semibold">
+                  {!n.read && <span className="sr-only">Belum dibaca. </span>}
+                  {n.title}
+                </p>
+                <p>{n.body}</p>
+                <p className="text-sm text-muted">{when(n.createdAt)}</p>
+                <div className="flex flex-wrap items-center gap-3">
+                  <Link className={LINK_INLINE} href={n.url}>
+                    Buka
+                  </Link>
+                  {!n.read && (
+                    <form action={markReadAction}>
+                      <input type="hidden" name="id" value={n.id} />
+                      <button type="submit" className={ROW_BTN}>
+                        Tandai sudah dibaca
+                      </button>
+                    </form>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
+      <Panel title="Notifikasi di perangkat ini">
         {push ? (
-          <>
+          <div className="flex flex-col gap-3">
             <p>
               Terima pemberitahuan langsung di HP atau komputer ini, tanpa membuka aplikasi. Tidak
               dikirim pukul 21.00–05.00 WIB; daftar di atas tetap lengkap.
             </p>
             <StaffPushToggle publicKey={push.publicKey} />
-          </>
+          </div>
         ) : (
           <p>
             Notifikasi di perangkat belum diaktifkan di instalasi ini. Daftar di atas tetap bekerja.
           </p>
         )}
-      </section>
-      <Link className="underline" href="/admin">
-        Kembali ke dasbor
-      </Link>
-    </main>
+      </Panel>
+    </AdminPage>
   )
 }

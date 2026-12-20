@@ -1,3 +1,4 @@
+import { FormActions } from '@/components/admin/FormParts'
 import { inputClass } from '@/blocks/fields'
 import type { HouseholdOption, MemberRow } from '@/lib/data/members'
 import { BRANCH_STATUS_LABELS, BRANCH_STATUSES, LIFE_STATUS_LABELS } from '@/lib/members/schema'
@@ -35,7 +36,7 @@ export function MemberForm({
   households: HouseholdOption[]
 }) {
   return (
-    <form action={saveMemberAction} className="flex flex-col gap-5">
+    <form action={saveMemberAction} className="form-grid">
       {member && <input type="hidden" name="id" value={member.id} />}
       <Field label="Nama lengkap" name="fullName" value={member?.fullName} max={120} />
       <Field label="Nama panggilan (opsional)" name="nickname" value={member?.nickname} max={40} />
@@ -48,7 +49,7 @@ export function MemberForm({
         </select>
       </label>
 
-      <fieldset className="flex flex-col gap-3 rounded-2xl border border-primary/30 p-4">
+      <fieldset className="form-grid rounded-2xl border border-line p-5">
         <legend className="px-2 text-lg font-semibold">Tanggal lahir (isi yang diketahui)</legend>
         <div className="grid grid-cols-3 gap-3">
           <Field label="Tanggal" name="birthDay" type="number" value={member?.birthDay} />
@@ -97,14 +98,14 @@ export function MemberForm({
         </label>
       </div>
 
-      <fieldset className="flex flex-col gap-3 rounded-2xl border border-primary/30 p-4">
+      <fieldset className="form-grid rounded-2xl border border-line p-5">
         <legend className="px-2 text-lg font-semibold">Tanggal penting (opsional)</legend>
         <Field label="Baptis" name="baptizedOn" type="date" value={member?.baptizedOn} />
         <Field label="Sidi" name="sidiOn" type="date" value={member?.sidiOn} />
         <Field label="Menikah" name="marriedOn" type="date" value={member?.marriedOn} />
       </fieldset>
 
-      <fieldset className="flex flex-col gap-3 rounded-2xl border border-primary/30 p-4">
+      <fieldset className="form-grid rounded-2xl border border-line p-5">
         <legend className="px-2 text-lg font-semibold">Rumah tangga</legend>
         <label className="flex flex-col gap-1">
           <span className="font-semibold">Rumah tangga</span>
@@ -130,12 +131,10 @@ export function MemberForm({
         )}
       </fieldset>
 
-      <button
-        type="submit"
-        className="min-h-12 self-start rounded-xl bg-primary px-8 text-on-primary"
-      >
-        {member ? 'Simpan perubahan' : 'Tambah jemaat'}
-      </button>
+      <FormActions
+        submit={member ? 'Simpan perubahan' : 'Tambah jemaat'}
+        cancel={member ? `/admin/jemaat/${member.id}` : '/admin/jemaat'}
+      />
     </form>
   )
 }

@@ -1,4 +1,5 @@
 import type { z } from 'zod'
+import { BTN_PRIMARY } from '@/components/ui'
 import type { schema } from './schema'
 
 export function Render({ props }: { props: z.output<typeof schema> }) {
@@ -7,7 +8,7 @@ export function Render({ props }: { props: z.output<typeof schema> }) {
     <a
       href={`https://wa.me/${props.wa}${text}`}
       rel="noopener noreferrer"
-      className="inline-flex min-h-12 items-center self-start rounded-xl bg-primary px-6 text-on-primary"
+      className={`${BTN_PRIMARY} self-start`}
     >
       {props.label}
     </a>

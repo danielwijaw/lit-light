@@ -11,6 +11,13 @@ vi.mock('@/lib/data/staff-notifications', () => ({
   countUnread: (...a: unknown[]) => countUnread(...a),
 }))
 vi.mock('@/lib/data/grants', () => ({ getGrants: () => getGrants() }))
+vi.mock('@/lib/data/church', () => ({ getChurchProfile: async () => ({ name: 'Gereja Uji' }) }))
+vi.mock('@/lib/data/branches', () => ({
+  listBranches: async () => [
+    { id: 'b1', name: 'Pusat' },
+    { id: 'b2', name: 'Timur' },
+  ],
+}))
 vi.mock('@/lib/data/weeks', () => ({ getPrimaryBranchId: async () => 'b1' }))
 vi.mock('@/lib/data/giving', () => ({ countPending: (...a: unknown[]) => countPending(...a) }))
 vi.mock('@/lib/data/services', () => ({
@@ -32,7 +39,7 @@ const shell = async (child = 'isi') => {
 }
 
 beforeEach(() => {
-  getSession.mockReset().mockResolvedValue({ user: { id: 'u1' } })
+  getSession.mockReset().mockResolvedValue({ user: { id: 'u1', name: 'Rina' } })
   getGrants.mockReset().mockResolvedValue([{ role: 'church_admin', branchId: null }])
   countNewRequests.mockReset().mockResolvedValue(0)
   countPending.mockReset().mockResolvedValue(0)
@@ -47,7 +54,17 @@ describe('/admin layout', () => {
     const html = await shell()
     expect(html).toContain('data-admin')
     expect(html).toContain('Menu pengurus')
-    for (const t of ['Mingguan', 'Jemaat', 'Situs', 'Pengaturan', 'Siapkan Minggu', 'Keluar'])
+    for (const t of [
+      'Mingguan',
+      'Jemaat',
+      'Situs',
+      'Pengaturan',
+      'Siapkan Minggu',
+      'Keluar',
+      'Gereja Uji',
+      'Rina',
+      'Lihat situs',
+    ])
       expect(html).toContain(t)
     expect(html).toContain('isi')
   })
@@ -55,13 +72,13 @@ describe('/admin layout', () => {
     countNewRequests.mockResolvedValue(3)
     countPending.mockResolvedValue(2)
     const html = await shell()
-    expect(html).toMatch(/Pengajuan<span[^>]*>3</)
-    expect(html).toMatch(/Keuangan<span[^>]*>2</)
+    expect(html).toMatch(/Pengajuan<\/span><span[^>]*>3</)
+    expect(html).toMatch(/Keuangan<\/span><span[^>]*>2</)
   })
   it('notifikasi belum dibaca tampil sebagai lencana di menu Notifikasi milik akun ini', async () => {
     countUnread.mockResolvedValue(4)
     const html = await shell()
-    expect(html).toMatch(/Notifikasi<span[^>]*>4</)
+    expect(html).toMatch(/Notifikasi<\/span><span[^>]*>4</)
     expect(countUnread).toHaveBeenCalledWith('u1')
   })
   it('tanpa izin tidak menghitung lencana', async () => {
@@ -79,13 +96,17 @@ describe('/admin layout', () => {
 
 describe('AdminNav', () => {
   const groups = [
-    { title: '', items: [{ href: '/admin', label: 'Beranda' }] },
-    { title: 'G', items: [{ href: '/admin/minggu', label: 'Minggu' }] },
+    { title: '', items: [{ href: '/admin', label: 'Beranda', icon: 'home' as const }] },
+    { title: 'G', items: [{ href: '/admin/minggu', label: 'Minggu', icon: 'week' as const }] },
   ]
   it('menandai butir aktif (beranda hanya persis, lainnya juga anak rute)', () => {
-    const html = renderToStaticMarkup(<AdminNav groups={groups} />)
+    const html = renderToStaticMarkup(<AdminNav groups={groups} name="Rina" role="Admin Gereja" />)
     expect(html.match(/aria-current="page"/g)).toHaveLength(2) // daftar desktop + seluler
-    expect(html).toMatch(/aria-current="page"[^>]*>Minggu/)
-    expect(html).not.toMatch(/aria-current="page"[^>]*>Beranda/)
+    expect(html).toMatch(
+      /aria-current="page"[^>]*><svg[^>]*><path[^>]*><\/path><\/svg><span[^>]*>Minggu/,
+    )
+    expect(html).not.toMatch(
+      /aria-current="page"[^>]*><svg[^>]*><path[^>]*><\/path><\/svg><span[^>]*>Beranda/,
+    )
   })
 })

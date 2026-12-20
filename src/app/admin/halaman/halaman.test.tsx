@@ -51,6 +51,7 @@ vi.mock('next/navigation', () => ({
 import { ForbiddenError } from '@/lib/auth/authorize'
 import { createPageAction, savePageAction } from './actions'
 import DaftarHalaman from './page'
+import HalamanBaru from './baru/page'
 import SuntingHalaman from './[id]/page'
 
 const ID = '11111111-1111-4111-8111-111111111111'
@@ -73,6 +74,8 @@ const page = (o = {}) => ({
   menuOrder: 0,
   ...o,
 })
+const baruRender = async (q = {}) =>
+  renderToStaticMarkup(await HalamanBaru({ searchParams: Promise.resolve(q) }))
 const listRender = async (q = {}) =>
   renderToStaticMarkup(await DaftarHalaman({ searchParams: Promise.resolve(q) }))
 const editRender = async (id = ID, q = {}) =>
@@ -126,14 +129,12 @@ describe('/admin/halaman', () => {
     ])
     const html = await listRender({ ok: 'dihapus', galat: 'alamat' })
     expect(html).toContain('Terbit')
-    expect(html).toContain('di menu')
-    expect(html).toContain('seluruh gereja')
-    expect(html).toContain('Tentang Kami')
-    expect(html).toContain('value="church"')
+    expect(html).toContain('Di menu')
+    expect(html).toContain('Seluruh gereja')
+    expect(html).toContain('href="/admin/halaman/baru"')
     expect(html).toContain('Halaman dihapus')
     expect(html).toContain('sudah dipakai')
-    getGrants.mockResolvedValue([{ role: 'secretary', branchId: 'b1' }])
-    expect(await listRender({ galat: 'x' })).not.toContain('value="church"')
+    expect(await listRender({ galat: 'x' })).toContain('Terjadi kesalahan')
   })
 })
 
@@ -280,6 +281,22 @@ describe('savePageAction', () => {
     await expect(savePageAction(none)).rejects.toThrow('ok=draf')
     expect(uploadImage).toHaveBeenCalledTimes(2)
   })
+  it('foto di blok Orang diunggah sebagai photoMediaId', async () => {
+    const f = textForm({ count: '2', b1_type: 'person', b1_name: 'Pdt. A' })
+    f.set('b1_file', new File(['x'], 'foto.png'))
+    uploadImage.mockResolvedValueOnce({
+      ok: true,
+      id: '11111111-1111-4111-8111-111111111111',
+      width: 400,
+      height: 500,
+    })
+    await expect(savePageAction(f)).rejects.toThrow('ok=draf')
+    const saved = pages.savePageDraft.mock.calls.at(-1)![1]
+    expect(saved.blocks[1]).toMatchObject({
+      type: 'person',
+      props: { photoMediaId: '11111111-1111-4111-8111-111111111111', photoWidth: 400 },
+    })
+  })
   it('operasi blok tetap jalan walau judul kosong (judul lama dipakai)', async () => {
     await expect(savePageAction(textForm({ title: '', op: 'delete:0' }))).rejects.toThrow('ok=draf')
     expect(pages.savePageDraft).toHaveBeenCalledWith(
@@ -348,5 +365,21 @@ describe('savePageAction', () => {
   it('intent asing diperlakukan sebagai simpan draf (bukan hapus)', async () => {
     await expect(savePageAction(textForm({ intent: 'hapus-semua' }))).rejects.toThrow('ok=draf')
     expect(pages.deletePage).not.toHaveBeenCalled()
+  })
+})
+
+describe('/admin/halaman/baru', () => {
+  it('formulir dalam kerangka admin; opsi seluruh gereja hanya Admin; tanpa izin', async () => {
+    const html = await baruRender({ galat: 'alamat' })
+    expect(html).toContain('Halaman baru')
+    expect(html).toContain('Tentang Kami')
+    expect(html).toContain('value="church"')
+    expect(html).toContain('sudah dipakai')
+    getGrants.mockResolvedValue([{ role: 'secretary', branchId: 'b1' }])
+    expect(await baruRender()).not.toContain('value="church"')
+    getGrants.mockResolvedValue([{ role: 'treasurer', branchId: 'b1' }])
+    expect(await baruRender()).toContain('belum diizinkan')
+    getSession.mockResolvedValue(null)
+    await expect(baruRender()).rejects.toThrow('REDIRECT:/admin/masuk')
   })
 })

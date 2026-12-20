@@ -1,5 +1,7 @@
 'use client'
 
+import { Notice } from '@/components/admin/AdminPage'
+import { BTN_PRIMARY } from '@/components/ui'
 import { useActionState } from 'react'
 import { changePasswordAction, type GantiSandiState } from './actions'
 
@@ -49,16 +51,8 @@ export function GantiSandiForm() {
           className={INPUT}
         />
       </label>
-      {state.status === 'galat' && (
-        <p role="alert" className="rounded-xl bg-red-100 p-4 text-red-900">
-          {state.pesan}
-        </p>
-      )}
-      <button
-        type="submit"
-        disabled={pending}
-        className="min-h-12 rounded-xl bg-primary px-6 font-semibold text-white"
-      >
+      {state.status === 'galat' && <Notice kind="error">{state.pesan}</Notice>}
+      <button type="submit" disabled={pending} className={BTN_PRIMARY}>
         Simpan kata sandi baru
       </button>
     </form>

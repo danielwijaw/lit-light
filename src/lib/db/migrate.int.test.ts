@@ -61,6 +61,7 @@ describe('migrasi pada Postgres sungguhan (PGlite)', () => {
       '036_devotional_image.sql',
       '037_media_cleanup.sql',
       '038_letter_templates.sql',
+      '039_branch_location.sql',
     ])
     expect(await tables()).toEqual(
       expect.arrayContaining([

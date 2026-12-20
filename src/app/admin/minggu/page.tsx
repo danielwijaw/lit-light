@@ -16,6 +16,9 @@ import { liturgicalName } from '@/lib/weeks/liturgical'
 import { clampStep } from '@/lib/weeks/wizard'
 import { WeekForm } from './WeekForm'
 import { Wizard } from './Wizard'
+import { AdminPage, Flash, NoAccess, Notice } from '@/components/admin/AdminPage'
+import { BTN_SECONDARY } from '@/components/ui'
+import { WeekNav } from './WeekNav'
 
 // Area pengurus dirender per permintaan (nonce CSP tidak cocok dengan shell statis).
 export const instant = false
@@ -55,10 +58,9 @@ export default async function SiapkanMinggu({
 
   if (!branchId || !can(user, 'announcement.write', branchId)) {
     return (
-      <main className="mx-auto max-w-2xl px-6 py-16">
-        <h1 className="text-2xl font-semibold text-primary">Siapkan Minggu</h1>
-        <p>Peran Anda belum diizinkan menyiapkan Minggu Ini. Hubungi Admin Gereja.</p>
-      </main>
+      <NoAccess title="Siapkan Minggu">
+        Peran Anda belum diizinkan menyiapkan Minggu Ini. Hubungi Admin Gereja.
+      </NoAccess>
     )
   }
 
@@ -101,30 +103,16 @@ export default async function SiapkanMinggu({
       : null
 
   return (
-    <main
-      className={`mx-auto flex flex-col gap-6 px-6 py-12 ${lengkap ? 'max-w-2xl' : 'max-w-[1240px]'}`}
+    <AdminPage
+      title="Siapkan Minggu"
+      description={sundayLabel(startsOn)}
+      width={lengkap ? 'narrow' : 'wide'}
+      actions={<WeekNav prev={addDays(startsOn, -7)} next={next} />}
     >
-      <h1 className="text-2xl font-semibold text-primary">Siapkan Minggu</h1>
-      <p className="text-lg">{sundayLabel(startsOn)}</p>
-      <nav className="flex gap-4">
-        <Link className="underline" href={`/admin/minggu?minggu=${addDays(startsOn, -7)}`}>
-          Minggu sebelumnya
-        </Link>
-        <Link className="underline" href={`/admin/minggu?minggu=${next}`}>
-          Minggu berikutnya
-        </Link>
-      </nav>
-
       {query.ok === 'draf' && (
-        <p role="status" className="rounded-xl bg-accent/20 p-4">
-          Draf tersimpan. Belum terlihat oleh jemaat.
-        </p>
+        <Notice kind="ok">Draf tersimpan. Belum terlihat oleh jemaat.</Notice>
       )}
-      {query.galat && (
-        <p role="alert" className="rounded-xl bg-red-100 p-4 text-red-900">
-          {GALAT[query.galat] ?? 'Terjadi kesalahan.'}
-        </p>
-      )}
+      <Flash galat={query.galat} galatMap={GALAT} />
       {!record && previous && (
         <p>Isian awal diambil dari minggu lalu; tema, ayat, lagu, dan kabar dikosongkan.</p>
       )}
@@ -132,9 +120,9 @@ export default async function SiapkanMinggu({
       {wa && (
         <section
           aria-labelledby="wa"
-          className="flex max-w-2xl flex-col gap-3 rounded-2xl bg-card p-4"
+          className="flex max-w-2xl flex-col gap-3 rounded-2xl border border-line bg-surface shadow-sm p-4"
         >
-          <h2 id="wa" className="text-xl font-semibold">
+          <h2 id="wa" className="text-px19 font-extrabold">
             Teks WhatsApp
           </h2>
           <textarea
@@ -147,22 +135,16 @@ export default async function SiapkanMinggu({
           <div className="flex flex-wrap gap-3">
             <CopyButton text={wa} />
             <a
-              className="inline-flex min-h-12 items-center rounded-xl border border-primary px-6"
+              className={BTN_SECONDARY}
               href={`https://wa.me/?text=${encodeURIComponent(wa)}`}
               rel="noopener noreferrer"
             >
               Buka WhatsApp
             </a>
-            <Link
-              className="inline-flex min-h-12 items-center rounded-xl border border-primary px-6"
-              href="/tayang"
-            >
+            <Link className={BTN_SECONDARY} href="/tayang">
               Buka mode tayang
             </Link>
-            <Link
-              className="inline-flex min-h-12 items-center rounded-xl border border-primary px-6"
-              href="/"
-            >
+            <Link className={BTN_SECONDARY} href="/">
               Lihat beranda
             </Link>
           </div>
@@ -171,9 +153,11 @@ export default async function SiapkanMinggu({
 
       {lengkap ? (
         <>
-          <Link className="underline" href={`/admin/minggu?minggu=${startsOn}`}>
-            Kembali ke langkah demi langkah
-          </Link>
+          <div>
+            <Link className={BTN_SECONDARY} href={`/admin/minggu?minggu=${startsOn}`}>
+              Kembali ke langkah demi langkah
+            </Link>
+          </div>
           <WeekForm startsOn={startsOn} content={content} canPublish={canPublish} />
         </>
       ) : (
@@ -200,11 +184,13 @@ export default async function SiapkanMinggu({
               menu,
             }}
           />
-          <Link className="underline" href={`/admin/minggu?minggu=${startsOn}&mode=lengkap`}>
-            Ubah semuanya sekaligus
-          </Link>
+          <div>
+            <Link className={BTN_SECONDARY} href={`/admin/minggu?minggu=${startsOn}&mode=lengkap`}>
+              Ubah semuanya sekaligus
+            </Link>
+          </div>
         </>
       )}
-    </main>
+    </AdminPage>
   )
 }

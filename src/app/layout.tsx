@@ -1,10 +1,11 @@
 import type { Metadata } from 'next'
 import { Barlow_Condensed, Literata, Plus_Jakarta_Sans } from 'next/font/google'
-import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { NavProgress } from '@/components/NavProgress'
+import { PublicFooter } from '@/components/PublicFooter'
 import { RegisterServiceWorker } from '@/components/RegisterServiceWorker'
 import { getChurchTextScale, getChurchTheme } from '@/lib/data/church'
+import { getSiteChrome } from '@/lib/data/site'
 import './globals.css'
 
 // Font kanvas desain v2, di-host sendiri oleh Next (tanpa permintaan ke Google saat dibuka; CSP tidak berubah).
@@ -29,16 +30,37 @@ const literata = Literata({
 
 // Dasar URL gambar OG/Twitter (kartu warta dll.): tanpa ini tautan yang dibagikan menunjuk ke localhost.
 // NEXT_PUBLIC_* non-rahasia, dibaca langsung agar `next build` tak butuh env lengkap di sini.
-export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000'),
-  title: 'Lit Light',
-  description: 'Pelita kecil untuk gereja kecil.',
-  icons: { apple: '/apple-touch-icon.png' },
+const BASE = new URL(process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000')
+
+/**
+ * Identitas tab, hasil pencarian, dan tautan yang dibagikan: nama + logo gereja bila ada, jika tidak "Lit Light"
+ * dengan lambang pelita bawaan. Judul halaman cukup `title: 'Warta'`; templat menambahkan nama gereja.
+ */
+export async function generateMetadata(): Promise<Metadata> {
+  const site = await getSiteChrome()
+  const name = site.churchName
+  const logo = site.logoMediaId ? `/media/${site.logoMediaId}` : null
+  return {
+    metadataBase: BASE,
+    applicationName: name,
+    title: { default: name, template: `%s · ${name}` },
+    description:
+      site.tagline ||
+      (site.hasChurch
+        ? `Jadwal ibadah, warta, renungan, dan pengumuman ${name}.`
+        : 'Pelita kecil untuk gereja kecil.'),
+    icons: { icon: logo ?? '/icon.svg', apple: logo ?? '/apple-touch-icon.png' },
+    openGraph: { siteName: name, locale: 'id_ID', type: 'website' },
+  }
 }
 
 // Tema per gereja dari `churches.theme` (di-cache; fallback Pelita).
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const [theme, textScale] = await Promise.all([getChurchTheme(), getChurchTextScale()])
+  const [theme, textScale, site] = await Promise.all([
+    getChurchTheme(),
+    getChurchTextScale(),
+    getSiteChrome(),
+  ])
   return (
     <html
       lang="id"
@@ -51,11 +73,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <NavProgress />
         <div className="site-frame">
           {children}
-          <footer className="site-footer px-6 py-6 text-center text-base print:hidden">
-            <Link className="underline" href="/privasi">
-              Kebijakan Privasi
-            </Link>
-          </footer>
+          <div className="site-footer print:hidden">
+            <PublicFooter {...site} />
+          </div>
         </div>
         <RegisterServiceWorker />
       </body>

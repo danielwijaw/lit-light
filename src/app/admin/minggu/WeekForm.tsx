@@ -1,3 +1,4 @@
+import { BTN_PRIMARY, BTN_SECONDARY } from '@/components/ui'
 import { ANNOUNCEMENT_SLOTS, SERVICE_SLOTS } from '@/lib/weeks/form'
 import type { WeekContent } from '@/lib/weeks/content'
 import { saveWeekAction } from './actions'
@@ -34,7 +35,7 @@ export function WeekForm(props: { startsOn: string; content: WeekContent; canPub
         return (
           <fieldset
             key={i}
-            className="flex flex-col gap-3 rounded-2xl border border-primary/30 p-4"
+            className="flex flex-col gap-3 rounded-2xl border border-line bg-surface shadow-sm p-5"
           >
             <legend className="px-2 text-lg font-semibold">Ibadah {i + 1}</legend>
             <Field label="Nama ibadah (kosongkan bila tidak ada)">
@@ -99,7 +100,7 @@ export function WeekForm(props: { startsOn: string; content: WeekContent; canPub
         )
       })}
 
-      <fieldset className="flex flex-col gap-3 rounded-2xl border border-primary/30 p-4">
+      <fieldset className="flex flex-col gap-3 rounded-2xl border border-line bg-surface shadow-sm p-5">
         <legend className="px-2 text-lg font-semibold">Kabar jemaat</legend>
         {Array.from({ length: ANNOUNCEMENT_SLOTS }, (_, i) => {
           const a = content.announcements[i]
@@ -128,21 +129,11 @@ export function WeekForm(props: { startsOn: string; content: WeekContent; canPub
       </fieldset>
 
       <div className="flex flex-wrap gap-3">
-        <button
-          type="submit"
-          name="intent"
-          value="save"
-          className="min-h-12 rounded-xl border border-primary px-6"
-        >
+        <button type="submit" name="intent" value="save" className={BTN_SECONDARY}>
           Simpan draf
         </button>
         {canPublish && (
-          <button
-            type="submit"
-            name="intent"
-            value="publish"
-            className="min-h-12 rounded-xl bg-primary px-6 text-on-primary"
-          >
+          <button type="submit" name="intent" value="publish" className={BTN_PRIMARY}>
             Terbitkan
           </button>
         )}

@@ -4,7 +4,7 @@ import { StatusPengajuan } from '@/components/AjukanContent'
 import { PageSkeleton } from '@/components/Skeleton'
 
 export const metadata: Metadata = {
-  title: 'Status pengajuan — Lit Light',
+  title: 'Status pengajuan',
   robots: { index: false, follow: false },
 }
 

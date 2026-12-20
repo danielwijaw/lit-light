@@ -1,3 +1,6 @@
+import { PageIntro } from './PageHeader'
+import { BTN_PRIMARY, CARD, PAGE } from './ui'
+
 const GALAT: Record<string, string> = {
   isian: 'Isian belum lengkap. Mohon tulis permohonan dan centang persetujuan.',
   layanan: 'Layanan ini belum aktif. Silakan coba lagi nanti.',
@@ -7,21 +10,18 @@ const input = 'min-h-12 w-full rounded-xl border border-primary/40 bg-card px-4'
 
 /** Formulir "Minta didoakan" (docs/spec.md §4.12). Aksi lewat props agar mudah dites. */
 export function MintaDidoakan(props: {
-  churchName: string
   terima: boolean
   galat?: string
   action: (formData: FormData) => void | Promise<void>
 }) {
-  const { churchName, terima, galat, action } = props
+  const { terima, galat, action } = props
   return (
-    <main className="mx-auto flex max-w-2xl flex-col gap-6 px-4 py-8">
-      <header>
-        <p className="font-semibold text-primary">{churchName}</p>
-        <h1 className="text-3xl font-bold">Minta didoakan</h1>
-        <p>Tulis pokok doa Anda. Hanya pengurus doa yang membacanya; tidak ditampilkan di situs.</p>
-      </header>
+    <main className={PAGE}>
+      <PageIntro title="Minta didoakan">
+        Tulis pokok doa Anda. Hanya pengurus doa yang membacanya; tidak ditampilkan di situs.
+      </PageIntro>
       {terima ? (
-        <p role="status" className="rounded-2xl bg-card p-5 text-lg">
+        <p role="status" className={CARD}>
           Terima kasih. Permohonan Anda sudah kami terima dan akan kami doakan.
         </p>
       ) : (
@@ -61,10 +61,7 @@ export function MintaDidoakan(props: {
               paling lama 12 bulan (90 hari setelah ditutup).
             </span>
           </label>
-          <button
-            type="submit"
-            className="min-h-12 self-start rounded-xl bg-primary px-6 font-semibold text-on-primary"
-          >
+          <button type="submit" className={`${BTN_PRIMARY} self-start`}>
             Kirim permohonan
           </button>
         </form>

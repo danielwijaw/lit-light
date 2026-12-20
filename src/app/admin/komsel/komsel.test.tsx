@@ -37,9 +37,14 @@ vi.mock('next/navigation', () => ({
   redirect: (u: string) => {
     throw new Error(`REDIRECT:${u}`)
   },
+  notFound: () => {
+    throw new Error('NOT_FOUND')
+  },
 }))
 
 import KelolaKomsel from './page'
+import KomselBaru from './baru/page'
+import SuntingKomsel from './[id]/page'
 import { deleteKomselAction, saveKomselAction } from './actions'
 
 const ID = '00000000-0000-4000-8000-0000000000c1'
@@ -170,7 +175,8 @@ describe('halaman kelola komsel', () => {
   it('menampilkan daftar, form tambah, pesan sukses dan galat', async () => {
     const html = await page({ ok: 'dibuat' })
     expect(html).toContain('Komsel A')
-    expect(html).toContain('Tambah komsel')
+    expect(html).toContain('href="/admin/komsel/baru"')
+    expect(html).toContain(`href="/admin/komsel/${ID}"`)
     expect(html).toContain('Komsel disimpan')
     expect(html).not.toContain('name="address"')
     expect(await page({ galat: 'izin' })).toContain('belum diizinkan mengelola')
@@ -179,5 +185,45 @@ describe('halaman kelola komsel', () => {
   it('daftar kosong', async () => {
     h.listKomselForBranch.mockResolvedValue([])
     expect(await page()).toContain('Belum ada komsel')
+  })
+})
+
+describe('/admin/komsel/baru dan /[id]', () => {
+  const fresh = async (q = {}) =>
+    renderToStaticMarkup(await KomselBaru({ searchParams: Promise.resolve(q) }))
+  const edit = async (id = ID, q = {}) =>
+    renderToStaticMarkup(
+      await SuntingKomsel({ params: Promise.resolve({ id }), searchParams: Promise.resolve(q) }),
+    )
+  it('baru: formulir kosong, galat, tanpa izin, tanpa sesi', async () => {
+    const html = await fresh({ galat: 'isian' })
+    expect(html).toContain('Komsel baru')
+    expect(html).toContain('name="name"')
+    expect(html).toContain('Isian belum tepat')
+    h.getGrants.mockResolvedValue([{ role: 'treasurer', branchId: 'b1' }])
+    expect(await fresh()).toContain('belum diizinkan')
+    h.getSession.mockResolvedValue(null)
+    await expect(fresh()).rejects.toThrow('REDIRECT:/admin/masuk')
+  })
+  it('sunting: formulir terisi + hapus; 404; tanpa izin; kesalahan simpan kembali ke halaman ini', async () => {
+    const html = await edit(ID, { galat: 'isian' })
+    expect(html).toContain('Komsel A')
+    expect(html).toContain('Hapus komsel')
+    await expect(edit('x')).rejects.toThrow('NOT_FOUND')
+    h.getKomsel.mockResolvedValue({ ...item, branchId: 'b2' })
+    await expect(edit()).rejects.toThrow('NOT_FOUND')
+    h.getKomsel.mockResolvedValue(item)
+    h.getGrants.mockResolvedValue([{ role: 'treasurer', branchId: 'b1' }])
+    expect(await edit()).toContain('belum diizinkan')
+    h.getGrants.mockResolvedValue([{ role: 'church_admin', branchId: null }])
+    h.getSession.mockResolvedValue(null)
+    await expect(edit()).rejects.toThrow('REDIRECT:/admin/masuk')
+    h.getSession.mockResolvedValue({ user: { id: 'u1' } })
+    await expect(saveKomselAction(form({ ...OK, id: ID, area: '' }))).rejects.toThrow(
+      `/admin/komsel/${ID}?galat=isian`,
+    )
+    await expect(saveKomselAction(form({ ...OK, area: '' }))).rejects.toThrow(
+      '/admin/komsel/baru?galat=isian',
+    )
   })
 })

@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { managedBranchId } from '@/lib/auth/branch'
 import { can } from '@/lib/auth/permissions'
@@ -6,6 +5,7 @@ import { getSession } from '@/lib/auth/session'
 import { getGrants } from '@/lib/data/grants'
 import { COLUMNS, MAX_ROWS, TEMPLATE } from '@/lib/members/import'
 import { ImportForm } from './ImportForm'
+import { AdminPage, NoAccess, Panel } from '@/components/admin/AdminPage'
 
 export const instant = false
 
@@ -15,23 +15,15 @@ export default async function ImporJemaat() {
   const user = { id: session.user.id, grants: await getGrants(session.user.id) }
   const branchId = await managedBranchId(user.grants)
   if (!branchId || !can(user, 'member.write', branchId)) {
-    return (
-      <main className="mx-auto max-w-2xl px-6 py-16">
-        <h1 className="text-2xl font-semibold text-primary">Impor jemaat</h1>
-        <p>Peran Anda belum diizinkan mengimpor jemaat.</p>
-      </main>
-    )
+    return <NoAccess title="Impor jemaat">Peran Anda belum diizinkan mengimpor jemaat.</NoAccess>
   }
   return (
-    <main className="mx-auto flex max-w-2xl flex-col gap-6 px-6 py-12">
-      <Link className="underline" href="/admin/jemaat">
-        Kembali ke daftar
-      </Link>
-      <h1 className="text-2xl font-semibold text-primary">Impor jemaat dari CSV</h1>
-      <section aria-labelledby="aturan" className="flex flex-col gap-2">
-        <h2 id="aturan" className="text-xl font-semibold">
-          Cara memakai
-        </h2>
+    <AdminPage
+      title="Impor jemaat dari CSV"
+
+      back={{ href: '/admin/jemaat', label: 'Kembali ke daftar' }}
+    >
+      <Panel id="aturan" title="Cara memakai">
         <ol className="list-decimal pl-6">
           <li>
             Dari Excel atau Google Sheets, simpan sebagai CSV. Baris pertama adalah judul kolom.
@@ -58,8 +50,8 @@ export default async function ImporJemaat() {
           atau <code>17/08/1980</code>. Baris dengan <code>rumah_tangga</code> yang sama masuk satu
           rumah tangga.
         </p>
-      </section>
+      </Panel>
       <ImportForm template={TEMPLATE.replaceAll('\r\n', '\n')} />
-    </main>
+    </AdminPage>
   )
 }

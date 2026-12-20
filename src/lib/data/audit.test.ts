@@ -36,7 +36,7 @@ describe('validasi entri audit', () => {
 
 describe('mode mock', () => {
   it('mencatat, terbaru dulu, dan membatasi jumlah yang dibaca', async () => {
-    const { recordAudit, listAudit, resetMockAudit } = await load(true)
+    const { recordAudit, listAudit, countAudit, resetMockAudit } = await load(true)
     resetMockAudit()
     await recordAudit({ actorUserId: 'u1', action: 'auth.login' })
     await recordAudit({ actorUserId: null, action: 'auth.login_failed', branchId: BRANCH })
@@ -45,6 +45,8 @@ describe('mode mock', () => {
     expect(all[0]).toMatchObject({ actorUserId: null, branchId: BRANCH })
     expect(await listAudit(1)).toHaveLength(1)
     expect(await listAudit(-5)).toHaveLength(1) // batas bawah 1
+    expect((await listAudit(10, 1)).map((a) => a.action)).toEqual(['auth.login'])
+    expect(await countAudit()).toBe(2)
     expect(query).not.toHaveBeenCalled()
   })
 
@@ -112,6 +114,17 @@ describe('mode database', () => {
       branchId: null,
     })
     expect(rows[1]).toMatchObject({ actorUserId: 'u1', branchId: BRANCH, targetId: 'c1' })
-    expect(query.mock.calls[0][1]).toEqual([5])
+    expect(query.mock.calls[0][1]).toEqual([5, 0])
+  })
+
+  it('menghitung dan membaca dengan offset di database', async () => {
+    query.mockResolvedValueOnce({ rows: [{ n: 42 }] })
+    query.mockResolvedValueOnce({ rows: [] })
+    const { countAudit, listAudit } = await load(false)
+    expect(await countAudit()).toBe(42)
+    await listAudit(20, 40)
+    expect(query.mock.calls[1][1]).toEqual([20, 40])
+    query.mockResolvedValueOnce({ rows: [] })
+    expect(await countAudit()).toBe(0)
   })
 })

@@ -40,6 +40,15 @@ beforeEach(async () => {
 })
 
 describe('jemaat di Postgres sungguhan', () => {
+  it('pageMembers: halaman bernomor urut nama + jumlah seluruhnya', async () => {
+    const m = await import('@/lib/data/members')
+    const all = (await m.listMembers(PUSAT)).items
+    const p1 = await m.pageMembers(PUSAT, 1, 2)
+    expect(p1.count).toBe(all.length)
+    expect(p1.items.map((x) => x.id)).toEqual(all.slice(0, 2).map((x) => x.id))
+    const p2 = await m.pageMembers(PUSAT, 2, 2)
+    expect(p2.items.map((x) => x.id)).toEqual(all.slice(2, 4).map((x) => x.id))
+  })
   it('membuat dengan rumah tangga baru → membaca → daftar per cabang', async () => {
     const m = await import('@/lib/data/members')
     const r = await m.createMember(

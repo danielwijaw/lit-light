@@ -1,3 +1,5 @@
+import { DANGER_BTN, ROW_BTN_DANGER } from '@/components/admin/FormParts'
+import { BTN_PRIMARY, BTN_SECONDARY, LINK_INLINE } from '@/components/ui'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { z } from 'zod'
@@ -7,6 +9,7 @@ import { getSession } from '@/lib/auth/session'
 import { getGrants } from '@/lib/data/grants'
 import { getPage } from '@/lib/data/pages'
 import { savePageAction } from '../actions'
+import { AdminPage, Notice } from '@/components/admin/AdminPage'
 
 // Area pengurus dirender per permintaan (nonce CSP tidak cocok dengan shell statis).
 export const instant = false
@@ -46,10 +49,9 @@ export default async function SuntingHalaman({
   const user = { id: session.user.id, grants: await getGrants(session.user.id) }
   if (!can(user, 'page.edit', page.branchId)) {
     return (
-      <main className="mx-auto max-w-2xl px-6 py-16">
-        <h1 className="text-2xl font-semibold text-primary">{page.title}</h1>
+      <AdminPage title={`${page.title}`}>
         <p>Peran Anda belum diizinkan menyunting halaman ini.</p>
-      </main>
+      </AdminPage>
     )
   }
   const canPublish = can(user, 'page.publish', page.branchId)
@@ -60,10 +62,8 @@ export default async function SuntingHalaman({
     Math.max(Number.parseInt(q.bagian ?? '0', 10) || 0, 0),
     Math.max(total - 1, 0),
   )
-  const ghost =
-    'inline-flex min-h-11 items-center rounded-xl border border-line bg-white px-4 font-semibold'
   const iconBtn =
-    'inline-flex size-9 items-center justify-center rounded-[10px] bg-card disabled:opacity-40'
+    'inline-flex size-10 items-center justify-center rounded-lg border border-line bg-surface font-bold text-primary hover:bg-card disabled:opacity-40'
 
   return (
     <form action={savePageAction} className="group/v flex min-h-screen flex-col">
@@ -77,23 +77,22 @@ export default async function SuntingHalaman({
         Simpan draf
       </button>
 
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-white px-6 py-3.5">
-        <div className="flex items-center gap-3.5">
+      <header className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 border-b border-line bg-surface/95 px-6 py-3.5 backdrop-blur">
+        <div className="flex flex-col gap-0.5">
           <Link
             href="/admin/halaman"
-            aria-label="Kembali"
-            className="flex size-11 items-center justify-center rounded-xl bg-card"
+            className="text-sm font-semibold text-muted hover:text-primary"
           >
-            ‹
+            ‹ Halaman tambahan
           </Link>
           <div className="flex flex-col">
-            <b className="text-lg">{page.title}</b>
-            <span className="text-[0.8125rem] font-semibold text-green-700">
+            <h1 className="text-[1.5rem] font-extrabold leading-tight">{page.title}</h1>
+            <span className="text-[0.8125rem] font-semibold text-muted">
               {page.publishedAt ? 'Terbit' : 'Draf'} · /{page.slug}
               {page.publishedAt && (
                 <>
                   {' · '}
-                  <Link href={`/${page.slug}`} className="underline">
+                  <Link href={`/${page.slug}`} className={LINK_INLINE}>
                     Lihat halaman
                   </Link>
                 </>
@@ -102,33 +101,28 @@ export default async function SuntingHalaman({
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="flex rounded-xl bg-card p-1">
+          <div className="flex rounded-xl border border-line bg-card p-1">
             <label
               htmlFor="v-phone"
-              className="flex min-h-10 cursor-pointer items-center rounded-[10px] px-3.5 text-muted group-has-[#v-phone:checked]/v:bg-white group-has-[#v-phone:checked]/v:font-bold group-has-[#v-phone:checked]/v:text-ink"
+              className="flex min-h-10 cursor-pointer items-center rounded-[10px] px-3.5 text-muted group-has-[#v-phone:checked]/v:bg-surface group-has-[#v-phone:checked]/v:font-bold group-has-[#v-phone:checked]/v:text-ink"
             >
               Tampilan HP
             </label>
             <label
               htmlFor="v-laptop"
-              className="flex min-h-10 cursor-pointer items-center rounded-[10px] px-3.5 text-muted group-has-[#v-laptop:checked]/v:bg-white group-has-[#v-laptop:checked]/v:font-bold group-has-[#v-laptop:checked]/v:text-ink"
+              className="flex min-h-10 cursor-pointer items-center rounded-[10px] px-3.5 text-muted group-has-[#v-laptop:checked]/v:bg-surface group-has-[#v-laptop:checked]/v:font-bold group-has-[#v-laptop:checked]/v:text-ink"
             >
               Laptop
             </label>
           </div>
-          <Link href={`/admin/halaman/${page.id}?bagian=${sel}`} className={ghost}>
+          <Link href={`/admin/halaman/${page.id}?bagian=${sel}`} className={BTN_SECONDARY}>
             Batalkan
           </Link>
-          <button type="submit" name="intent" value="save" className={ghost}>
+          <button type="submit" name="intent" value="save" className={BTN_SECONDARY}>
             Simpan draf
           </button>
           {canPublish && (
-            <button
-              type="submit"
-              name="intent"
-              value="publish"
-              className="inline-flex min-h-11 items-center rounded-xl bg-primary px-5 font-bold text-on-primary"
-            >
+            <button type="submit" name="intent" value="publish" className={BTN_PRIMARY}>
               {page.publishedAt ? 'Terbitkan perubahan' : 'Terbitkan'}
             </button>
           )}
@@ -137,16 +131,8 @@ export default async function SuntingHalaman({
 
       {(q.ok || q.galat) && (
         <div className="px-6 pt-4">
-          {q.ok && (
-            <p role="status" className="rounded-xl bg-accent/20 p-4">
-              {OK[q.ok] ?? 'Tersimpan.'}
-            </p>
-          )}
-          {q.galat && (
-            <p role="alert" className="rounded-xl bg-red-100 p-4 text-red-900">
-              {GALAT[q.galat] ?? 'Terjadi kesalahan.'}
-            </p>
-          )}
+          {q.ok && <Notice kind="ok">{OK[q.ok] ?? 'Tersimpan.'}</Notice>}
+          {q.galat && <Notice kind="error">{GALAT[q.galat] ?? 'Terjadi kesalahan.'}</Notice>}
         </div>
       )}
 
@@ -155,7 +141,7 @@ export default async function SuntingHalaman({
           aria-label="Bagian halaman"
           className="flex max-w-[300px] flex-[1_1_260px] flex-col gap-2.5"
         >
-          <h2 className="text-lg font-bold">Bagian halaman</h2>
+          <h2 className="text-px19 font-extrabold">Bagian halaman</h2>
           {total === 0 && <p className="text-muted">Belum ada bagian. Tambahkan yang pertama.</p>}
           {page.draft.map((b, i) => {
             const def = BLOCKS[b.type]
@@ -163,7 +149,7 @@ export default async function SuntingHalaman({
             return (
               <div
                 key={b.id}
-                className={`flex items-center gap-1.5 rounded-[14px] bg-white py-1.5 pl-3.5 pr-2 ${i === sel ? 'border-2 border-accent' : 'border border-line'} ${complete ? '' : 'ring-2 ring-red-600'}`}
+                className={`flex items-center gap-1.5 rounded-xl bg-surface py-1.5 pl-3.5 pr-2 shadow-sm ${i === sel ? 'border-2 border-accent' : 'border border-line'} ${complete ? '' : 'ring-2 ring-red-600'}`}
               >
                 <button
                   type="submit"
@@ -207,13 +193,19 @@ export default async function SuntingHalaman({
             </summary>
             <div className="flex flex-wrap gap-2 p-3">
               {BLOCK_TYPES.map((t) => (
-                <button key={t} type="submit" name="op" value={`add:${t}`} className={ghost}>
+                <button
+                  key={t}
+                  type="submit"
+                  name="op"
+                  value={`add:${t}`}
+                  className={BTN_SECONDARY}
+                >
                   {BLOCKS[t].label}
                 </button>
               ))}
             </div>
           </details>
-          <details className="rounded-2xl bg-white p-4">
+          <details className="rounded-2xl border border-line bg-surface p-4 shadow-sm">
             <summary className="min-h-8 cursor-pointer font-semibold">Pengaturan halaman</summary>
             <div className="mt-3 flex flex-col gap-3">
               <label className="flex flex-col gap-1">
@@ -241,17 +233,12 @@ export default async function SuntingHalaman({
                 />
               </label>
               {canPublish && page.publishedAt && (
-                <button type="submit" name="intent" value="unpublish" className={ghost}>
+                <button type="submit" name="intent" value="unpublish" className={DANGER_BTN}>
                   Batalkan terbit
                 </button>
               )}
               {canPublish && (
-                <button
-                  type="submit"
-                  name="intent"
-                  value="delete"
-                  className="inline-flex min-h-11 items-center rounded-xl border border-red-700 px-4 font-semibold text-red-800"
-                >
+                <button type="submit" name="intent" value="delete" className={DANGER_BTN}>
                   Hapus halaman
                 </button>
               )}
@@ -290,7 +277,7 @@ export default async function SuntingHalaman({
 
         <section
           aria-label="Ubah bagian"
-          className="flex max-w-[360px] flex-[1_1_300px] flex-col gap-4 self-start rounded-[1.25rem] border border-line bg-white p-5"
+          className="flex max-w-[360px] flex-[1_1_300px] flex-col gap-4 self-start rounded-2xl border border-line bg-surface p-5 shadow-sm"
         >
           {page.draft.map((b, i) => {
             const def = BLOCKS[b.type]
@@ -298,7 +285,7 @@ export default async function SuntingHalaman({
             const shown = i === sel
             return (
               <div key={b.id} hidden={!shown} className="flex flex-col gap-4">
-                {shown && <h2 className="text-lg font-bold">Ubah: {def.label}</h2>}
+                {shown && <h2 className="text-px19 font-extrabold">Ubah: {def.label}</h2>}
                 <input type="hidden" name={`b${i}_type`} value={b.type} />
                 <input type="hidden" name={`b${i}_id`} value={b.id} />
                 <def.Editor prefix={`b${i}_`} props={props} />
@@ -312,12 +299,7 @@ export default async function SuntingHalaman({
                   Sembunyikan dari halaman
                 </label>
                 {shown && (
-                  <button
-                    type="submit"
-                    name="op"
-                    value={`delete:${i}`}
-                    className="inline-flex min-h-11 items-center justify-center rounded-xl border border-red-300 px-4 font-semibold text-red-800"
-                  >
+                  <button type="submit" name="op" value={`delete:${i}`} className={ROW_BTN_DANGER}>
                     Hapus bagian
                   </button>
                 )}

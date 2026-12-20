@@ -1,11 +1,11 @@
 'use client'
 
 import { useEffect, useState, useSyncExternalStore } from 'react'
+import { BTN_PRIMARY, BTN_SECONDARY } from '@/components/ui'
 import { isIos, urlBase64ToUint8Array } from '@/lib/push/client'
 import { removeStaffSubscriptionAction, saveStaffSubscriptionAction } from './actions'
 
 const noop = () => () => {}
-const BTN = 'min-h-12 rounded-xl px-6 font-semibold'
 
 /** Push ke perangkat ini untuk pengurus. Izin diminta hanya saat tombol ditekan, tidak pernah otomatis. */
 export function StaffPushToggle({ publicKey }: { publicKey: string }) {
@@ -82,33 +82,27 @@ export function StaffPushToggle({ publicKey }: { publicKey: string }) {
 
   if (ios && !standalone)
     return (
-      <p role="note" className="rounded-2xl bg-card p-4">
+      <p role="note" className="rounded-2xl border border-line bg-surface shadow-sm p-4">
         Di iPhone/iPad, notifikasi hanya bisa untuk aplikasi di Layar Utama. Ketuk Bagikan di
         Safari, pilih &ldquo;Tambah ke Layar Utama&rdquo;, lalu buka dari sana dan kembali ke
         halaman ini.
       </p>
     )
   if (!supported)
-    return <p className="rounded-2xl bg-card p-4">Peramban ini belum mendukung notifikasi.</p>
+    return (
+      <p className="rounded-2xl border border-line bg-surface shadow-sm p-4">
+        Peramban ini belum mendukung notifikasi.
+      </p>
+    )
 
   return (
     <div className="flex flex-col gap-3">
       {subscribed ? (
-        <button
-          type="button"
-          disabled={busy}
-          onClick={disable}
-          className={`${BTN} border border-primary`}
-        >
+        <button type="button" disabled={busy} onClick={disable} className={BTN_SECONDARY}>
           Matikan notifikasi di perangkat ini
         </button>
       ) : (
-        <button
-          type="button"
-          disabled={busy}
-          onClick={enable}
-          className={`${BTN} bg-primary text-on-primary`}
-        >
+        <button type="button" disabled={busy} onClick={enable} className={BTN_PRIMARY}>
           Aktifkan notifikasi di perangkat ini
         </button>
       )}

@@ -1,3 +1,4 @@
+import { BTN_SECONDARY } from '@/components/ui'
 import { inputClass } from '@/blocks/fields'
 import type { BranchOption } from '@/lib/data/branches'
 import type { BranchMembership } from '@/lib/data/members'
@@ -21,8 +22,12 @@ export function CrossBranch({
 }) {
   const name = (id: string) => branches.find((b) => b.id === id)?.name ?? 'Cabang'
   return (
-    <section id="cabang" aria-labelledby="cabang-h" className="flex flex-col gap-3">
-      <h2 id="cabang-h" className="text-xl font-semibold">
+    <section
+      id="cabang"
+      aria-labelledby="cabang-h"
+      className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-5 shadow-sm"
+    >
+      <h2 id="cabang-h" className="text-px19 font-extrabold">
         Cabang
       </h2>
       <ul className="flex flex-col gap-1">
@@ -37,7 +42,7 @@ export function CrossBranch({
         <>
           <form
             action={joinBranchAction}
-            className="flex flex-col gap-3 rounded-2xl border border-primary/30 p-4"
+            className="flex flex-col gap-3 rounded-2xl border border-line bg-surface shadow-sm p-5"
           >
             <input type="hidden" name="memberId" value={memberId} />
             <h3 className="text-lg font-semibold">Daftarkan juga di cabang lain</h3>
@@ -61,16 +66,13 @@ export function CrossBranch({
                 ))}
               </select>
             </label>
-            <button
-              type="submit"
-              className="min-h-12 self-start rounded-xl border border-primary px-8"
-            >
+            <button type="submit" className={`${BTN_SECONDARY} self-start`}>
               Daftarkan
             </button>
           </form>
           <form
             action={transferMemberAction}
-            className="flex flex-col gap-3 rounded-2xl border border-primary/30 p-4"
+            className="flex flex-col gap-3 rounded-2xl border border-line bg-surface shadow-sm p-5"
           >
             <input type="hidden" name="memberId" value={memberId} />
             <h3 className="text-lg font-semibold">Pindahkan ke cabang lain</h3>
@@ -92,10 +94,7 @@ export function CrossBranch({
               <span className="font-semibold">Tanggal pindah</span>
               <input type="date" name="on" required defaultValue={today} className={inputClass} />
             </label>
-            <button
-              type="submit"
-              className="min-h-12 self-start rounded-xl border border-primary px-8"
-            >
+            <button type="submit" className={`${BTN_SECONDARY} self-start`}>
               Pindahkan
             </button>
           </form>

@@ -3,14 +3,9 @@
 import { useState } from 'react'
 import { PrintButton } from '@/components/PrintButton'
 import type { LetterFormat } from '@/lib/letters/builtin'
-import {
-  emptyPlaceholders,
-  fillTemplate,
-  formatLongDate,
-  paragraphs,
-  type LetterVars,
-} from '@/lib/letters/render'
+import { emptyPlaceholders, formatLongDate, type LetterVars } from '@/lib/letters/render'
 import { PLACEHOLDER_LABELS } from '@/lib/letters/schema'
+import { LetterPaper } from '../LetterPaper'
 
 const field = 'min-h-12 rounded-xl border border-primary/40 bg-card px-3'
 
@@ -39,8 +34,8 @@ export function LetterSheet({
   const title = signerTitle ?? format.signerTitle
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-4 print:hidden">
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(18rem,22rem)_1fr] print:block">
+      <div className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-5 shadow-sm print:hidden">
         <label className="flex flex-col gap-1">
           Format
           <select
@@ -86,7 +81,10 @@ export function LetterSheet({
           />
         </label>
         {missing.length > 0 && (
-          <p role="alert" className="rounded-xl bg-red-100 p-4 text-red-900">
+          <p
+            role="alert"
+            className="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-red-900"
+          >
             Data belum terisi untuk surat ini:{' '}
             {missing.map((k) => PLACEHOLDER_LABELS[k]).join(', ')}. Lengkapi di data jemaat dulu,
             atau pilih format lain.
@@ -95,37 +93,13 @@ export function LetterSheet({
         <PrintButton />
       </div>
 
-      <article
-        data-letter
-        className={`letter letter-${format.paper.toLowerCase()} mx-auto flex w-full flex-col items-center gap-6 bg-white p-10 text-center text-black`}
-      >
-        {format.showLogo && logoUrl && (
-          // eslint-disable-next-line @next/next/no-img-element -- berkas dilayani rute /media sendiri
-          <img src={logoUrl} alt="" width={72} height={72} className="size-[72px] object-contain" />
-        )}
-        <header>
-          <p className="text-lg font-semibold">{vars.gereja}</p>
-          {vars.kota && <p>{vars.kota}</p>}
-        </header>
-        <h2 className="text-2xl font-bold uppercase tracking-wide">
-          {fillTemplate(format.title, all)}
-        </h2>
-        <div className="flex flex-col gap-4">
-          {paragraphs(fillTemplate(format.body, all)).map((p, i) => (
-            <p key={i} className="whitespace-pre-line text-lg">
-              {p}
-            </p>
-          ))}
-        </div>
-        <footer className="mt-8 flex flex-col items-center gap-1 self-end text-center">
-          <p>
-            {vars.kota ? `${vars.kota}, ` : ''}
-            {all.tanggal_surat}
-          </p>
-          {title && <p>{title}</p>}
-          <p className="mt-16 min-w-48 border-t border-black pt-1">{signer || '\u00a0'}</p>
-        </footer>
-      </article>
+      <LetterPaper
+        format={format}
+        vars={all}
+        signer={signer}
+        signerTitle={title}
+        logoUrl={logoUrl}
+      />
     </div>
   )
 }

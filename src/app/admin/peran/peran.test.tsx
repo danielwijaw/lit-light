@@ -31,9 +31,13 @@ vi.mock('next/navigation', () => ({
   redirect: (u: string) => {
     throw new Error(`REDIRECT:${u}`)
   },
+  notFound: () => {
+    throw new Error('NOT_FOUND')
+  },
 }))
 
 import PeranPage from './page'
+import AturPeran from './[userId]/page'
 import { grantRoleAction, revokeRoleAction } from './actions'
 
 const form = (o: Record<string, string>) => {
@@ -180,9 +184,10 @@ describe('halaman peran', () => {
     expect(html).toContain('Sekretaris · Pusat')
     expect(html).toContain('Gembala · Cabang lain')
     expect(html).toContain('Belum memegang peran')
-    expect(html).toContain('Cabut Sekretaris dari Budi')
-    expect(html).toContain('Beri peran kepada Cici')
-    expect(html).toContain('cici · Nonaktif')
+    expect(html).toContain('href="/admin/peran/u2"')
+    expect(html).toContain('Atur peran')
+    expect(html).toContain('cici')
+    expect(html).toContain('Nonaktif')
     expect(html).toContain('Akun pengurus')
   })
   it('pesan ok dan galat; kode galat asing → pesan isian', async () => {
@@ -190,5 +195,39 @@ describe('halaman peran', () => {
     expect(await page({ ok: 'aneh' })).not.toContain('role="status"')
     expect(await page({ galat: 'terakhir' })).toContain('Admin Gereja terakhir')
     expect(await page({ galat: 'aneh' })).toContain('belum valid')
+  })
+})
+
+describe('halaman atur peran satu akun', () => {
+  const detail = async (userId = 'u2', sp = {}) =>
+    renderToStaticMarkup(
+      await AturPeran({ params: Promise.resolve({ userId }), searchParams: Promise.resolve(sp) }),
+    )
+  it('masuk dulu; hanya Admin Gereja; akun asing → 404', async () => {
+    h.getSession.mockResolvedValue(null)
+    await expect(detail()).rejects.toThrow('REDIRECT:/admin/masuk')
+    h.getSession.mockResolvedValue({ user: { id: 'u1' } })
+    h.getGrants.mockResolvedValue([{ role: 'secretary', branchId: B1 }])
+    expect(await detail()).toContain('hanya untuk Admin Gereja')
+    h.getGrants.mockResolvedValue([{ role: 'church_admin', branchId: null }])
+    await expect(detail('tidak-ada')).rejects.toThrow('NOT_FOUND')
+  })
+  it('menampilkan peran, tombol cabut, dan formulir beri peran', async () => {
+    const html = await detail('u2', { ok: 'diberi' })
+    expect(html).toContain('Peran: Budi')
+    expect(html).toContain('Sekretaris')
+    expect(html).toContain('Cabang lain')
+    expect(html).toContain('Cabut Sekretaris dari Budi')
+    expect(html).toContain('Beri peran kepada Budi')
+    expect(html).toContain('form-grid')
+    expect(html).toContain('Peran diberikan')
+    expect(await detail('u1', { galat: 'diri' })).toContain('(Anda)')
+    expect(await detail('u3', { galat: 'aneh' })).toContain('Belum memegang peran')
+  })
+  it('aksi kembali ke halaman akun yang sama', async () => {
+    await expect(grantRoleAction(form(sek))).rejects.toThrow('REDIRECT:/admin/peran/u2?ok=diberi')
+    await expect(grantRoleAction(form({ role: 'secretary' }))).rejects.toThrow(
+      'REDIRECT:/admin/peran?galat=isian',
+    )
   })
 })

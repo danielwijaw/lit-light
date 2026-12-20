@@ -3,7 +3,7 @@ import { Suspense } from 'react'
 import { Ajukan } from '@/components/AjukanContent'
 import { PageSkeleton } from '@/components/Skeleton'
 
-export const metadata: Metadata = { title: 'Ajukan pelayanan — Lit Light' }
+export const metadata: Metadata = { title: 'Ajukan pelayanan' }
 
 type P = { searchParams: Promise<{ jenis?: string; galat?: string }> }
 

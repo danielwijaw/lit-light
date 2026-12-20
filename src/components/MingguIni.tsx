@@ -2,6 +2,8 @@ import Link from 'next/link'
 import { Dengarkan } from './Dengarkan'
 import { PublicFooter } from './PublicFooter'
 import { PublicHeader } from './PublicHeader'
+import { BTN_SECONDARY } from './ui'
+import type { BranchDetail } from '@/lib/data/branches'
 import type { MenuItem } from '@/lib/data/pages'
 import { dayLabelShort } from '@/lib/home/agenda'
 import { boardSongs, HARI, mapsLink, sundayShort, timeGlyphs } from '@/lib/home/format'
@@ -74,7 +76,7 @@ export function MingguIni(props: {
   } | null
   birthdays?: string[]
   komselCount?: number
-  branches?: string[]
+  branches?: BranchDetail[]
   /** Hanya untuk pratinjau pengurus (memperlihatkan nama yang akan tampil publik); beranda sendiri tidak memuatnya. */
   roster?: { roleName: string; names: string[] }[]
   highlight?: Highlight
@@ -334,17 +336,21 @@ export function MingguIni(props: {
               </Link>
             </div>
           )}
-          <div className="flex justify-between gap-[0.6667rem] text-px16">
-            <Link
-              href="/pertama-kali"
-              className="inline-flex min-h-[48px] items-center font-semibold text-primary"
-            >
-              Ingin ikut melayani
-            </Link>
-            <Link
-              href="/doa"
-              className="inline-flex min-h-[48px] items-center font-semibold text-primary"
-            >
+          <div className="grid grid-cols-2 gap-[0.6667rem]">
+            {church.officeWa ? (
+              <a
+                href={`https://wa.me/${church.officeWa}?text=${encodeURIComponent('Halo, saya ingin ikut melayani.')}`}
+                rel="noopener noreferrer"
+                className={BTN_SECONDARY}
+              >
+                Ingin ikut melayani
+              </a>
+            ) : (
+              <Link href="/ajukan" className={BTN_SECONDARY}>
+                Ingin ikut melayani
+              </Link>
+            )}
+            <Link href="/doa" className={BTN_SECONDARY}>
               Minta didoakan
             </Link>
           </div>

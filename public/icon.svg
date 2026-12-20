@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="t">
+  <title id="t">Lit Light</title>
+  <rect width="128" height="128" rx="30" fill="#FBF7F0"/>
+  <!-- glow -->
+  <circle cx="80" cy="46" r="30" fill="#E8A33D" opacity="0.14"/>
+  <!-- flame -->
+  <path d="M80 18c7 11 15 18 12 30-2 8-8 12-12 12s-10-4-12-12c-3-12 5-19 12-30z" fill="#E8A33D"/>
+  <path d="M80 34c4 6 7 10 5 16-1 4-3 6-5 6s-4-2-5-6c-2-6 1-10 5-16z" fill="#F7D48A"/>
+  <!-- wick -->
+  <path d="M80 60v6" stroke="#5B3A22" stroke-width="3" stroke-linecap="round"/>
+  <!-- lamp (pelita) -->
+  <path d="M22 70c6 22 22 32 42 32s30-8 36-20l10-14H70c-4 0-6 2-6 2H22z" fill="#8A5A36"/>
+  <path d="M22 70h42s2-2 6-2h40" fill="none" stroke="#5B3A22" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M38 84c6 6 14 8 24 8" fill="none" stroke="#C79466" stroke-width="3" stroke-linecap="round"/>
+  <!-- base -->
+  <path d="M48 106h32" stroke="#5B3A22" stroke-width="5" stroke-linecap="round"/>
+</svg>

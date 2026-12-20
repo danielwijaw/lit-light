@@ -1,3 +1,6 @@
+import { ROW_BTN, ROW_BTN_DANGER, DANGER_BTN } from '@/components/admin/FormParts'
+import { BTN_PRIMARY, LINK_INLINE } from '@/components/ui'
+import { AdminPage, NoAccess, Notice, Panel } from '@/components/admin/AdminPage'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { managedBranchId } from '@/lib/auth/branch'
@@ -52,7 +55,6 @@ const OK: Record<string, string> = {
   setuju: 'Usulan disetujui dan sudah berlaku.',
   tolak: 'Usulan ditolak.',
 }
-const field = 'min-h-12 rounded-xl border border-primary/40 bg-card px-3'
 
 export default async function PublikKeuangan({
   searchParams,
@@ -68,10 +70,9 @@ export default async function PublikKeuangan({
   const canApprove = !!branchId && can(user, 'giving.approve', branchId)
   if (!branchId || !(canEdit || canPublish || canApprove)) {
     return (
-      <main className="mx-auto max-w-2xl px-6 py-16">
-        <h1 className="text-2xl font-semibold text-primary">Keuangan &amp; persembahan</h1>
-        <p>Peran Anda belum diizinkan mengelola halaman ini.</p>
-      </main>
+      <NoAccess title="Keuangan & persembahan">
+        Peran Anda belum diizinkan mengelola halaman ini.
+      </NoAccess>
     )
   }
   const q = await searchParams
@@ -87,42 +88,29 @@ export default async function PublikKeuangan({
   const published = new Set(summaries.map((s) => s.period))
 
   return (
-    <main className="mx-auto flex max-w-2xl flex-col gap-6 px-6 py-12">
-      <h1 className="text-2xl font-semibold text-primary">Keuangan &amp; persembahan</h1>
-      <p>
-        Halaman publik{' '}
-        <Link className="underline" href="/keuangan">
-          /keuangan
-        </Link>{' '}
-        hanya menampilkan ringkasan yang Anda terbitkan dan cara memberi. Tidak ada data per orang,
-        dan tidak pernah tampil di beranda.
-      </p>
-      <Link className="underline" href="/admin/keuangan">
-        ← Kembali ke Keuangan
-      </Link>
-      {q.galat && (
-        <p role="alert" className="rounded-xl bg-red-100 p-4 text-red-900">
-          {GALAT[q.galat] ?? 'Terjadi kesalahan.'}
-        </p>
-      )}
-      {q.ok && OK[q.ok] && (
-        <p role="status" className="rounded-xl bg-accent/20 p-4">
-          {OK[q.ok]}
-        </p>
-      )}
+    <AdminPage
+      title="Keuangan & persembahan"
+      back={{ href: '/admin/keuangan', label: 'Keuangan' }}
+      description={
+        <>
+          Halaman publik{' '}
+          <Link className={LINK_INLINE} href="/keuangan">
+            /keuangan
+          </Link>{' '}
+          hanya menampilkan ringkasan yang Anda terbitkan dan cara memberi. Tidak ada data per
+          orang, dan tidak pernah tampil di beranda.
+        </>
+      }
+    >
+      {q.galat && <Notice kind="error">{GALAT[q.galat] ?? 'Terjadi kesalahan.'}</Notice>}
+      {q.ok && OK[q.ok] && <Notice kind="ok">{OK[q.ok]}</Notice>}
 
       {canApprove && (pending.length > 0 || pendingQris.length > 0) && (
-        <section
-          aria-labelledby="menunggu"
-          className="flex flex-col gap-3 rounded-2xl bg-accent/20 p-5"
-        >
-          <h2 id="menunggu" className="text-xl font-semibold text-primary">
-            Usulan rekening menunggu persetujuan
-          </h2>
+        <Panel id="menunggu" title="Usulan rekening menunggu persetujuan">
           <p>Periksa nomor dan nama penerimanya dengan teliti sebelum menyetujui.</p>
           <ul className="flex flex-col gap-3">
             {pending.map((p) => (
-              <li key={p.id} className="rounded-xl bg-card p-3">
+              <li key={p.id} className="rounded-xl border border-line bg-card p-4">
                 <p className="font-semibold">
                   {p.action === 'add'
                     ? 'Tambah rekening'
@@ -146,20 +134,10 @@ export default async function PublikKeuangan({
                 ) : (
                   <form action={decideChannelAction} className="mt-2 flex gap-3">
                     <input type="hidden" name="id" value={p.id} />
-                    <button
-                      name="keputusan"
-                      value="setuju"
-                      type="submit"
-                      className="min-h-12 rounded-xl bg-primary px-6 text-on-primary"
-                    >
+                    <button name="keputusan" value="setuju" type="submit" className={BTN_PRIMARY}>
                       Setujui
                     </button>
-                    <button
-                      name="keputusan"
-                      value="tolak"
-                      type="submit"
-                      className="min-h-12 rounded-xl border border-primary px-6"
-                    >
+                    <button name="keputusan" value="tolak" type="submit" className={DANGER_BTN}>
                       Tolak
                     </button>
                   </form>
@@ -169,7 +147,7 @@ export default async function PublikKeuangan({
           </ul>
           <ul className="flex flex-col gap-3">
             {pendingQris.map((p) => (
-              <li key={p.id} className="rounded-xl bg-card p-3">
+              <li key={p.id} className="rounded-xl border border-line bg-card p-4">
                 <p className="font-semibold">
                   {p.action === 'set' ? 'Pasang/ganti QRIS' : 'Hapus QRIS'}
                 </p>
@@ -190,20 +168,10 @@ export default async function PublikKeuangan({
                 ) : (
                   <form action={decideQrisAction} className="mt-2 flex gap-3">
                     <input type="hidden" name="id" value={p.id} />
-                    <button
-                      name="keputusan"
-                      value="setuju"
-                      type="submit"
-                      className="min-h-12 rounded-xl bg-primary px-6 text-on-primary"
-                    >
+                    <button name="keputusan" value="setuju" type="submit" className={BTN_PRIMARY}>
                       Setujui
                     </button>
-                    <button
-                      name="keputusan"
-                      value="tolak"
-                      type="submit"
-                      className="min-h-12 rounded-xl border border-primary px-6"
-                    >
+                    <button name="keputusan" value="tolak" type="submit" className={DANGER_BTN}>
                       Tolak
                     </button>
                   </form>
@@ -211,222 +179,196 @@ export default async function PublikKeuangan({
               </li>
             ))}
           </ul>
-        </section>
+        </Panel>
       )}
 
-      {canEdit && (
-        <section aria-labelledby="tampil" className="flex flex-col gap-3 rounded-2xl bg-card p-5">
-          <h2 id="tampil" className="text-xl font-semibold text-primary">
-            Tampilan halaman
-          </h2>
-          <form action={setVisibilityAction} className="flex flex-col gap-2">
-            {VISIBILITIES.map((v) => (
-              <label key={v} className="flex min-h-12 items-center gap-3">
-                <input type="radio" name="visibility" value={v} defaultChecked={visibility === v} />
-                <span>{VISIBILITY_LABELS[v]}</span>
-              </label>
-            ))}
-            <button
-              type="submit"
-              className="min-h-12 self-start rounded-xl bg-primary px-6 text-on-primary"
-            >
-              Simpan
-            </button>
-          </form>
-        </section>
-      )}
-
-      {canEdit && (
-        <section aria-labelledby="rekening" className="flex flex-col gap-3 rounded-2xl bg-card p-5">
-          <h2 id="rekening" className="text-xl font-semibold text-primary">
-            Rekening persembahan
-          </h2>
-          <p>Perubahan rekening harus disetujui admin lain sebelum tampil.</p>
-          {channels.length === 0 ? (
-            <p>Belum ada rekening.</p>
-          ) : (
-            <ul className="flex flex-col gap-3">
-              {channels.map((c) => (
-                <li key={c.id} className="rounded-xl border border-primary/20 p-3">
-                  <p>
-                    {c.bank} {c.number} a.n. {c.holder}
-                    {c.note ? ` (${c.note})` : ''}
-                  </p>
-                  <form action={proposeChannelAction} className="mt-2 flex flex-wrap gap-2">
-                    <input type="hidden" name="id" value={c.id} />
-                    <input type="hidden" name="aksi" value="remove" />
-                    <button type="submit" className="min-h-12 px-3 text-red-800 underline">
-                      Usulkan hapus
-                    </button>
-                  </form>
-                  <details>
-                    <summary className="min-h-12 cursor-pointer py-3 underline">
-                      Usulkan ganti
-                    </summary>
-                    <ChannelForm action="replace" id={c.id} />
-                  </details>
-                </li>
-              ))}
-            </ul>
-          )}
-          <details>
-            <summary className="min-h-12 cursor-pointer py-3 underline">
-              Usulkan rekening baru
-            </summary>
-            <ChannelForm action="add" />
-          </details>
-        </section>
-      )}
-
-      {canEdit && (
-        <section aria-labelledby="qris" className="flex flex-col gap-3 rounded-2xl bg-card p-5">
-          <h2 id="qris" className="text-xl font-semibold text-primary">
-            QRIS
-          </h2>
-          <p>
-            {qris
-              ? `Terpasang: ${qris.merchant}${qris.city ? `, ${qris.city}` : ''} · NMID ${qris.nmid}.`
-              : 'Belum ada QRIS.'}{' '}
-            Pindai QRIS statis gereja dengan aplikasi pemindai apa pun, lalu tempel teks hasilnya di
-            bawah. Perubahan harus disetujui admin lain.
-          </p>
-          <form action={proposeQrisAction} className="flex flex-col gap-2">
-            <label className="flex flex-col gap-1">
-              <span className="text-sm">Teks isi QRIS (dimulai 000201…)</span>
-              <textarea
-                name="payload"
-                rows={4}
-                required
-                maxLength={600}
-                className={`${field} py-2 font-mono text-sm`}
-              />
-            </label>
-            <button
-              type="submit"
-              className="min-h-12 self-start rounded-xl bg-primary px-6 text-on-primary"
-            >
-              Ajukan QRIS
-            </button>
-          </form>
-          {qris && (
-            <form action={proposeQrisAction}>
-              <input type="hidden" name="aksi" value="remove" />
-              <button type="submit" className="min-h-12 px-3 text-red-800 underline">
-                Usulkan hapus QRIS
-              </button>
-            </form>
-          )}
-        </section>
-      )}
-
-      {canPublish && (
-        <section aria-labelledby="terbit" className="flex flex-col gap-3 rounded-2xl bg-card p-5">
-          <h2 id="terbit" className="text-xl font-semibold text-primary">
-            Ringkasan bulanan
-          </h2>
-          <p>
-            Hanya bulan yang sudah ditutup bukunya. Yang tampil: total masuk/keluar per kategori dan
-            cerita Anda.
-          </p>
-          {closed.length === 0 ? (
-            <p>Belum ada bulan yang ditutup.</p>
-          ) : (
-            <form action={publishSummaryAction} className="flex flex-col gap-3">
-              <label className="flex flex-col gap-1">
-                <span className="text-sm">Bulan</span>
-                <select name="bulan" className={field}>
-                  {[...closed].reverse().map((m) => (
-                    <option key={m} value={m}>
-                      {monthLabel(m)}
-                      {published.has(m) ? ' (sudah terbit, akan diganti)' : ''}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="flex flex-col gap-1">
-                <span className="text-sm">
-                  Cerita pemakaian (1–3 baris, tanpa nama penerima bantuan)
-                </span>
-                <textarea name="stories" rows={3} maxLength={1200} className={`${field} py-2`} />
-              </label>
-              <fieldset className="flex flex-col gap-3 rounded-xl border border-line p-3">
-                <legend className="px-1 text-sm">Foto pemakaian (opsional)</legend>
-                <label className="flex flex-col gap-1">
-                  <span className="text-sm">Pilih foto (JPEG, PNG, atau WebP, maksimal 5 MB)</span>
+      <div className="grid items-start gap-6 xl:grid-cols-2">
+        {canEdit && (
+          <Panel id="tampil" title="Tampilan halaman">
+            <form action={setVisibilityAction} className="flex flex-col gap-1">
+              {VISIBILITIES.map((v) => (
+                <label key={v} className="flex min-h-12 items-center gap-3">
                   <input
-                    type="file"
-                    name="photoFile"
-                    accept="image/jpeg,image/png,image/webp"
-                    className={`${field} py-2`}
+                    type="radio"
+                    name="visibility"
+                    value={v}
+                    defaultChecked={visibility === v}
                   />
+                  <span>{VISIBILITY_LABELS[v]}</span>
                 </label>
-                <label className="flex flex-col gap-1">
-                  <span className="text-sm">Deskripsi foto (wajib bila memilih foto)</span>
-                  <input name="photoAlt" maxLength={160} className={field} />
-                </label>
-                <label className="flex min-h-12 items-center gap-3">
-                  <input type="checkbox" name="photoRemove" className="size-6" />
-                  Buang foto bulan ini
-                </label>
-                <p className="text-sm text-muted">
-                  Tanpa memilih foto, foto bulan itu (bila sudah ada) tetap dipakai. Foto tampil
-                  publik: jangan tampilkan wajah atau identitas penerima bantuan.
-                </p>
-              </fieldset>
-              <button
-                type="submit"
-                className="min-h-12 self-start rounded-xl bg-primary px-6 text-on-primary"
-              >
-                Terbitkan
+              ))}
+              <button type="submit" className={`${BTN_PRIMARY} self-start`}>
+                Simpan
               </button>
             </form>
-          )}
-          {summaries.length > 0 && (
-            <ul>
-              {summaries.map((s) => (
-                <li key={s.period} className="flex items-center justify-between">
-                  <span>{monthLabel(s.period)}</span>
-                  <form action={unpublishSummaryAction}>
-                    <input type="hidden" name="bulan" value={s.period} />
-                    <button type="submit" className="min-h-12 px-3 underline">
-                      Tarik kembali
-                    </button>
-                  </form>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      )}
-    </main>
+          </Panel>
+        )}
+
+        {canEdit && (
+          <Panel id="rekening" title="Rekening persembahan">
+            <p>Perubahan rekening harus disetujui admin lain sebelum tampil.</p>
+            {channels.length === 0 ? (
+              <p>Belum ada rekening.</p>
+            ) : (
+              <ul className="flex flex-col divide-y divide-line">
+                {channels.map((c) => (
+                  <li key={c.id} className="py-3 first:pt-0 last:pb-0">
+                    <p>
+                      {c.bank} {c.number} a.n. {c.holder}
+                      {c.note ? ` (${c.note})` : ''}
+                    </p>
+                    <form action={proposeChannelAction} className="mt-2 flex flex-wrap gap-2">
+                      <input type="hidden" name="id" value={c.id} />
+                      <input type="hidden" name="aksi" value="remove" />
+                      <button type="submit" className={ROW_BTN_DANGER}>
+                        Usulkan hapus
+                      </button>
+                    </form>
+                    <details>
+                      <summary className="min-h-12 cursor-pointer py-3 font-semibold text-primary underline underline-offset-4">
+                        Usulkan ganti
+                      </summary>
+                      <ChannelForm action="replace" id={c.id} />
+                    </details>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <details>
+              <summary className="min-h-12 cursor-pointer py-3 font-semibold text-primary underline underline-offset-4">
+                Usulkan rekening baru
+              </summary>
+              <ChannelForm action="add" />
+            </details>
+          </Panel>
+        )}
+
+        {canEdit && (
+          <Panel id="qris" title="QRIS">
+            <p>
+              {qris
+                ? `Terpasang: ${qris.merchant}${qris.city ? `, ${qris.city}` : ''} · NMID ${qris.nmid}.`
+                : 'Belum ada QRIS.'}{' '}
+              Pindai QRIS statis gereja dengan aplikasi pemindai apa pun, lalu tempel teks hasilnya
+              di bawah. Perubahan harus disetujui admin lain.
+            </p>
+            <form action={proposeQrisAction} className="form-grid">
+              <label className="flex flex-col gap-1">
+                <span className="text-sm">Teks isi QRIS (dimulai 000201…)</span>
+                <textarea name="payload" rows={4} required maxLength={600} />
+              </label>
+              <button type="submit" className={`${BTN_PRIMARY} self-start`}>
+                Ajukan QRIS
+              </button>
+            </form>
+            {qris && (
+              <form action={proposeQrisAction}>
+                <input type="hidden" name="aksi" value="remove" />
+                <button type="submit" className={ROW_BTN_DANGER}>
+                  Usulkan hapus QRIS
+                </button>
+              </form>
+            )}
+          </Panel>
+        )}
+
+        {canPublish && (
+          <Panel id="terbit" title="Ringkasan bulanan">
+            <p>
+              Hanya bulan yang sudah ditutup bukunya. Yang tampil: total masuk/keluar per kategori
+              dan cerita Anda.
+            </p>
+            {closed.length === 0 ? (
+              <p>Belum ada bulan yang ditutup.</p>
+            ) : (
+              <form action={publishSummaryAction} className="form-grid">
+                <label className="flex flex-col gap-1">
+                  <span className="text-sm">Bulan</span>
+                  <select name="bulan">
+                    {[...closed].reverse().map((m) => (
+                      <option key={m} value={m}>
+                        {monthLabel(m)}
+                        {published.has(m) ? ' (sudah terbit, akan diganti)' : ''}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="flex flex-col gap-1">
+                  <span className="text-sm">
+                    Cerita pemakaian (1–3 baris, tanpa nama penerima bantuan)
+                  </span>
+                  <textarea name="stories" rows={3} maxLength={1200} />
+                </label>
+                <fieldset className="form-grid rounded-xl border border-line p-3">
+                  <legend className="px-1 text-sm">Foto pemakaian (opsional)</legend>
+                  <label className="flex flex-col gap-1">
+                    <span className="text-sm">
+                      Pilih foto (JPEG, PNG, atau WebP, maksimal 5 MB)
+                    </span>
+                    <input type="file" name="photoFile" accept="image/jpeg,image/png,image/webp" />
+                  </label>
+                  <label className="flex flex-col gap-1">
+                    <span className="text-sm">Deskripsi foto (wajib bila memilih foto)</span>
+                    <input name="photoAlt" maxLength={160} />
+                  </label>
+                  <label className="flex min-h-12 items-center gap-3">
+                    <input type="checkbox" name="photoRemove" className="size-6" />
+                    Buang foto bulan ini
+                  </label>
+                  <p className="text-sm text-muted">
+                    Tanpa memilih foto, foto bulan itu (bila sudah ada) tetap dipakai. Foto tampil
+                    publik: jangan tampilkan wajah atau identitas penerima bantuan.
+                  </p>
+                </fieldset>
+                <button type="submit" className={`${BTN_PRIMARY} self-start`}>
+                  Terbitkan
+                </button>
+              </form>
+            )}
+            {summaries.length > 0 && (
+              <ul>
+                {summaries.map((s) => (
+                  <li key={s.period} className="flex items-center justify-between">
+                    <span>{monthLabel(s.period)}</span>
+                    <form action={unpublishSummaryAction}>
+                      <input type="hidden" name="bulan" value={s.period} />
+                      <button type="submit" className={ROW_BTN}>
+                        Tarik kembali
+                      </button>
+                    </form>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
+        )}
+      </div>
+    </AdminPage>
   )
 }
 
 function ChannelForm({ action, id }: { action: 'add' | 'replace'; id?: string }) {
   return (
-    <form action={proposeChannelAction} className="mt-2 flex flex-col gap-2">
+    <form action={proposeChannelAction} className="form-grid mt-2">
       <input type="hidden" name="aksi" value={action} />
       {id && <input type="hidden" name="id" value={id} />}
       <label className="flex flex-col gap-1">
         <span className="text-sm">Bank</span>
-        <input name="bank" required maxLength={40} className={field} />
+        <input name="bank" required maxLength={40} />
       </label>
       <label className="flex flex-col gap-1">
         <span className="text-sm">Nomor rekening</span>
-        <input name="number" required inputMode="numeric" maxLength={30} className={field} />
+        <input name="number" required inputMode="numeric" maxLength={30} />
       </label>
       <label className="flex flex-col gap-1">
         <span className="text-sm">Atas nama</span>
-        <input name="holder" required maxLength={80} className={field} />
+        <input name="holder" required maxLength={80} />
       </label>
       <label className="flex flex-col gap-1">
         <span className="text-sm">Catatan (opsional)</span>
-        <input name="note" maxLength={120} className={field} />
+        <input name="note" maxLength={120} />
       </label>
-      <button
-        type="submit"
-        className="min-h-12 self-start rounded-xl bg-primary px-6 text-on-primary"
-      >
+      <button type="submit" className={`${BTN_PRIMARY} self-start`}>
         Ajukan
       </button>
     </form>

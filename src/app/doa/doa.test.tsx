@@ -5,8 +5,10 @@ const createPrayer = vi.fn()
 const getPrimaryBranchId = vi.fn()
 vi.mock('@/lib/data/prayer', () => ({ createPrayer: (...a: unknown[]) => createPrayer(...a) }))
 vi.mock('@/lib/data/weeks', () => ({ getPrimaryBranchId: () => getPrimaryBranchId() }))
-vi.mock('@/lib/data/church', () => ({ getChurchProfile: async () => ({ name: 'Gereja Uji' }) }))
 vi.mock('next/server', () => ({ connection: vi.fn(async () => {}) }))
+vi.mock('@/lib/data/site', async () => ({
+  getSiteChrome: async () => (await import('../../../tests/helpers/site')).fakeSite,
+}))
 vi.mock('next/navigation', () => ({
   redirect: (url: string) => {
     throw new Error(`REDIRECT:${url}`)
@@ -52,7 +54,7 @@ describe('submitPrayerAction', () => {
 describe('halaman /doa', () => {
   it('formulir: pokok doa, persetujuan, izin warta; pesan galat', async () => {
     const html = renderToStaticMarkup(await MintaDidoakanContent({ terima: false, galat: 'ramai' }))
-    expect(html).toContain('Gereja Uji')
+    expect(html).toContain('Kembali ke </span>Minta didoakan') // header alur: tombol kembali
     expect(html).toContain('name="body"')
     expect(html).toContain('name="shareInBulletin"')
     expect(html).toContain('name="consent"')

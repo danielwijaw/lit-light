@@ -67,11 +67,11 @@ describe('halaman ganti sandi', () => {
     h.getRawSession.mockResolvedValue({ user: { id: 'u1', mustChangePassword: true } })
     const forced = renderToStaticMarkup(await GantiSandiPage())
     expect(forced).toContain('masih sementara')
-    expect(forced).not.toContain('Kembali ke keamanan akun')
+    expect(forced).not.toContain('Keamanan akun')
     h.getRawSession.mockResolvedValue({ user: { id: 'u1' } })
     const voluntary = renderToStaticMarkup(await GantiSandiPage())
     expect(voluntary).toContain('perangkat lain')
-    expect(voluntary).toContain('Kembali ke keamanan akun')
+    expect(voluntary).toContain('href="/admin/keamanan"')
   })
 })
 

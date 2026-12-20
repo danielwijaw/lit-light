@@ -10,6 +10,7 @@ const sv = {
   setRequestStatus: vi.fn(),
   saveRequestNotes: vi.fn(),
   listTypes: vi.fn(),
+  getType: vi.fn(),
   createType: vi.fn(),
   updateType: vi.fn(),
   setTypeActive: vi.fn(),
@@ -29,6 +30,7 @@ vi.mock('@/lib/data/services', () => ({
   setRequestStatus: (...a: unknown[]) => sv.setRequestStatus(...a),
   saveRequestNotes: (...a: unknown[]) => sv.saveRequestNotes(...a),
   listTypes: (...a: unknown[]) => sv.listTypes(...a),
+  getType: (...a: unknown[]) => sv.getType(...a),
   createType: (...a: unknown[]) => sv.createType(...a),
   updateType: (...a: unknown[]) => sv.updateType(...a),
   setTypeActive: (...a: unknown[]) => sv.setTypeActive(...a),
@@ -53,6 +55,9 @@ vi.mock('next/navigation', () => ({
   redirect: (url: string) => {
     throw new Error(`REDIRECT:${url}`)
   },
+  notFound: () => {
+    throw new Error('NOT_FOUND')
+  },
 }))
 
 import { ForbiddenError } from '@/lib/auth/authorize'
@@ -64,6 +69,8 @@ import {
   updateTypeAction,
 } from '../layanan/actions'
 import JenisLayanan from '../layanan/page'
+import LayananBaru from '../layanan/baru/page'
+import SuntingLayanan from '../layanan/[id]/page'
 import {
   addChildAction,
   linkRequestMemberAction,
@@ -373,9 +380,10 @@ describe('jenis layanan admin', () => {
     ])
     const html = await render({ galat: 'dipakai' })
     expect(html).toContain('Baptis')
-    expect(html).toContain('Sidi (nonaktif)')
+    expect(html).toContain('Nonaktif')
     expect(html).toContain('Nonaktifkan')
     expect(html).toContain('Aktifkan')
+    expect(html).toContain('href="/admin/layanan/baru"')
     expect(html).toContain('sudah punya pengajuan')
     expect(await render({ galat: 'x' })).toContain('Terjadi kesalahan')
     getSession.mockResolvedValue(null)
@@ -468,5 +476,48 @@ describe('anak dari pengajuan (D-73)', () => {
     child.childPreview.mockResolvedValue({ state: 'not_done' })
     sv.listRequests.mockResolvedValue([done({ memberId: null, child: null })])
     expect(await render()).not.toContain('Tambahkan ke family tree')
+  })
+})
+
+describe('/admin/layanan/baru dan /[id]', () => {
+  const TYPE = {
+    id: ID,
+    name: 'Baptis',
+    description: '',
+    leadDays: 7,
+    checklist: [],
+    questions: [],
+    kind: 'lainnya',
+    active: true,
+  }
+  const fresh = async (q = {}) =>
+    renderToStaticMarkup(await LayananBaru({ searchParams: Promise.resolve(q) }))
+  const edit = async (id = ID) =>
+    renderToStaticMarkup(
+      await SuntingLayanan({
+        params: Promise.resolve({ id }),
+        searchParams: Promise.resolve({ galat: 'ada' }),
+      }),
+    )
+  it('baru: formulir kosong; tanpa izin; tanpa sesi', async () => {
+    expect(await fresh({ galat: 'isian' })).toContain('Tambah jenis layanan')
+    getGrants.mockResolvedValue([])
+    expect(await fresh()).toContain('belum diizinkan')
+    getSession.mockResolvedValue(null)
+    await expect(fresh()).rejects.toThrow('REDIRECT:/admin/masuk')
+  })
+  it('sunting: terisi + hapus; 404; tanpa izin; galat simpan kembali ke halaman ini', async () => {
+    sv.getType.mockResolvedValue(TYPE)
+    const html = await edit()
+    expect(html).toContain('value="Baptis"')
+    expect(html).toContain('Hapus jenis layanan')
+    expect(html).toContain('sudah ada')
+    sv.getType.mockResolvedValue(null)
+    await expect(edit()).rejects.toThrow('NOT_FOUND')
+    await expect(edit('x')).rejects.toThrow('NOT_FOUND')
+    getGrants.mockResolvedValue([])
+    expect(await edit()).toContain('belum diizinkan')
+    getSession.mockResolvedValue(null)
+    await expect(edit()).rejects.toThrow('REDIRECT:/admin/masuk')
   })
 })

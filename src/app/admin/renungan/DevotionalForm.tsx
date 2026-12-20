@@ -1,3 +1,4 @@
+import { FormActions } from '@/components/admin/FormParts'
 import { inputClass } from '@/blocks/fields'
 import { type Devotional, IMAGE_ALT_MAX, STATUS_LABELS } from '@/lib/devotionals/schema'
 import { saveDevotionalAction } from './actions'
@@ -14,7 +15,7 @@ export function DevotionalForm({
 }) {
   const d = devotional
   return (
-    <form action={saveDevotionalAction} className="flex flex-col gap-4">
+    <form action={saveDevotionalAction} className="form-grid">
       {d && <input type="hidden" name="id" value={d.id} />}
       <label className="flex flex-col gap-1">
         <span className="font-semibold">Judul</span>
@@ -147,12 +148,7 @@ export function DevotionalForm({
         </label>
       )}
       {d && <input type="hidden" name="scope" value={d.branchId === null ? 'church' : 'branch'} />}
-      <button
-        type="submit"
-        className="min-h-12 self-start rounded-xl bg-primary px-8 text-on-primary"
-      >
-        {d ? 'Simpan perubahan' : 'Simpan renungan'}
-      </button>
+      <FormActions submit={d ? 'Simpan perubahan' : 'Simpan renungan'} cancel="/admin/renungan" />
     </form>
   )
 }

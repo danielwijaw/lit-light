@@ -2,7 +2,7 @@ import { Suspense } from 'react'
 import { KeuanganContent } from '@/components/KeuanganContent'
 import { PageSkeleton } from '@/components/Skeleton'
 
-export const metadata = { title: 'Keuangan & persembahan — Lit Light' }
+export const metadata = { title: 'Keuangan & persembahan' }
 
 export default function KeuanganPage({ searchParams }: { searchParams: Promise<{ t?: string }> }) {
   return (

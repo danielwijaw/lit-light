@@ -2,7 +2,7 @@ import { Suspense } from 'react'
 import { MintaDidoakanContent } from '@/components/MintaDidoakanContent'
 import { PageSkeleton } from '@/components/Skeleton'
 
-export const metadata = { title: 'Minta didoakan — Lit Light' }
+export const metadata = { title: 'Minta didoakan' }
 
 type Q = { terima?: string; galat?: string }
 

@@ -44,6 +44,7 @@ import { ForbiddenError } from '@/lib/auth/authorize'
 import { deleteAnnouncementAction, saveAnnouncementAction } from './actions'
 import SuntingPengumuman from './[id]/page'
 import KelolaPengumuman from './page'
+import BaruPengumuman from './baru/page'
 
 const ID = '11111111-1111-4111-8111-111111111111'
 const form = (o: Record<string, string>) => {
@@ -76,6 +77,8 @@ const dev = (o = {}) => ({
 })
 const list = async (q = {}) =>
   renderToStaticMarkup(await KelolaPengumuman({ searchParams: Promise.resolve(q) }))
+const fresh = async (q = {}) =>
+  renderToStaticMarkup(await BaruPengumuman({ searchParams: Promise.resolve(q) }))
 const edit = async (id = ID, q = {}) =>
   renderToStaticMarkup(
     await SuntingPengumuman({ params: Promise.resolve({ id }), searchParams: Promise.resolve(q) }),
@@ -121,7 +124,7 @@ describe('saveAnnouncementAction', () => {
   })
   it('dukacita terbit tanpa izin keluarga ditolak dengan pesan khusus; dengan izin lolos', async () => {
     await expect(saveAnnouncementAction(valid({ kind: 'dukacita' }))).rejects.toThrow(
-      '/admin/pengumuman?galat=izin_keluarga',
+      '/admin/pengumuman/baru?galat=izin_keluarga',
     )
     expect(data.createAnnouncement).not.toHaveBeenCalled()
     data.createAnnouncement.mockResolvedValue(ID)
@@ -157,7 +160,7 @@ describe('saveAnnouncementAction', () => {
   })
   it('isian tak sah, id tak sah, tanpa sesi, tanpa cabang', async () => {
     await expect(saveAnnouncementAction(valid({ title: '' }))).rejects.toThrow(
-      '/admin/pengumuman?galat=isian',
+      '/admin/pengumuman/baru?galat=isian',
     )
     await expect(saveAnnouncementAction(valid({ id: 'x' }))).rejects.toThrow('galat=isian')
     expect(data.createAnnouncement).not.toHaveBeenCalled()
@@ -256,9 +259,7 @@ describe('halaman admin pengumuman', () => {
     expect(html).toContain('href="/admin/pengumuman/a"')
     expect(html).toContain('Pengumuman disimpan.')
     expect(html).toContain('belum diizinkan')
-    expect(html).not.toContain('Seluruh gereja</option>')
-    getGrants.mockResolvedValue([{ role: 'church_admin', branchId: null }])
-    expect(await list()).toContain('Seluruh gereja</option>')
+    expect(html).toContain('href="/admin/pengumuman/baru"')
     data.listAnnouncements.mockResolvedValue([])
     expect(await list()).toContain('Belum ada pengumuman')
   })
@@ -273,7 +274,7 @@ describe('halaman admin pengumuman', () => {
     const html = await edit(ID, { galat: 'isian' })
     expect(html).toContain('value="Terisi"')
     expect(html).toContain('Hapus pengumuman')
-    expect(html).toContain('izin keluarga belum dicentang')
+    expect(html).toContain('Isian belum tepat')
     await expect(edit('x')).rejects.toThrow('NOT_FOUND')
     data.getAnnouncement.mockResolvedValue(dev({ branchId: 'b2' }))
     await expect(edit()).rejects.toThrow('NOT_FOUND')
@@ -282,5 +283,22 @@ describe('halaman admin pengumuman', () => {
     expect(await edit()).toContain('belum diizinkan')
     getSession.mockResolvedValue(null)
     await expect(edit()).rejects.toThrow('REDIRECT:/admin/masuk')
+  })
+})
+
+describe('halaman /baru pengumuman', () => {
+  it('formulir kosong dalam kerangka admin, pesan galat, tanpa izin, tanpa sesi', async () => {
+    const html = await fresh({ galat: 'izin' })
+    expect(html).toContain('Pengumuman baru')
+    expect(html).toContain('name="title"')
+    expect(html).toContain('href="/admin/pengumuman"')
+    expect(html).toContain('belum diizinkan')
+    expect(html).not.toContain('Seluruh gereja</option>')
+    getGrants.mockResolvedValue([{ role: 'church_admin', branchId: null }])
+    expect(await fresh()).toContain('Seluruh gereja</option>')
+    getGrants.mockResolvedValue([{ role: 'treasurer', branchId: 'b1' }])
+    expect(await fresh()).toContain('belum diizinkan')
+    getSession.mockResolvedValue(null)
+    await expect(fresh()).rejects.toThrow('REDIRECT:/admin/masuk')
   })
 })
