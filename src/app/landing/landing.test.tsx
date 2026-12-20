@@ -122,6 +122,7 @@ describe('mode landing: layout, robots, sitemap', () => {
     expect(robots().rules).toEqual({ userAgent: '*', allow: '/' })
     expect(robots().sitemap).toMatch(/sitemap\.xml$/)
     vi.stubEnv('LANDING_ONLY', 'false')
+    vi.stubEnv('USE_MOCK_DATA', 'false')
     const app = robots()
     expect((app.rules as { disallow: string[] }).disallow).toContain('/admin')
     vi.stubEnv('USE_MOCK_DATA', 'true')
