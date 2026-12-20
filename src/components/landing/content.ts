@@ -43,7 +43,7 @@ export const ROLES = [
   },
   {
     who: 'Bendahara',
-    body: 'Mengusulkan QRIS atau rekening, dan admin lain yang menyetujui: tidak ada satu orang yang bisa mengganti tujuan persembahan sendirian. Ringkasan publik hanya dari bulan yang sudah ditutup.',
+    body: 'Mengusulkan QRIS atau rekening, dan admin lain yang menyetujui: tidak ada satu orang yang bisa mengganti tujuan persembahan sendirian. Ringkasan keuangan baru tampil di publik setelah bendahara menerbitkannya, tanpa data per orang.',
   },
   {
     who: 'Pemuda multimedia',

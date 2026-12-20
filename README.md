@@ -47,7 +47,7 @@ Jemaat tidak perlu membuat akun. Pengurus yang mengelola, jemaat cukup membuka.
 
 ## Situs promo
 
-Satu deployment bisa hanya menampilkan landing page promo: set `LANDING_ONLY=true` saat **build dan jalan**. Semua rute lain (termasuk `/admin` dan `/api`) menjadi 404, dan tidak perlu database atau secret. Dengan `false` (bawaan), yang tampil adalah aplikasinya. Lihat [`docs/install.md`](docs/install.md) dan [`docs/landing.md`](docs/landing.md).
+Satu deployment bisa hanya menampilkan landing page promo: set `LANDING_ONLY=true` (sama saat build dan jalan); semua rute lain menjadi 404. Tidak perlu database, tetapi `next build` tetap butuh `BETTER_AUTH_SECRET` apa saja. Lihat [`docs/landing.md`](docs/landing.md) dan [`docs/install.md`](docs/install.md).
 
 ## Status
 

@@ -1,7 +1,7 @@
 # Landing page promo — Lit Light
 
 > Pemilik topik: halaman promo produk (bukan situs gereja): tujuan, audiens & persona, riset, susunan halaman, salin (copy), SEO, kinerja, mekanisme penukar `LANDING_ONLY`, fase kerja.
-> **Status (20 Des 2026): L0–L3 dikerjakan** (keputusan = D-83 di `progress.md` §1). Dokumen ini tetap memuat rencana dan alasannya; bagian "Realisasi" di bawah mencatat apa yang berbeda dari rencana. Yang masih **[USULAN]** belum dikerjakan (video, tangkapan layar otomatis, uji perangkat nyata).
+> **Status (20 Des 2026): L0–L2 selesai, L3 sebagian (Lighthouse belum diukur), L4 di tangan owner** (keputusan = D-83 di `progress.md` §1; v2 "Warta" menggantikan v1). Dokumen ini memuat rencana dan alasannya; §12a mencatat apa yang berbeda dari rencana. Belum dikerjakan: video, uji perangkat nyata, Lighthouse terukur.
 > Tidak mengulang isi: fitur → `spec.md`, token/gaya visual → `design.md`, privasi/keamanan → `security.md`, pasang → `install.md`.
 
 ## 1. Tujuan & ruang lingkup
@@ -49,20 +49,20 @@ Sebagian bersumber (laporan vendor/komunitas, bukan studi independen), sebagian 
 
 ## 3. Audiens & persona
 
-Satu insight kunci: **orang yang menemukan halaman ini jarang orang yang memutuskan.** Biasanya *pemuda multimedia / relawan IT* menemukan lewat Google/TikTok/GitHub, lalu harus **meyakinkan pendeta dan majelis**. Maka halaman melayani dua tugas: *meyakinkan penemu* dan *memudahkan penemu meyakinkan pemutus* (tombol "Kirim ke Pendeta" lewat WhatsApp, §5 bagian 11).
+Satu insight kunci: **orang yang menemukan halaman ini jarang orang yang memutuskan.** Biasanya *pemuda multimedia / relawan IT* menemukan lewat Google/TikTok/GitHub, lalu harus **meyakinkan pendeta dan majelis**. Maka halaman melayani dua tugas: *meyakinkan penemu* dan *memudahkan penemu meyakinkan pemutus* (tombol "Kirim ke Pendeta" lewat WhatsApp, §5 bagian 10).
 
 | Persona | Mau/cemas | Yang harus mereka temukan di halaman | Bagian |
 |---|---|---|---|
-| **Pendeta/Gembala** (pemutus) | Merawat jemaat; takut dicap "jualan", takut data jemaat bocor, tidak mau repot teknis | "Tidak ada penagihan, persembahan tidak ditonjolkan"; antrean tamu & permohonan doa; data aman & tanpa NIK; bahasa tenang, bukan jargon | 2, 7, 8 |
-| **Sekretaris/operator 50+** | Takut salah, takut rumit | "Isi sekali per minggu, 6 langkah, pratinjau HP", bahasa sehari-hari; video/gif wizard | 3, 4 |
-| **Pemuda multimedia / relawan IT** (penemu & pemasang) | Cepat, hasil bagus, tidak berat; bukti ini serius | Demo hidup, GitHub, MIT, tes, cara pasang ±30 menit, kartu ayat & story 9:16, mode tayang | 1, 3, 9, 10 |
-| **Bendahara** | Aman, tidak dituduh | Maker-checker QRIS/rekening, ringkasan hanya bulan tertutup, audit log | 7 |
-| **Majelis/sinode** | Satu standar banyak jemaat, laporan | Multi cabang, laporan gabungan, peran per cabang | 6 |
-| **Kontributor OSS** | Mudah dipelajari | Lisensi MIT, `CONTRIBUTING.md`, tes ≥90%, vibe-coding friendly | 10 |
-| **Jemaat yang jarang datang / "domba tersesat"** (tidak ke halaman ini, tapi ke *hasil*-nya) | Malu, takut dihakimi, tidak mau diwajibkan login atau memberi | Ditunjukkan lewat bagian "Yang jemaat lihat": halaman *Pertama kali datang?*, kartu tamu tanpa akun, jam ibadah dalam 15 dtk, tanpa tekanan, minta didoakan privat | 5 |
-| **Anak muda / Gen Z / anak gaul** (juga tidak ke halaman ini, atau mereka-lah penemunya) | Autentik, bisa dibagikan, ingin terlibat | Kartu ayat 9:16 & story warta, Bagikan WA, kartu OG; nada santai-sopan; bukan "aplikasi kuno" | 5 |
-| **Orang tua dengan anak** | Anak aman, ada kelas | Terlihat di mockup "Pertama kali" (info anak) | 5 |
-| **Skeptis ("sudah ada WA & Canva")** | Buat apa lagi? | Bagian masalah: 4 tempat mengetik ulang, sering tidak sinkron; Lit Light *melengkapi*, tidak melarang WA | 2 |
+| **Pendeta/Gembala** (pemutus) | Merawat jemaat; takut dicap "jualan", takut data jemaat bocor, tidak mau repot teknis | "Tidak ada penagihan, persembahan tidak ditonjolkan"; antrean tamu & permohonan doa; data aman & tanpa NIK; bahasa tenang, bukan jargon | 3, 4, 6 |
+| **Sekretaris/operator 50+** | Takut salah, takut rumit | "Isi sekali per minggu, 6 langkah, pratinjau HP", bahasa sehari-hari; video/gif wizard | 3, 5 |
+| **Pemuda multimedia / relawan IT** (penemu & pemasang) | Cepat, hasil bagus, tidak berat; bukti ini serius | Demo hidup, GitHub, MIT, tes, cara pasang ±30 menit, kartu ayat & story 9:16, mode tayang | 2, 5, 8 |
+| **Bendahara** | Aman, tidak dituduh | Maker-checker QRIS/rekening, ringkasan publik baru tampil setelah bendahara menerbitkannya, audit log | 5, 6 |
+| **Majelis/sinode** | Satu standar banyak jemaat, laporan | Multi cabang, laporan gabungan, peran per cabang | 5 |
+| **Kontributor OSS** | Mudah dipelajari | Lisensi MIT, `CONTRIBUTING.md`, tes ≥90%, vibe-coding friendly | 5, 8 |
+| **Jemaat yang jarang datang / "domba tersesat"** (tidak ke halaman ini, tapi ke *hasil*-nya) | Malu, takut dihakimi, tidak mau diwajibkan login atau memberi | Ditunjukkan lewat bagian "Yang jemaat lihat": halaman *Pertama kali datang?*, kartu tamu tanpa akun, jam ibadah dalam 15 dtk, tanpa tekanan, minta didoakan privat | 4 |
+| **Anak muda / Gen Z / anak gaul** (juga tidak ke halaman ini, atau mereka-lah penemunya) | Autentik, bisa dibagikan, ingin terlibat | Kartu ayat 9:16 & story warta, Bagikan WA, kartu OG; nada santai-sopan; bukan "aplikasi kuno" | 4 |
+| **Orang tua dengan anak** | Anak aman, ada kelas | Terlihat di mockup "Pertama kali" (info anak) | 4 |
+| **Skeptis ("sudah ada WA & Canva")** | Buat apa lagi? | Bagian masalah: 4 tempat mengetik ulang, sering tidak sinkron; Lit Light *melengkapi*, tidak melarang WA | 3 |
 
 Nada: hangat, sopan, tidak menggurui; tidak ada emoji dekoratif, tidak ada "ayo sekarang juga". Ayat dipakai **sekali**, kecil (identitas "garam dan terang"), bukan senjata pemasaran. Dukacita/persembahan tidak dijadikan bahan promo.
 
@@ -110,16 +110,16 @@ Nada: hangat, sopan, tidak menggurui; tidak ada emoji dekoratif, tidak ada "ayo 
 ## 7. Keluaran halaman: SEO, kinerja, aksesibilitas
 
 **SEO (target satu halaman + dukungan):**
-- `<title>` ≤60 huruf: *Lit Light — Aplikasi Gereja Gratis & Open Source untuk Gereja Kecil*. Deskripsi ≤155: janji + "gratis, MIT, bahasa Indonesia".
+- `<title>` ≤60 huruf: *Lit Light — Aplikasi Gereja Gratis dan Open Source untuk Gereja Kecil* (teks persis di `src/app/landing/page.tsx`; ≤80 huruf). Deskripsi ≤155: janji + "gratis, MIT, bahasa Indonesia".
 - Satu `h1`; hierarki heading logis; tautan internal berjangkar (`#cara-kerja`, dst.); `lang="id"`; canonical ke URL produksi; `og:*` + `twitter:card=summary_large_image`.
 - JSON-LD `SoftwareApplication` (`applicationCategory: BusinessApplication`, `offers.price: 0`, `license`, `inLanguage: id`) dan `Organization`/`WebSite`. FAQPage opsional, bernilai kecil (§2.5).
-- `sitemap.xml` + `robots.txt` (mode landing: izinkan `/`; mode aplikasi: tetap seperti sekarang, periksa dulu apakah sudah ada); ikon dan manifest sudah ada.
+- `sitemap.xml` + `robots.txt` (`src/app/{robots,sitemap}.ts`, sadar-mode). Mode landing: izinkan semua + sitemap berisi beranda. Mode aplikasi: robots menutup `/admin`, `/api/`, `/saya`, `/tautan`, `/ajukan/status` (perilaku baru untuk semua deployment gereja) dan sitemap kosong karena alamat situs gereja tak ditebak. Ikon dan manifest sudah ada.
 - Konten khas ID: "aplikasi gereja gratis", "website gereja gratis", "warta jemaat digital", "jadwal pelayanan gereja", "kartu tamu gereja", "sistem informasi gereja open source" — **hipotesis, validasi volume dulu** (§2.5). Hindari menjejalkan kata kunci; tulis untuk manusia.
 - Indeks: mode landing = `index, follow`. Mode aplikasi: `/landing` **404** supaya tidak ada dua halaman beranda yang bersaing.
 
-**Kinerja (anggaran):** LCP ≤2,0 dtk di 4G HP kelas menengah; INP ≤200 ms; CLS ≤0,05; JS klien seminimal mungkin (halaman = Server Component statis; JS hanya untuk menu HP, tab persona, dan tombol "Kirim ke Pendeta"; semuanya leaf `'use client'` kecil atau bahkan CSS/`<details>` bila bisa); gambar `next/image` WebP/AVIF dengan `width/height`, hero `priority`, sisanya lazy; font sudah self-host (`next/font`); tanpa pustaka animasi, tanpa skrip pihak ketiga.
+**Kinerja (anggaran):** LCP ≤2,0 dtk di 4G HP kelas menengah; INP ≤200 ms; CLS ≤0,05; nol JS klien (halaman = Server Component statis; dijaga tes "tanpa JS klien"); gambar `next/image` WebP/AVIF dengan `width/height`, hero `priority`, sisanya lazy; font sudah self-host (`next/font`); tanpa pustaka animasi, tanpa skrip pihak ketiga.
 
-**Aksesibilitas:** WCAG 2.2 AA, tes axe di e2e (pola yang sudah ada), tab persona memakai `role=tablist` yang benar atau cukup `<details>`, `prefers-reduced-motion` dihormati, huruf dasar 18px.
+**Aksesibilitas:** WCAG 2.2 AA, tes axe di e2e (pola yang sudah ada), `prefers-reduced-motion` dihormati, huruf dasar 18px.
 
 **Privasi:** halaman tidak mengumpulkan data; tidak ada cookie, tidak ada analitik pihak ketiga (§12 no. 9). Tombol "Kirim ke Pendeta" hanya membuka `wa.me` dengan teks tetap.
 
@@ -132,15 +132,15 @@ Nada: hangat, sopan, tidak menggurui; tidak ada emoji dekoratif, tidak ada "ayo 
 - Gratis: *"Tidak ada paket berbayar. Kodenya milik semua; datanya milik gerejamu."*
 - Kata yang dihindari: *revolusioner, platform, ekosistem, digitalisasi total, solusi terbaik, jangan lewatkan, sekarang juga.* Pakai: *warta, jemaat, pengurus, sekretariat, tamu, pelayanan*.
 
-## 9. Mekanisme penukar [USULAN — arsitektur]
+## 9. Mekanisme penukar (arsitektur; realisasi di §12a)
 
 **Perilaku:** `LANDING_ONLY=true` → `/` menampilkan landing; semua rute aplikasi (`/admin`, `/warta`, `/api/*`, dst.) **404**; kecuali aset (`/_next/*`, ikon, manifest, `robots`, `sitemap`, `opengraph-image`). `false`/tidak diisi → aplikasi persis seperti sekarang dan `/landing` 404.
 
 **Temuan di kode yang memengaruhi desain:**
 1. `src/app/layout.tsx` memanggil `getChurchTheme()`, `getChurchTextScale()`, `getSiteChrome()` (data gereja, bisa ke DB) dan memasang `PublicFooter`, `NavProgress`, `RegisterServiceWorker`. Mode landing di server **tanpa database** harus tetap hidup → layout harus **cabang** (`isLandingOnly()` → kerangka minimal tanpa data gereja, tanpa SW, tanpa footer gereja, tanpa bingkai `.site-frame`).
-2. `src/lib/env.ts` mewajibkan `BETTER_AUTH_SECRET` dan (bila bukan mock) `DATABASE_URL`. Mode landing harus melonggarkan keduanya (skema zod: bila `LANDING_ONLY`, secret/DB opsional). `NEXT_PUBLIC_APP_URL` tetap wajib (canonical, OG).
-3. `src/proxy.ts` kini hanya mencocokkan `/admin/*`. Tersedia rewrite dan 404 di proxy.
-4. Service worker (`public/sw.js`) sudah terdaftar di aplikasi; di domain landing **tidak boleh** terdaftar (tidak ada cache halaman gereja di domain promo). Bila domain landing pernah menjalankan mode aplikasi, SW lama bisa tertinggal → sertakan jalur `sw.js` yang mem-*unregister* diri di mode landing.
+2. `src/lib/env.ts` mewajibkan `BETTER_AUTH_SECRET` dan (bila bukan mock) `DATABASE_URL`. Realisasi: `LANDING_ONLY` sengaja tidak masuk skema zod dan `getEnv` tidak dipanggil di jalur landing, jadi saat jalan tak butuh secret/DB; tetapi `next build` tetap meng-prerender rute aplikasi sehingga `BETTER_AUTH_SECRET` (placeholder) perlu ada saat build. `NEXT_PUBLIC_APP_URL` dipakai untuk canonical, OG, dan sitemap.
+3. (Dulu) `src/proxy.ts` hanya mencocokkan `/admin/*`; kini mencocokkan semua jalur kecuali `_next/` dan daftar berkas statis eksplisit, dan jalur didekode dulu (`/%61dmin` = `/admin`).
+4. Service worker (`public/sw.js`) sudah terdaftar di aplikasi; di domain landing **tidak boleh** terdaftar (tidak ada cache halaman gereja di domain promo). Bila domain landing pernah menjalankan mode aplikasi, SW lama bisa tertinggal → dibatalkan: domain promo baru tidak punya SW lama, dan `sw.js` tidak didaftarkan di mode landing.
 5. Cron `/api/cron/harian` dan `vercel.json` ikut mati di mode landing (404), jadi **deployment landing tidak boleh memasang cron**; catat di `install.md`.
 6. Slug `landing` harus masuk daftar slug cadangan halaman tambahan (seperti `offline`, `pengumuman`).
 
@@ -148,25 +148,25 @@ Nada: hangat, sopan, tidak menggurui; tidak ada emoji dekoratif, tidak ada "ayo 
 
 | Opsi | Cara | Plus | Minus |
 |---|---|---|---|
-| **A (rekomendasi): proxy + rute internal `/landing`** | Satu file `src/app/landing/page.tsx`. `proxy.ts` diperluas: bila `LANDING_ONLY` → `rewrite('/' → '/landing')`, selain itu `rewrite → /404` (kecuali aset); bila tidak → `/landing` rewrite ke 404. Logika murni di `src/lib/landing.ts` (`isLandingOnly`, `resolveLandingRoute(path)`) | Ubah env cukup restart/deploy ulang, bisa dites unit murni + satu server e2e, tanpa memindahkan folder | Proxy kini mencocokkan hampir semua jalur (ongkos kecil); perlu penjaga agar jalur `/admin` tetap mendapat CSP bernonce yang sekarang |
+| **A (rekomendasi): proxy + rute internal `/landing`** | Satu file `src/app/landing/page.tsx`. `proxy.ts` diperluas: bila `LANDING_ONLY` → `rewrite('/' → '/landing')`, selain itu `rewrite → /404` (kecuali aset); bila tidak → `/landing` rewrite ke 404. Logika murni di `src/lib/landing/mode.ts` (`isLandingOnly`, `resolveLandingRoute(path)`) | Ubah env cukup restart/deploy ulang, bisa dites unit murni + satu server e2e, tanpa memindahkan folder | Proxy kini mencocokkan hampir semua jalur (ongkos kecil); perlu penjaga agar jalur `/admin` tetap mendapat CSP bernonce yang sekarang |
 | B: `next.config` `rewrites`/`redirects` kondisional | Env dibaca saat build | Nol ongkos runtime | Perlu build terpisah per mode; e2e dua mode = dua build; tidak bisa mem-404-kan semua jalur secara bersih |
 | C: route group `(landing)` + `(app)` dengan dua root layout | Idiom Next, layout bersih | Pemisahan terbersih | Memindahkan ±25 folder rute + semua tes/impor; diff raksasa untuk satu halaman (melanggar "perubahan sekecil mungkin") |
 
-Rekomendasi **A**: perubahan terkecil, bisa dites. Tes baru: unit (`landing.ts`, env), proxy (semua kombinasi jalur × flag), render halaman, **e2e proyek kedua** di Playwright (`LANDING_ONLY=true`, port lain: `/` tampil landing, `/admin`, `/warta`, `/api/cron/harian` = 404, a11y axe), plus tes anti-drift (slug `landing` cadangan, tidak ada skrip pihak ketiga di halaman). Cakupan ≥90% tetap.
+Rekomendasi **A**: perubahan terkecil, bisa dites. Tes baru: unit (`landing.ts`, env), proxy (semua kombinasi jalur × flag), render halaman, **e2e dengan `webServer` kedua** di Playwright (`LANDING_ONLY=true`, port lain: `/` tampil landing, `/admin`, `/warta`, `/api/cron/harian` = 404, a11y axe), plus tes anti-drift (slug `landing` cadangan, tidak ada skrip pihak ketiga di halaman). Cakupan ≥90% tetap.
 
 **Penamaan env:** `LANDING_ONLY` (server-only, bukan `NEXT_PUBLIC_*`, karena bukan data publik; `z.stringbool().default(false)`). Jangan memakai `USE_MOCK_DATA` untuk ini: artinya berbeda (demo aplikasi) dan kita tetap butuh demo hidup (§12 no. 3).
 
-**Topologi deploy yang menyertai (usulan):** tiga deployment dari repo yang sama: (1) **promo** `LANDING_ONLY=true` (domain utama); (2) **demo** `USE_MOCK_DATA=true`, `LANDING_ONLY=false` (subdomain `demo.`, data fiktif, direset tiap deploy; banner "ini demo"); (3) gereja nyata, `false` + Postgres. Demo wajib `noindex`.
+**Topologi deploy yang menyertai (usulan):** tiga deployment dari repo yang sama: (1) **promo** `LANDING_ONLY=true` (domain utama); (2) **demo** `USE_MOCK_DATA=true`, `LANDING_ONLY=false` (subdomain `demo.`, data fiktif, direset tiap deploy; banner "ini demo"); (3) gereja nyata, `false` + Postgres. Demo sebaiknya `noindex` (BELUM ada mekanismenya di kode; sementara atur header `X-Robots-Tag` di platform hosting).
 
-## 10. Fase kerja [USULAN] (tiap fase hijau `pnpm verify`, tes di perubahan yang sama)
+## 10. Fase kerja (tiap fase hijau `pnpm verify`, tes di perubahan yang sama)
 
 | Fase | Isi | Selesai bila |
 |---|---|---|
-| **L0** | Jawab §12, finalkan copy inti & domain, putuskan demo URL | Keputusan masuk `progress.md` §1 (D-83…) |
-| **L1** | Penukar: `lib/landing.ts`, env, proxy, layout bercabang, `/landing` kerangka kosong + 404 di mode app, sw unregister, slug cadangan, tes unit + proxy | Dua mode terbukti (unit + e2e proyek kedua) |
-| **L2** | Konten & visual: skrip tangkapan layar, 13 bagian, ilustrasi SVG, responsif 360–1440 px, gerak §4a | Dicek di peramban 390 px + 1440 px |
-| **L3** | SEO & kinerja: metadata, JSON-LD, OG, sitemap/robots, Lighthouse HP ≥95, axe bersih | Skor terukur dicatat di log |
-| **L4** | Penutup: sinkron docs (`install.md` topologi, `README.md` tautan, `spec`/`design` bila perlu), checklist rilis (domain, GitHub About, social preview) | Owner push + deploy (di luar agen) |
+| **L0** ✅ | Jawab §12, finalkan copy inti & domain, putuskan demo URL | Keputusan masuk `progress.md` §1 (D-83…) |
+| **L1** ✅ | Penukar: `lib/landing/mode.ts`, env, proxy, layout bercabang, `/landing` + 404 di mode app, slug cadangan, tes unit + proxy (sw-unregister dibatalkan) | Dua mode terbukti (unit + e2e proyek kedua) |
+| **L2** ✅ | Konten & visual v2 "Warta": skrip tangkapan layar, 11 bagian (§5), responsif 390–1440 px | Dicek di peramban 390 px + 1440 px |
+| **L3** ⏳ | SEO & kinerja: metadata, JSON-LD, OG, sitemap/robots, axe bersih ✅; Lighthouse HP ≥95 belum diukur | Skor terukur dicatat di log |
+| **L4** ⏳ | Penutup: sinkron docs (`install.md` topologi, `README.md` tautan, `spec`/`design` bila perlu), checklist rilis (domain, GitHub About, social preview) | Owner push + deploy (di luar agen) |
 
 Per `AGENTS.md` §2, agen tidak commit/push/deploy; hasil tiap fase disertai saran perintah git.
 
@@ -186,29 +186,29 @@ Per `AGENTS.md` §2, agen tidak commit/push/deploy; hasil tiap fase disertai sar
 | # | Pertanyaan | Rekomendasi | Mengubah apa |
 |---|---|---|---|
 | 1 | ✅ **Env mana?** Saya mengira env baru `LANDING_ONLY` (true = hanya landing, false = aplikasi). Atau maksudmu memakai env yang sudah ada? | Env baru `LANDING_ONLY`; jangan `USE_MOCK_DATA` (itu mode demo aplikasi) | §9, env.ts |
-| 2 | Di mode landing, rute lain: **404** atau **dialihkan ke `/`**? | 404 (bersih untuk SEO, tidak membuka `/admin` sama sekali) | proxy |
-| 3 | Tombol utama "Lihat demo" butuh **demo hidup**. Sudah ada atau mau saya rencanakan deployment kedua (`USE_MOCK_DATA=true`, subdomain `demo.`)? | Deployment demo terpisah + banner demo + `noindex` | CTA, install.md |
-| 4 | **Domain/URL**: domain promo, URL GitHub publik, dan nama final (progress §3 no. 1: "Lit Light" atau "Lit Light · Pelita")? | Tetap "Lit Light" + tagline "Pelita kecil untuk gereja kecil" | metadata, OG |
-| 5 | **Bahasa**: Indonesia saja di v1? | Ya; Inggris menyusul bila ada kontributor luar negeri (hindari 2× konten) | konten |
-| 6 | **Prioritas audiens**: pengurus gereja (pendeta/sekretaris) utama, pemuda/relawan sebagai penemu (tombol "Kirim ke Pendeta")? | Setuju; CTA primer *Lihat demo*, sekunder GitHub | §3, §5 |
-| 7 | **Kontak & gereja pilot**: boleh memasang nomor WhatsApp pribadi/pengelola di halaman (untuk "Minta ditemani / jadi pilot")? Atau lewat GitHub Issues saja? | WhatsApp khusus proyek (bukan pribadi) + Issues; tanpa formulir | bagian 9, PDP |
-| 8 | **Aset**: setuju tangkapan layar otomatis dari mode demo (gereja fiktif) dan video ≤30 dtk di fase akhir? | Setuju | §6 |
-| 9 | **Analitik**: tanpa pelacak sama sekali (ukur lewat bintang GitHub, kunjungan demo, tangkapan log server) atau analitik tanpa cookie (Plausible/Umami; dependensi/layanan baru, catat di `security.md`)? | Tanpa analitik dulu (selaras janji "tanpa pelacak") | privasi |
-| 10 | **Trakteer/dukungan**: hanya di bagian Gratis dan footer, tanpa tombol mengambang? | Ya | design §1 "tidak jualan" |
-| 11 | **Klaim biaya hosting** (§11): oke memakai kalimat hati-hati sampai Vercel Hobby diverifikasi? | Ya; verifikasi dulu sebelum rilis v1.0 | copy |
+| 2 | ✅ 404 (D-83). Di mode landing, rute lain: **404** atau **dialihkan ke `/`**? | 404 (bersih untuk SEO, tidak membuka `/admin` sama sekali) | proxy |
+| 3 | ✅ Demo belum ada; `DEMO_URL` pengisi `.example` (D-83). Tombol utama "Lihat demo" butuh **demo hidup**. Sudah ada atau mau saya rencanakan deployment kedua (`USE_MOCK_DATA=true`, subdomain `demo.`)? | Deployment demo terpisah + banner demo + `noindex` | CTA, install.md |
+| 4 | ✅ Domain pengisi `.example`; GitHub `danielwijaw/lit-light`; nama tetap "Lit Light" (D-83). **Domain/URL**: domain promo, URL GitHub publik, dan nama final (progress §3 no. 1: "Lit Light" atau "Lit Light · Pelita")? | Tetap "Lit Light" + tagline "Pelita kecil untuk gereja kecil" | metadata, OG |
+| 5 | ✅ Indonesia (D-83). **Bahasa**: Indonesia saja di v1? | Ya; Inggris menyusul bila ada kontributor luar negeri (hindari 2× konten) | konten |
+| 6 | ✅ **Prioritas audiens**: pengurus gereja (pendeta/sekretaris) utama, pemuda/relawan sebagai penemu (tombol "Kirim ke Pendeta")? | Setuju; CTA primer *Lihat demo*, sekunder GitHub | §3, §5 |
+| 7 | ✅ Tanpa nomor WA: kontak = GitHub + daniel.directory (D-83). **Kontak & gereja pilot**: boleh memasang nomor WhatsApp pribadi/pengelola di halaman (untuk "Minta ditemani / jadi pilot")? Atau lewat GitHub Issues saja? | WhatsApp khusus proyek (bukan pribadi) + Issues; tanpa formulir | bagian 9, PDP |
+| 8 | ✅ Tangkapan layar otomatis ya; video ditunda. **Aset**: setuju tangkapan layar otomatis dari mode demo (gereja fiktif) dan video ≤30 dtk di fase akhir? | Setuju | §6 |
+| 9 | ✅ Tanpa pelacak (D-83). **Analitik**: tanpa pelacak sama sekali (ukur lewat bintang GitHub, kunjungan demo, tangkapan log server) atau analitik tanpa cookie (Plausible/Umami; dependensi/layanan baru, catat di `security.md`)? | Tanpa analitik dulu (selaras janji "tanpa pelacak") | privasi |
+| 10 | ✅ **Trakteer/dukungan**: hanya di bagian Gratis dan footer, tanpa tombol mengambang? | Ya | design §1 "tidak jualan" |
+| 11 | ⏳ **Klaim biaya hosting** (§11): oke memakai kalimat hati-hati sampai Vercel Hobby diverifikasi? | Ya; verifikasi dulu sebelum rilis v1.0 | copy |
 | 12 | **Kata kunci**: bersedia mengecek Google Keyword Planner/Search Console untuk 6 kata kunci §7 (saya tidak punya akses data volume)? | Ya, sebelum fase L3 | judul/H1 |
 
 ## 12a. Realisasi (apa yang benar-benar dibuat)
 
-- **Penukar:** `src/lib/landing/mode.ts` (`isLandingOnly`, `resolveLandingRoute`), `src/proxy.ts` (opsi A). Matcher kini **semua jalur kecuali `_next/` dan berkas berekstensi**; logika `/admin` tidak berubah, tetapi permintaan *prefetch* `/admin` kini dilewatkan di dalam fungsi (dulu lewat `missing` di matcher) supaya tidak bocor di mode landing. 
-- **`LANDING_ONLY` tidak ada di skema zod `env.ts`:** dibaca langsung karena mode landing tak butuh secret/database dan tak memanggil `getEnv`. Wajib sama saat **build dan jalan** (layout ikut ter-prerender).
+- **Penukar:** `src/lib/landing/mode.ts` (`isLandingOnly` dengan `trim`, `resolveLandingRoute`), `src/proxy.ts` (opsi A). Jalur didekode dulu (`/%61dmin`, `/%6Canding`; jalur rusak = 404). Matcher: semua jalur kecuali `_next/` dan **daftar berkas statis eksplisit** (`icon.svg`, `icon-192/512.png`, `apple-touch-icon.png`, `sw.js`, `robots.txt`, `sitemap.xml`, `manifest.webmanifest`, `landing/*.webp`); sengaja bukan daftar ekstensi, supaya `/x.png` atau `/x.js` tetap 404 di mode landing. Berkas statis itu tetap dilayani di mode landing (termasuk `sw.js` dan manifest, tidak didaftarkan/dipakai halaman). Prefetch `/admin` dilewatkan di dalam fungsi.
+- **`LANDING_ONLY` tidak ada di skema zod `env.ts`:** dibaca langsung; saat jalan mode landing tak memanggil `getEnv`. Wajib sama saat **build dan jalan** (layout ikut ter-prerender); `BETTER_AUTH_SECRET` placeholder tetap perlu saat **build**.
 - **Layout** bercabang: mode landing = `<html data-theme="laut">` + isi, tanpa data gereja, bingkai, footer gereja, `NavProgress`, dan service worker.
 - **Halaman (v2 "Warta", §5):** `src/app/landing/page.tsx` + `src/components/landing/{LandingPage,Shot,content,LandingNotFound}.tsx` (Server Component, nol JS klien, tanya jawab terlihat). Kartu OG `opengraph-image.tsx`; `robots.ts`/`sitemap.ts` sadar-mode.
-- **404 mode landing:** proxy menulis ulang semua rute lain ke `/landing/tidak-ditemukan`, yang memanggil `notFound()` → status 404 sungguhan dan tampilan papan "404" dari `app/not-found.tsx` (cabang `isLandingOnly()`, tanpa menyentuh data gereja). Matcher proxy kini mengecualikan hanya `_next/` dan berkas statis berekstensi umum, sehingga `/xmlrpc.php` dan sejenisnya ikut 404 yang sama.
+- **404 mode landing:** proxy menulis ulang semua rute lain ke `/landing/tidak-ditemukan`, yang memanggil `notFound()` → status 404 sungguhan dan tampilan papan "404" dari `app/not-found.tsx` (cabang `isLandingOnly()`, tanpa menyentuh data gereja). Rute ini ada di kedua mode (di mode aplikasi dipakai untuk 404 `/landing` tanpa mencari halaman di DB).
 - **Visual:** tangkapan layar nyata (§6), bukan tiruan.
 - **Tautan sementara** di satu file: `src/lib/landing/links.ts` (demo dan domain = pengisi `.example`; kontak = GitHub + `daniel.directory`). **Ganti sebelum rilis.**
-- **Tes:** unit (mode, proxy, halaman, layout, OG, robots) + `e2e/landing.spec.ts` (server kedua port 3200, build di `.next-landing` lewat `NEXT_DIST_DIR`; 404 semua rute lain, axe WCAG 2.2 AA di 1440 dan 390 px, tanpa overflow). Belum dikerjakan: sw yang mem-*unregister* diri (domain promo baru tidak punya SW lama), Lighthouse terukur.
+- **Tes:** unit (mode, proxy, halaman, layout, OG, robots) + `e2e/landing.spec.ts` (7 tes; server kedua port 3200, build di `.next-landing` lewat `NEXT_DIST_DIR`; 404 semua rute lain, axe WCAG 2.2 AA di 1440 dan 390 px, tanpa overflow). Belum dikerjakan: Lighthouse terukur.
 
 ## 13. Sync dengan dokumen lain
 
-`docs/README.md` (baris pemilik topik ini, sudah ditambahkan) · `progress.md` (fase L0–L4, keputusan, log) · `install.md` (topologi tiga deployment, env `LANDING_ONLY`, tanpa cron di promo) · `security.md` (bila analitik/dependensi baru, CSP landing) · `README.md` (tautan situs promo) · `.env.example` (`LANDING_ONLY`) · `AGENTS.md` §6/§7 (peta repo: `src/app/landing`, `src/lib/landing.ts`).
+`docs/README.md` (baris pemilik topik ini, sudah ditambahkan) · `progress.md` (fase L0–L4, keputusan, log) · `install.md` (topologi tiga deployment, env `LANDING_ONLY`, tanpa cron di promo) · `security.md` (bila analitik/dependensi baru, CSP landing) · `README.md` (tautan situs promo) · `.env.example` (`LANDING_ONLY`) · `AGENTS.md` §7 (peta repo: `src/app/landing`, `src/lib/landing/mode.ts`).

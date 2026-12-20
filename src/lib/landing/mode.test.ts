@@ -4,7 +4,7 @@ import { sendToPastorUrl, siteUrl } from './links'
 
 describe('isLandingOnly', () => {
   it('true/1/yes menyalakan; kosong, salah, dan tak diisi = aplikasi', () => {
-    for (const v of ['true', '1', 'yes', 'TRUE'])
+    for (const v of ['true', '1', 'yes', 'TRUE', ' true', 'true '])
       expect(isLandingOnly({ LANDING_ONLY: v })).toBe(true)
     for (const v of ['false', '0', '', 'entah', undefined])
       expect(isLandingOnly({ LANDING_ONLY: v })).toBe(false)
@@ -18,6 +18,8 @@ describe('resolveLandingRoute: mode landing', () => {
   it('/ dialihkan ke halaman landing, kartu OG-nya lolos', () => {
     expect(resolveLandingRoute('/', true)).toEqual({ kind: 'rewrite', to: '/landing' })
     expect(resolveLandingRoute('/landing/opengraph-image', true)).toEqual({ kind: 'pass' })
+    expect(resolveLandingRoute('/landing/opengraph-image-ab12', true)).toEqual({ kind: 'pass' })
+    expect(resolveLandingRoute('/landing/opengraph-imageX', true)).toEqual({ kind: 'notfound' })
   })
   it('semua jalur lain 404, termasuk admin, api, cron, dan /landing langsung', () => {
     for (const p of [

@@ -15,7 +15,7 @@ export const SITE_FALLBACK_URL = 'https://litlight.example'
 
 /** URL situs promo (canonical, OG, tautan yang dikirim ke pendeta). */
 export function siteUrl(env: Record<string, string | undefined> = process.env): string {
-  return (env.NEXT_PUBLIC_APP_URL || SITE_FALLBACK_URL).replace(/\/$/, '')
+  return (env.NEXT_PUBLIC_APP_URL?.trim() || SITE_FALLBACK_URL).replace(/\/+$/, '')
 }
 
 /** Tombol "Kirim ke Pendeta": membuka WhatsApp dengan pesan siap kirim, tanpa nomor tujuan dan tanpa data pengguna. */

@@ -51,12 +51,29 @@ describe('proxy', () => {
 
   it('matcher: semua jalur kecuali internal Next dan berkas beraset', () => {
     const re = new RegExp(`^${config.matcher[0]}$`)
-    for (const p of ['/', '/admin', '/warta', '/api/cron/harian', '/landing'])
+    // Berkas liar berekstensi apa pun HARUS lewat proxy (mode landing mengembalikan 404, bukan 500 dari rute dinamis).
+    for (const p of [
+      '/',
+      '/admin',
+      '/warta',
+      '/api/cron/harian',
+      '/landing',
+      '/xmlrpc.php',
+      '/x.png',
+      '/x.txt',
+      '/api/auth/x.js',
+      '/media/x.png',
+      '/landing/lain.webp.php',
+    ])
       expect(re.test(p)).toBe(true)
     for (const p of [
       '/_next/static/a.js',
       '/icon.svg',
+      '/icon-192.png',
+      '/apple-touch-icon.png',
+      '/sw.js',
       '/robots.txt',
+      '/sitemap.xml',
       '/manifest.webmanifest',
       '/landing/hp-beranda.webp',
     ])
@@ -70,6 +87,13 @@ describe('proxy', () => {
     expect(res.status).toBe(200)
     expect(res.headers.get('location')).toBeNull()
     expect(res.headers.get('content-security-policy')).toBeNull()
+  })
+
+  it('/admin berkode persen diperlakukan sebagai /admin (pengalihan masuk dan CSP bernonce)', () => {
+    const res = proxy(new NextRequest('http://localhost/%61dmin'))
+    expect(res.status).toBe(307)
+    const ok = proxy(withSession('/%61dmin/jemaat'))
+    expect(ok.headers.get('content-security-policy')).toMatch(/'nonce-[^']+'/)
   })
 
   it('halaman publik lewat tanpa diubah', () => {
@@ -100,14 +124,31 @@ describe('proxy: penukar LANDING_ONLY', () => {
     }
   })
 
-  it('menyala: kartu OG landing lolos', () => {
+  it('menyala: jalur berkode persen dan tak sah ikut 404; kartu OG (dengan hash) lolos', () => {
     vi.stubEnv('LANDING_ONLY', 'true')
+    for (const p of ['/%61dmin', '/%2e%2e/admin', '/%E0%A4%A', '/x.png', '/%6Canding']) {
+      expect(
+        proxy(new NextRequest(`http://localhost${p}`)).headers.get('x-middleware-rewrite'),
+      ).toBe('http://localhost/landing/tidak-ditemukan')
+    }
     expect(proxy(new NextRequest('http://localhost/landing/opengraph-image')).status).toBe(200)
+    expect(proxy(new NextRequest('http://localhost/landing/opengraph-image-1a2b3c')).status).toBe(
+      200,
+    )
+    expect(
+      proxy(new NextRequest('http://localhost/landing/opengraph-imageX')).headers.get(
+        'x-middleware-rewrite',
+      ),
+    ).toBe('http://localhost/landing/tidak-ditemukan')
   })
 
-  it('mati: /landing 404 lewat halaman 404 aplikasi, / tetap aplikasi', () => {
+  it('mati: /landing (juga berkode persen) 404 tanpa mencari halaman di DB; / tetap aplikasi', () => {
+    for (const p of ['/landing', '/%6Canding', '/landing/x'])
+      expect(
+        proxy(new NextRequest(`http://localhost${p}`)).headers.get('x-middleware-rewrite'),
+      ).toBe('http://localhost/landing/tidak-ditemukan')
     const res = proxy(new NextRequest('http://localhost/landing'))
-    expect(res.headers.get('x-middleware-rewrite')).toBe('http://localhost/halaman-tidak-ditemukan')
+    expect(res.headers.get('x-middleware-rewrite')).toBe('http://localhost/landing/tidak-ditemukan')
     expect(
       proxy(new NextRequest('http://localhost/')).headers.get('x-middleware-rewrite'),
     ).toBeNull()

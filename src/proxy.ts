@@ -7,6 +7,16 @@ const LOGIN_PATH = '/admin/masuk'
 // Termasuk /admin/masuk/verifikasi: langkah kode MFA belum punya cookie sesi.
 const isLoginPath = (p: string) => p === LOGIN_PATH || p.startsWith(`${LOGIN_PATH}/`)
 
+const NOT_FOUND = { kind: 'notfound' } as const
+
+function decodePath(p: string): string | null {
+  try {
+    return decodeURIComponent(p)
+  } catch {
+    return null
+  }
+}
+
 const isAdminPath = (p: string) => p === '/admin' || p.startsWith('/admin/')
 
 /**
@@ -15,24 +25,19 @@ const isAdminPath = (p: string) => p === '/admin' || p.startsWith('/admin/')
  * ke halaman masuk bila tidak ada cookie sesi. Keabsahan sesi tetap diperiksa di halaman (getSession).
  */
 export function proxy(request: NextRequest) {
-  const path = request.nextUrl.pathname
-  const route = resolveLandingRoute(path, isLandingOnly())
+  // Next merutekan jalur yang sudah didekode (`/%61dmin` = `/admin`); jalur rusak tidak pernah valid.
+  const path = decodePath(request.nextUrl.pathname)
+  // Ditulis ulang ke halaman yang memanggil notFound(): status 404 sungguhan, tampilan dari app/not-found.tsx
+  // (papan nomor lagu di mode landing; 404 aplikasi di mode aplikasi, tempat `/landing` tak boleh ada) tanpa mencari halaman di DB.
+  const route = path === null ? NOT_FOUND : resolveLandingRoute(path, isLandingOnly())
+  if (path === null || route.kind === 'notfound')
+    return NextResponse.rewrite(new URL('/landing/tidak-ditemukan', request.url))
   if (route.kind === 'rewrite') return NextResponse.rewrite(new URL(route.to, request.url))
-  // 404 sungguhan (status dipaksa) dengan halaman 404 yang sesuai mode: halaman papan nomor lagu di mode landing,
-  // 404 aplikasi di mode aplikasi (`/landing` tak boleh ada di sana).
-  if (route.kind === 'notfound')
-    return NextResponse.rewrite(
-      new URL(
-        isLandingOnly() ? '/landing/tidak-ditemukan' : '/halaman-tidak-ditemukan',
-        request.url,
-      ),
-      { status: 404 },
-    )
 
   // Selain /admin tidak ada yang dilakukan; permintaan prefetch /admin juga dibiarkan (dulu dikecualikan lewat matcher).
   if (!isAdminPath(path) || request.headers.has('next-router-prefetch')) return NextResponse.next()
 
-  if (!isLoginPath(request.nextUrl.pathname) && !getSessionCookie(request)) {
+  if (!isLoginPath(path) && !getSessionCookie(request)) {
     const redirect = NextResponse.redirect(new URL(LOGIN_PATH, request.url))
     redirect.headers.set('Cache-Control', 'private, no-store')
     return redirect
@@ -51,10 +56,11 @@ export function proxy(request: NextRequest) {
   return response
 }
 
-// Semua jalur kecuali internal Next dan berkas statis berekstensi umum (ikon, gambar, manifest, robots, sitemap, js/css, font).
-// Jalur berekstensi lain (mis. /xmlrpc.php) tetap lewat sini supaya di mode landing ikut 404.
+// Semua jalur kecuali `_next/` dan berkas statis yang disebut persis di bawah (ikon, manifest, robots, sitemap, sw.js, gambar landing).
+// Sengaja TIDAK memakai daftar ekstensi: `/apa-saja.png` atau `/x.js` harus tetap lewat sini agar mode landing 404 dengan benar.
+// Next mewajibkan matcher berupa string literal (tanpa template/variabel).
 export const config = {
   matcher: [
-    '/((?!_next/|.*\\.(?:svg|png|jpe?g|webp|avif|gif|ico|txt|xml|webmanifest|js|css|woff2?|map)$).*)',
+    '/((?!_next/|(?:apple-touch-icon\\.png|icon-192\\.png|icon-512\\.png|icon\\.svg|sw\\.js|robots\\.txt|sitemap\\.xml|manifest\\.webmanifest|landing/[a-z0-9-]+\\.webp)$).*)',
   ],
 }

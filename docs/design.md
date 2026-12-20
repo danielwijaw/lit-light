@@ -16,7 +16,7 @@
 
 ## 1a. Logo
 
-- Pelita minyak (cokelat kayu `#8A5A36`/`#5B3A22`) dengan nyala amber (`#E8A33D`, inti `#F7D48A`) di atas kartu krem `#FBF7F0` bersudut bulat. File: `assets/brand/logo.svg` (ikon), `assets/brand/social-preview.{svg,png}` (1280×640, huruf Plus Jakarta Sans).
+- Pelita minyak (cokelat kayu `#8A5A36`/`#5B3A22`) dengan nyala amber (`#E8A33D`, inti `#F7D48A`) di atas kartu krem `#FBF7F0` bersudut bulat. File: `assets/brand/logo.svg` (ikon), `assets/brand/social-preview.png` (1280×640, gaya landing "Warta": papan biru + tangkapan layar demo; unggah di GitHub → Settings → Social preview; `social-preview.svg` adalah versi lama bergaya krem).
 - Logo selalu dengan latar kartu krem supaya terbaca di mode terang & gelap. Jangan diberi gradien/efek.
 
 ## 1b. Persona (siapa memasang, mengoperasikan, membaca)

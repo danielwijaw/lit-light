@@ -32,6 +32,7 @@ Aturan teknis lengkap yang berlaku untuk manusia **dan** AI ada di [`AGENTS.md`]
 | [`docs/design.md`](docs/design.md) | Tampilan, aksesibilitas, bahasa UI |
 | [`docs/security.md`](docs/security.md) | Keamanan, privasi, kewajiban UU PDP |
 | [`docs/install.md`](docs/install.md) | Memasang dan mencadangkan (untuk pengurus gereja) |
+| [`docs/landing.md`](docs/landing.md) | Landing page promo dan mode `LANDING_ONLY` |
 | [`docs/README.md`](docs/README.md) | Peta kepemilikan dokumen |
 
 **Keputusan di `docs/progress.md` §1 sudah final.** Kalau Anda merasa ada yang salah, buka issue untuk berdiskusi; jangan langsung mengubahnya lewat PR.
@@ -124,9 +125,9 @@ Tabel ini menunjukkan dokumen yang ikut berubah menurut jenis perubahan Anda:
 |---|---|
 | Perilaku fitur | `docs/spec.md` (bagian modulnya) |
 | Tampilan, teks UI, alur layar | `docs/design.md` |
-| Tabel/kolom database | Buat `db/migrations/NNN_nama.sql` berikutnya (nomor terakhir saat ini **032**), jangan ubah migrasi lama; perbarui `docs/spec.md` §6; tes `*.int.test.ts` |
+| Tabel/kolom database | Buat `db/migrations/NNN_nama.sql` berikutnya (nomor terakhir saat ini **039**), jangan ubah migrasi lama; perbarui `docs/spec.md` §6; tes `*.int.test.ts` |
 | Peran atau izin | `src/lib/auth/permissions.ts` + matriks `docs/spec.md` §2a + tesnya |
-| Variabel env | `src/lib/env.ts`, `.env.example`, `docs/install.md`, dan `docs/security.md` bila rahasia |
+| Variabel env | `src/lib/env.ts` (kecuali `LANDING_ONLY`, dibaca `src/lib/landing/mode.ts`), `.env.example`, `docs/install.md`, dan `docs/security.md` bila rahasia |
 | Dependensi baru | Alasan di deskripsi PR; bila menyentuh jaringan atau data jemaat, catat di `docs/security.md` |
 | Header/CSP | Hanya di `src/lib/security/headers.ts`; pelonggaran dicatat di `docs/security.md` §8 |
 | Blok page builder baru | Folder `src/blocks/<nama>/` (`schema.ts`, `Render.tsx`, `Editor.tsx`), daftarkan di `registry.ts`, lalu `docs/spec.md` §4.1 |

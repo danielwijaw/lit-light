@@ -47,7 +47,7 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
 
 let cached: Env | undefined
 
-/** Dibaca saat dipakai (bukan saat build) agar `next build` tidak butuh secret. */
+/** Dibaca saat dipakai. Catatan: `next build` meng-prerender rute yang memanggil ini, jadi secret (placeholder pun) tetap perlu saat build. */
 export function getEnv(): Env {
   cached ??= parseEnv(process.env)
   return cached

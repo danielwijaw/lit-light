@@ -59,7 +59,7 @@ test('FAQ terbaca langsung tanpa harus dibuka', async ({ page }) => {
 })
 
 test('404 mode landing: papan nomor lagu dengan status 404 sungguhan', async ({ page }) => {
-  for (const path of ['/admin', '/warta', '/landing', '/tidak-ada.php']) {
+  for (const path of ['/admin', '/warta', '/landing', '/tidak-ada.php', '/x.png', '/%61dmin']) {
     const res = await page.goto(path)
     expect(res?.status(), path).toBe(404)
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Lagu nomor 404')

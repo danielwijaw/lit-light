@@ -6,6 +6,7 @@ import { PublicFooter } from '@/components/PublicFooter'
 import { RegisterServiceWorker } from '@/components/RegisterServiceWorker'
 import { getChurchTextScale, getChurchTheme } from '@/lib/data/church'
 import { getSiteChrome } from '@/lib/data/site'
+import { siteUrl } from '@/lib/landing/links'
 import { isLandingOnly } from '@/lib/landing/mode'
 import './globals.css'
 
@@ -31,7 +32,8 @@ const literata = Literata({
 
 // Dasar URL gambar OG/Twitter (kartu warta dll.): tanpa ini tautan yang dibagikan menunjuk ke localhost.
 // NEXT_PUBLIC_* non-rahasia, dibaca langsung agar `next build` tak butuh env lengkap di sini.
-const BASE = new URL(process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000')
+const BASE = new URL(process.env.NEXT_PUBLIC_APP_URL?.trim() || 'http://localhost:3000')
+// Mode landing memakai satu sumber URL yang sama dengan canonical/OG/sitemap (`siteUrl`).
 
 /**
  * Identitas tab, hasil pencarian, dan tautan yang dibagikan: nama + logo gereja bila ada, jika tidak "Lit Light"
@@ -41,7 +43,7 @@ export async function generateMetadata(): Promise<Metadata> {
   // Mode landing (docs/landing.md §9): tanpa data gereja/database; judul dan deskripsi diisi halaman landing sendiri.
   if (isLandingOnly())
     return {
-      metadataBase: BASE,
+      metadataBase: new URL(siteUrl()),
       applicationName: 'Lit Light',
       icons: { icon: '/icon.svg', apple: '/apple-touch-icon.png' },
       openGraph: { siteName: 'Lit Light', locale: 'id_ID', type: 'website' },

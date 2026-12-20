@@ -115,7 +115,7 @@ Mode data: `USE_MOCK_DATA=true` (demo, tanpa DB) atau `false` (Postgres). Tes me
 |---|---|
 | `docs/` | Spec, desain, security, install, insiden, progress — peta di `docs/README.md` |
 | `CONTRIBUTING.md` | Cara berkontribusi: manual dan vibe coding |
-| `src/app/` | Route Next.js: publik (`/`, `/warta`, `/keuangan`, …) dan `/admin` |
+| `src/app/` | Route Next.js: publik (`/`, `/warta`, `/keuangan`, …) dan `/admin`; `robots.ts`/`sitemap.ts` sadar-mode |
 | `src/blocks/` | Blok page builder (`schema.ts`, `Render.tsx`, `Editor.tsx`) |
 | `src/components/` | Komponen UI bersama |
 | `src/lib/<domain>/` | Logika per domain (weeks, members, finance, giving, ministry, …) |

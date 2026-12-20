@@ -42,8 +42,9 @@ describe('halaman landing', () => {
     const h = html()
     expect(h).toContain(`href="${DEMO_URL}"`)
     expect(h).toContain(`href="${GITHUB_URL}"`)
-    for (const tag of h.match(/<a [^>]*target="_blank"[^>]*>/g) ?? [])
-      expect(tag).toContain('rel="noopener noreferrer"')
+    const tags = h.match(/<a [^>]*target="_blank"[^>]*>/g) ?? []
+    expect(tags.length).toBeGreaterThan(3)
+    for (const tag of tags) expect(tag).toContain('rel="noopener noreferrer"')
   })
 
   it('Kirim ke Pendeta membuka wa.me tanpa nomor', () => {
@@ -116,16 +117,20 @@ describe('mode landing: layout, robots, sitemap', () => {
     expect(meta.metadataBase).toBeInstanceOf(URL)
   })
 
-  it('robots: mode landing boleh semua; mode aplikasi menutup jalur privat; keduanya menunjuk sitemap', () => {
+  it('robots: mode landing boleh semua dan menunjuk sitemap; mode aplikasi menutup jalur privat', () => {
     vi.stubEnv('LANDING_ONLY', 'true')
     expect(robots().rules).toEqual({ userAgent: '*', allow: '/' })
+    expect(robots().sitemap).toMatch(/sitemap\.xml$/)
     vi.stubEnv('LANDING_ONLY', 'false')
     const app = robots()
     expect((app.rules as { disallow: string[] }).disallow).toContain('/admin')
-    expect(app.sitemap).toMatch(/sitemap\.xml$/)
   })
 
-  it('sitemap memuat beranda saja', () => {
+  it('sitemap: beranda saja di mode landing; kosong di mode aplikasi (alamat gereja tak ditebak)', () => {
+    vi.stubEnv('LANDING_ONLY', 'true')
     expect(sitemap()).toHaveLength(1)
+    vi.stubEnv('LANDING_ONLY', 'false')
+    expect(sitemap()).toEqual([])
+    expect(robots().sitemap).toBeUndefined()
   })
 })
