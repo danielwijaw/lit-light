@@ -15,7 +15,7 @@ afterEach(() => vi.unstubAllEnvs())
 
 const input = (o: Partial<DevotionalInput> = {}): DevotionalInput => ({
   title: 'Baru',
-  publishOn: '2026-12-20',
+  publishOn: '2099-01-01',
   verseRef: '',
   verseQuote: '',
   verseAttribution: '',

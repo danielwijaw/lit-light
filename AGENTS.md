@@ -53,7 +53,7 @@ Aturan untuk **semua** AI agent (Claude, Codex, Gemini, Cursor, Copilot, …) da
 **Stack & pola**
 - Next.js 16 App Router — **berbeda dari data latih lama**: baca `node_modules/next/dist/docs/` sebelum memakai API yang belum familiar. Selalu di patch terbaru (lihat `docs/security.md`).
 - TypeScript `strict`. pnpm 12 (D-17), Node sesuai `.nvmrc` (26).
-- Neon **hanya sebagai Postgres** (`@neondatabase/serverless`), region `aws-ap-southeast-1`; backend lain ada di Next.js (D-15). Migrasi SQL bernomor di `db/migrations/NNN_nama.sql`. Tanpa ORM (lihat keputusan di progress §1).
+- Neon **hanya sebagai Postgres** (`@neondatabase/serverless`), region `aws-ap-southeast-1`; Postgres biasa (self-hosted/Docker, D-85) lewat `pg`, dipilih otomatis dari host `DATABASE_URL` di `src/lib/db/client.ts`; backend lain ada di Next.js (D-15). Migrasi SQL bernomor di `db/migrations/NNN_nama.sql`. Tanpa ORM (lihat keputusan di progress §1).
 - Semua akses DB lewat `src/lib/db/*`, tidak pernah langsung dari komponen.
 - Server Components default; `'use client'` hanya di leaf terkecil yang butuh interaksi.
 - Mutasi lewat Server Actions dengan urutan: **authn → authz `can(user, permission, branchId)` → validasi zod → eksekusi → audit log** (untuk data sensitif).
@@ -126,6 +126,7 @@ Mode data: `USE_MOCK_DATA=true` (demo, tanpa DB) atau `false` (Postgres). Tes me
 | `db/migrations/` | Migrasi SQL bernomor |
 | `scripts/` | `db:migrate`, `db:init`, `db:reset-admin`, `db:seed`, `landing-shots.ts` |
 | `tests/`, `e2e/` | Pembantu tes (PGlite) dan tes Playwright |
+| `Dockerfile`, `docker-compose.yml`, `docker/` | Self-hosted (D-85, `docs/install.md` §10): app + Postgres + cron (`scripts/cron-runner.ts`, jadwal dari `vercel.json`) + HTTPS (Caddy/Tunnel) |
 | `.github/` | CI, CodeQL, dependency review, zizmor, Dependabot, template PR |
 
 <!-- BEGIN:nextjs-agent-rules -->

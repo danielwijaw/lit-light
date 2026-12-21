@@ -25,6 +25,8 @@ const envSchema = z
     CRON_SECRET: z.string().min(32).optional(),
     // Penyimpanan berkas Vercel Blob (logo, foto). Tanpa ini unggah gambar ditolak (kecuali mode demo).
     BLOB_READ_WRITE_TOKEN: z.string().min(1).optional(),
+    // Alternatif self-hosted: folder penyimpanan berkas di disk (Docker: volume). Dipakai bila token Blob kosong.
+    STORAGE_DIR: z.string().min(1).optional(),
   })
   .refine((e) => Boolean(e.GOOGLE_CLIENT_ID) === Boolean(e.GOOGLE_CLIENT_SECRET), {
     path: ['GOOGLE_CLIENT_ID'],

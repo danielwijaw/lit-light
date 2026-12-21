@@ -121,3 +121,51 @@ Tangkapan layar landing dibuat ulang bila UI berubah: jalankan server mode aplik
 ## 9. Demo publik yang di-reset otomatis
 
 Deployment demo ketiga (database Neon **khusus demo**, branch terpisah dari data asli): isi `USE_MOCK_DATA=false`, `DEMO_MODE=true`, `CRON_SECRET`, `DATABASE_URL` milik demo. Jalankan `pnpm db:migrate`, lalu `pnpm db:seed --full` sekali di database kosong (data lengkap semua modul: ±40 jemaat dan keluarga, acara, renungan, khotbah, warta, penatalayanan, pengajuan layanan, keuangan 6 bulan, persembahan + QRIS contoh, halaman, tamu, doa, audit; akun `admin`, `sekretaris`, `bendahara`, `gembala` dengan satu sandi demo). `vercel.json` memanggil `/api/cron/demo-reset` pukul 03.00 WIB tiap 3 hari (tanggal 1, 4, 7, … tiap bulan; di pergantian bulan jedanya bisa lebih pendek): dalam **satu transaksi** semua tabel dikosongkan (kecuali `schema_migrations`) lalu diisi ulang, jadi demo tidak pernah kosong dan gagal di tengah = data lama utuh. Tiga pagar: `DEMO_MODE=true`, `CRON_SECRET` cocok, bukan mode mock; di deployment tanpa `DEMO_MODE` rute menjawab 403. **Jangan pernah mengisi `DEMO_MODE=true` di deployment berdata asli.** `DEMO_MODE=true` juga menampilkan catatan akun demo di halaman masuk (seperti mode mock). Langganan push tidak diisi (endpoint palsu hanya menimbulkan kegagalan kirim) dan foto/logo tidak diisi (butuh berkas nyata).
+
+## 10. Self-hosted di komputer sendiri (Docker, mini PC)
+
+Alternatif tanpa Vercel/Neon: satu perintah menjalankan database Postgres, aplikasi, jadwal harian, dan HTTPS di mini PC (Linux, atau Windows/macOS dengan Docker Desktop). Tidak perlu Node atau pnpm di komputer itu; hanya **Docker** (Linux: <https://docs.docker.com/engine/install/>; Windows/macOS: Docker Desktop) dan **Git**. Foto/logo disimpan di disk (volume Docker), bukan Vercel Blob.
+
+**HTTPS wajib**: situs memakai HSTS dan `upgrade-insecure-requests`, jadi alamat `http://` biasa tidak akan tampil benar. Pilih salah satu cara:
+
+- **A. Caddy + domain sendiri** (`COMPOSE_PROFILES=caddy`): arahkan DNS domain ke IP publik, teruskan port 80 dan 443 di router ke mini PC. Sertifikat Let's Encrypt diurus otomatis.
+- **B. Cloudflare Tunnel** (`COMPOSE_PROFILES=tunnel`): tanpa membuka port router. Butuh domain di Cloudflare; buat tunnel di dasbor Zero Trust, arahkan *public hostname* ke `http://app:3000`, salin tokennya ke `TUNNEL_TOKEN`.
+
+- **C. Hanya untuk mencoba, tanpa domain** (`COMPOSE_PROFILES=quick`): Cloudflare memberi alamat acak `https://….trycloudflare.com` yang **berubah tiap dimulai ulang**. Alurnya: isi `NEXT_PUBLIC_APP_URL=https://sementara.example` di `.env`, jalankan `docker compose up -d --build`, lihat alamat asli di `docker compose logs quick`, ganti `NEXT_PUBLIC_APP_URL` di `.env` dengan alamat itu, lalu `docker compose up -d app` (tanpa `--build`; hanya tautan pratinjau OG yang masih memakai alamat lama). Jangan dipakai untuk gereja sungguhan.
+
+Langkah:
+
+1. Unduh kode dan siapkan pengaturan:
+
+```bash
+git clone https://github.com/<akun-anda>/lit-light.git && cd lit-light && cp .env.docker.example .env
+```
+
+2. Isi `.env` (tiap baris berkomentar): `POSTGRES_PASSWORD`, `BETTER_AUTH_SECRET` (`openssl rand -base64 32`, simpan di pengelola kata sandi), `CRON_SECRET`, `NEXT_PUBLIC_APP_URL` (`https://domain-anda`), `SITE_ADDRESS` (domain tanpa `https://`), dan `COMPOSE_PROFILES`.
+3. Bangun dan jalankan (pertama kali beberapa menit; migrasi database otomatis tiap start):
+
+```bash
+docker compose up -d --build
+```
+
+4. Buat gereja dan Admin Gereja pertama (sekali), lalu lanjut ke §4:
+
+```bash
+docker compose exec app node scripts/db-init.ts --gereja "Nama Gereja" --nama "Nama Admin" --email admin@gereja.example
+```
+
+Sehari-hari:
+
+- Status dan log: `docker compose ps`, `docker compose logs -f app`. Semua layanan `restart: unless-stopped`, jadi hidup lagi setelah mini PC menyala ulang (pastikan Docker aktif saat boot).
+- Jadwal harian (renungan pagi, pengingat, masa simpan) dijalankan layanan `cron`, yang membaca jadwal dari `vercel.json` (satu-satunya sumber jadwal, UTC; bawaan 05.00 WIB); mengubah jadwal = ubah `vercel.json`, lalu `docker compose up -d --build`. Cek: `docker compose logs cron`.
+- Lupa sandi Admin terakhir (§4): `docker compose exec app node scripts/db-reset-admin.ts`.
+- **Pembaruan** (§7): `git pull`, lalu `docker compose up -d --build`. Mengubah `NEXT_PUBLIC_APP_URL` atau kunci VAPID publik juga butuh `--build`.
+- **Cadangan (§5)**: tidak ada pemulihan instan seperti Neon, jadi cadangan rutin **wajib**. Database (lalu enkripsi seperti §5):
+
+```bash
+docker compose exec -T db pg_dump -U litlight --no-owner -Fc litlight > lit-light-$(date +%F).dump
+```
+
+Foto/logo ada di volume `media-data` (`docker run --rm -v lit-light_media-data:/d -v "$PWD":/b alpine tar czf /b/media-$(date +%F).tgz -C /d .`). Simpan keduanya di luar mini PC, bersama `.env` (terutama `BETTER_AUTH_SECRET`). Pulihkan database dengan `docker compose exec -T db pg_restore -U litlight --no-owner --clean --if-exists -d litlight < berkas.dump`. Untuk percobaan, **jangan** pakai data jemaat asli di komputer lain.
+- Keamanan: database tidak membuka port keluar; hanya 80/443 (Caddy) yang terbuka. Aktifkan pembaruan otomatis OS, jangan buka SSH ke internet tanpa kunci, dan batasi siapa yang punya akses fisik/akun ke mini PC karena `.env` dan volume berisi data jemaat.
+

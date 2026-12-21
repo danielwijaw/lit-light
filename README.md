@@ -43,7 +43,7 @@ Jemaat tidak perlu membuat akun. Pengurus yang mengelola, jemaat cukup membuka.
 - **Gratis dan terbuka** — kode berlisensi MIT, boleh dipakai, diubah, dan dibagikan.
 - **Mudah untuk siapa saja** — bahasa sehari-hari, tombol besar, huruf yang nyaman dibaca.
 - **Menjaga data jemaat** — data seperlunya, dengan persetujuan, mengikuti UU Pelindungan Data Pribadi.
-- **Ringan dijalankan** — cukup Vercel + Neon paket gratis untuk gereja kecil.
+- **Ringan dijalankan** — cukup Vercel + Neon paket gratis untuk gereja kecil, atau di mini PC sendiri lewat Docker ([`docs/install.md`](docs/install.md) §10).
 
 ## Situs promo
 
@@ -58,7 +58,7 @@ Pra-rilis (menuju v1.0): seluruh fitur di atas sudah dibangun dan lolos tes otom
 | [`docs/spec.md`](docs/spec.md) | Fitur dan cara kerja |
 | [`docs/design.md`](docs/design.md) | Arah desain |
 | [`docs/security.md`](docs/security.md) | Keamanan & privasi |
-| [`docs/install.md`](docs/install.md) | Panduan pasang, cadangan & pemulihan, dan mode situs promo (`LANDING_ONLY`) |
+| [`docs/install.md`](docs/install.md) | Panduan pasang (Vercel + Neon, atau Docker self-hosted), cadangan & pemulihan, dan mode situs promo (`LANDING_ONLY`) |
 | [`docs/landing.md`](docs/landing.md) | Landing page promo: riset, arah desain, penukar `LANDING_ONLY` |
 | [`docs/incident.md`](docs/incident.md) | Penanganan insiden data pribadi |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Cara berkontribusi: manual dan vibe coding |

@@ -1,0 +1,115 @@
+# Lit Light self-hosted: database + aplikasi + jadwal harian + HTTPS. Panduan: docs/install.md §10.
+# Mulai: salin .env.docker.example ke .env, isi, lalu `docker compose up -d --build`.
+name: lit-light
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: litlight
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?isi POSTGRES_PASSWORD di .env}
+      POSTGRES_DB: litlight
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U litlight -d litlight']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    # Tidak ada `ports`: database hanya terjangkau dari dalam jaringan Docker.
+
+  app:
+    image: lit-light-app:local
+    build:
+      context: .
+      args:
+        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:?isi NEXT_PUBLIC_APP_URL di .env}
+        NEXT_PUBLIC_VAPID_PUBLIC_KEY: ${NEXT_PUBLIC_VAPID_PUBLIC_KEY:-}
+    restart: unless-stopped
+    security_opt: ['no-new-privileges:true']
+    cap_drop: [ALL]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      USE_MOCK_DATA: 'false'
+      DATABASE_URL: postgresql://litlight:${POSTGRES_PASSWORD}@db:5432/litlight
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?isi BETTER_AUTH_SECRET di .env}
+      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL}
+      CRON_SECRET: ${CRON_SECRET:?isi CRON_SECRET di .env}
+      NEXT_PUBLIC_VAPID_PUBLIC_KEY: ${NEXT_PUBLIC_VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+    volumes:
+      - media-data:/data/media
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://localhost:3000/manifest.webmanifest').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 10s
+      start_period: 40s
+      retries: 3
+
+  # Pengganti Vercel Cron: memakai image yang sama dan membaca jadwal dari vercel.json (satu-satunya sumber jadwal).
+  cron:
+    image: lit-light-app:local
+    restart: unless-stopped
+    security_opt: ['no-new-privileges:true']
+    cap_drop: [ALL]
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      CRON_SECRET: ${CRON_SECRET}
+      CRON_BASE_URL: http://app:3000
+    entrypoint: ['node', 'scripts/cron-runner.ts']
+
+  # HTTPS lewat domain sendiri (port 80/443 diteruskan dari router). Pilih salah satu: caddy ATAU tunnel
+  # (COMPOSE_PROFILES di .env); profil `quick` hanya untuk mencoba.
+  caddy:
+    profiles: [caddy]
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [app]
+    ports:
+      - '80:80'
+      - '443:443'
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+  # HTTPS tanpa membuka port router: Cloudflare Tunnel (butuh domain di Cloudflare dan token tunnel).
+  tunnel:
+    profiles: [tunnel]
+    image: cloudflare/cloudflared:2024.12.2
+    restart: unless-stopped
+    depends_on: [app]
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+
+  # Hanya untuk mencoba: alamat acak https://….trycloudflare.com (lihat `docker compose logs quick`), berubah
+  # tiap layanan ini dimulai ulang. Tanpa akun/domain. Jangan dipakai untuk gereja sungguhan.
+  quick:
+    profiles: [quick]
+    image: cloudflare/cloudflared:2024.12.2
+    restart: unless-stopped
+    depends_on: [app]
+    command: tunnel --no-autoupdate --url http://app:3000
+
+volumes:
+  db-data:
+  media-data:
+  caddy-data:
+  caddy-config:

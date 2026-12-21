@@ -1,3 +1,5 @@
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import path from 'node:path'
 import { del, get, put } from '@vercel/blob'
 import { getEnv } from '@/lib/env'
 
@@ -12,7 +14,7 @@ export type FileStorage = {
 
 export class StorageNotConfiguredError extends Error {
   constructor() {
-    super('Penyimpanan berkas belum disiapkan (BLOB_READ_WRITE_TOKEN).')
+    super('Penyimpanan berkas belum disiapkan (BLOB_READ_WRITE_TOKEN atau STORAGE_DIR).')
   }
 }
 
@@ -62,9 +64,39 @@ function blobStorage(token: string): FileStorage {
   }
 }
 
+// Self-hosted: berkas di folder disk. Semua gambar dienkode ulang ke WebP (lib/media), jadi tipe selalu image/webp
+// dan tak perlu menyimpan metadata. Kunci tak pernah dari pengguna, tetapi jalur tetap dijaga agar tak keluar folder.
+export function diskStorage(dir: string): FileStorage {
+  const root = path.resolve(dir)
+  const resolve = (key: string) => {
+    const full = path.resolve(root, key)
+    if (!full.startsWith(root + path.sep)) throw new Error('Kunci berkas tidak valid.')
+    return full
+  }
+  return {
+    async put(key, bytes) {
+      const full = resolve(key)
+      await mkdir(path.dirname(full), { recursive: true })
+      await writeFile(full, bytes, { flag: 'wx' })
+    },
+    async get(key) {
+      try {
+        return { bytes: new Uint8Array(await readFile(resolve(key))), mime: 'image/webp' }
+      } catch (e) {
+        if ((e as NodeJS.ErrnoException).code === 'ENOENT') return null
+        throw e
+      }
+    },
+    async remove(key) {
+      await rm(resolve(key), { force: true })
+    },
+  }
+}
+
 export function getStorage(): FileStorage {
-  const { BLOB_READ_WRITE_TOKEN: token, USE_MOCK_DATA } = getEnv()
+  const { BLOB_READ_WRITE_TOKEN: token, STORAGE_DIR, USE_MOCK_DATA } = getEnv()
   if (token) return blobStorage(token)
+  if (STORAGE_DIR) return diskStorage(STORAGE_DIR)
   if (USE_MOCK_DATA) return memoryStorage
   throw new StorageNotConfiguredError()
 }
