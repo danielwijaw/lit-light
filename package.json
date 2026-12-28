@@ -25,7 +25,7 @@
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",
     "@vercel/blob": "^2.9.0",
-    "better-auth": "^1.7.30",
+    "better-auth": "^1.7.32",
     "next": "16.5.3",
     "pg": "^8.23.1",
     "qrcode-generator": "^2.0.4",
